@@ -62,6 +62,9 @@ if (run("auth")) {
 if (run("contractor")) {
   const p = await session("contractor", "9876500001");
   await shot(p, "10-contractor-home", { full: true });
+  await p.click(".bottom-nav-primary a >> nth=1"); await shot(p, "10b-dock-rewards", { wait: 650 });
+  await p.click(".bottom-nav-more"); await shot(p, "10c-dock-more", { wait: 500 });
+  await p.click(".more-list .row >> nth=0"); await shot(p, "10d-dock-team-active", { wait: 600 });
   await go(p, "/rewards"); await shot(p, "11-tours", { full: true });
   await go(p, "/tours/tour-thailand"); await shot(p, "12-tour-thailand", { full: true });
   await go(p, "/rewards?tab=gifts"); await shot(p, "13-gifts", { full: true });

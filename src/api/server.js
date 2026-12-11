@@ -270,7 +270,7 @@ const handlers = {
     delete db.otp[m];
     let user = Object.values(db.users).find((u) => u.mobile === m);
     if (!user) {
-      user = { id: uid("u"), mobile: m, role: null, name: "", photo: null, city: "", memberSince: nowIso().slice(0, 10), language: "en", appearance: "system", prefs: { rewards: true, claims: true, leads: true, team: true, redemptions: true }, rmId: null };
+      user = { id: uid("u"), mobile: m, role: null, name: "", photo: null, city: "", memberSince: nowIso().slice(0, 10), language: "en", appearance: "light", prefs: { rewards: true, claims: true, leads: true, team: true, redemptions: true }, rmId: null };
       db.users[user.id] = user;
       db.campaignQualifying[user.id] = { default: 0 };
     }

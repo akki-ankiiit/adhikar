@@ -61,20 +61,30 @@ Skills read before starting: `emil-design-eng` and `unslop`, from `~/.claude/ski
 
 **Navigation**
 
-| Role | Tabs |
-| --- | --- |
-| Contractor | Home, Rewards, Business, Team, Profile |
-| Architect or engineer | Home, Rewards, Business, Profile |
-| Mason | Home, Products, Scan, Wallet, Profile |
+The navigation is a floating glass dock, ported from the existing spec in `src/mobile-navigation.css` and `App.tsx` (now `src/components/BottomNav.jsx`). It has three tabs in one glass capsule with a sliding glass pill, plus a round More button that opens a sheet.
 
-The mason's Scan tab is a filled tile in the bar, not a raised floating button.
+| Role | Dock | More |
+| --- | --- | --- |
+| Contractor | Home, Rewards, Business | Team, Profile, Points history, My claims, Notifications, Help |
+| Architect or engineer | Home, Rewards, Business | Profile, Points history, My claims, Notifications, Help |
+| Mason | Home, Scan, Wallet | Products, Material calculator, Profile, Notifications, Help |
+
+Adaptations to the spec:
+
+- The dock is `position: absolute`, not fixed, so it stays inside the phone frame on desktop.
+- The fade uses `var(--bg)` instead of `#f2f1ed`, so it matches both light and dark mode.
+- A dark glass variant was added.
+- The pill snaps into place on first render, then slides on later changes.
+- A `ResizeObserver` re-measures the pill when fonts load or the language changes.
+- Switching tabs replaces the history entry.
 
 **Motion (Emil Kowalski)**
 
 | Motion | Value |
 | --- | --- |
 | Page entry | 220 ms fade and 6 px rise |
-| Press feedback | `scale(0.97)` at 140 ms |
+| Press feedback | `scale(0.97)` at 140 ms. Dock tabs use `scale(0.94)` per the nav spec |
+| Dock pill | 520 ms `cubic-bezier(0.3, 1.35, 0.5, 1)`, transform and width only |
 | Sheet open | 280 ms with the iOS drawer curve |
 | Sheet close | 200 ms (exit is faster than entry) |
 | Sheet drag-to-dismiss | Velocity-based, with damping when dragged upwards |

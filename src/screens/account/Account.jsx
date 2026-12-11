@@ -103,7 +103,7 @@ export function Profile() {
       <Section title="Settings" id="p-set">
         <div className="list-card is-flush">
           <Row icon={Languages} title="Language" meta={LANGUAGES.find((l) => l.id === user.language)?.label} onClick={() => setSheet("language")} />
-          <Row icon={SunMoon} title="Appearance" meta={{ system: "System", light: "Light", dark: "Dark" }[user.appearance || "system"]} onClick={() => setSheet("appearance")} />
+          <Row icon={SunMoon} title="Appearance" meta={user.appearance === "dark" ? "Dark" : "Light"} onClick={() => setSheet("appearance")} />
           <Row icon={Bell} title="Notifications" onClick={() => setSheet("notifications")} />
           <Row icon={UserRound} title="Account information" onClick={() => setSheet("account")} />
         </div>
@@ -133,8 +133,8 @@ export function Profile() {
       </Sheet>
       <Sheet open={sheet === "appearance"} onClose={() => setSheet(null)} title="Appearance">
         <div className="option-list" role="radiogroup">
-          {[["system", "Match device"], ["light", "Light"], ["dark", "Dark"]].map(([id, label]) => (
-            <button key={id} role="radio" aria-checked={(user.appearance || "system") === id} className={cx("option", (user.appearance || "system") === id && "is-selected")} onClick={() => { update({ appearance: id }); setSheet(null); }}>
+          {[["light", "Light"], ["dark", "Dark"]].map(([id, label]) => (
+            <button key={id} role="radio" aria-checked={(user.appearance === "dark" ? "dark" : "light") === id} className={cx("option", (user.appearance === "dark" ? "dark" : "light") === id && "is-selected")} onClick={() => { update({ appearance: id }); setSheet(null); }}>
               {label}
             </button>
           ))}

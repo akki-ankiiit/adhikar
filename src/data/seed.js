@@ -436,17 +436,17 @@ export function buildDatabase(now = Date.now()) {
   const users = {
     "u-contractor": {
       id: "u-contractor", mobile: "9876500001", role: "contractor", name: "Atul Yadav", photo: "avatar", city: "Pune",
-      rmId: RM.id, memberSince: "2021-04-12", language: "en", appearance: "system",
+      rmId: RM.id, memberSince: "2021-04-12", language: "en", appearance: "light",
       prefs: { rewards: true, claims: true, leads: true, team: true },
     },
     "u-architect": {
       id: "u-architect", mobile: "9876500002", role: "architect", name: "Kabir Malhotra", photo: "architect", city: "Mumbai",
-      rmId: RM.id, memberSince: "2022-08-03", language: "en", appearance: "system",
+      rmId: RM.id, memberSince: "2022-08-03", language: "en", appearance: "light",
       prefs: { rewards: true, claims: true, leads: true },
     },
     "u-mason": {
       id: "u-mason", mobile: "9876500003", role: "mason", name: "Suresh Kumar", photo: null, city: "Pune",
-      rmId: null, memberSince: "2023-02-19", language: "en", appearance: "system", contractorId: "u-contractor",
+      rmId: null, memberSince: "2023-02-19", language: "en", appearance: "light", contractorId: "u-contractor",
       prefs: { rewards: true, redemptions: true },
     },
   };

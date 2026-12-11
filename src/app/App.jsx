@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Home as HomeIcon, Gift, BriefcaseBusiness, Users, CircleUserRound, Package, ScanQrCode, Wallet as WalletIcon, Compass, Lock } from "lucide-react";
-
-const Icons = { Home: HomeIcon, Gift, BriefcaseBusiness, Users, CircleUserRound, Package, ScanQrCode, Wallet: WalletIcon, Compass, Lock };
+import { Compass, Lock } from "lucide-react";
 import { api, session, onUnauthenticated, MOCK } from "../api/client.js";
 import { AppContext } from "./context.js";
-import { RouterContext, useRouterState, matchRoute, TABS } from "./router.js";
+import { RouterContext, useRouterState, matchRoute } from "./router.js";
+import BottomNav from "../components/BottomNav.jsx";
 import { LangContext, translate } from "../lib/i18n.js";
 import { cx, EmptyState, Button } from "../components/ui.jsx";
 
@@ -49,17 +48,11 @@ const SCREENS = {
   dev: DevConsole,
 };
 
-function useTheme(appearance = "system") {
+function useTheme(appearance = "light") {
   useEffect(() => {
-    const mq = matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      const dark = appearance === "dark" || (appearance === "system" && mq.matches);
-      document.documentElement.dataset.theme = dark ? "dark" : "light";
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#141414" : "#f8f8f5");
-    };
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    const dark = appearance === "dark";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#141414" : "#f8f8f5");
   }, [appearance]);
 }
 
@@ -72,31 +65,6 @@ function Toasts({ items }) {
         </div>
       ))}
     </div>
-  );
-}
-
-function BottomNav({ role, active, navigate, t }) {
-  const tabs = TABS[role] || [];
-  return (
-    <nav className={cx("bottom-nav", `tabs-${tabs.length}`)} aria-label="Main">
-      {tabs.map((tab) => {
-        const Icon = Icons[tab.icon];
-        const on = active === tab.id;
-        return (
-          <button
-            key={tab.id}
-            className={cx("nav-item", on && "is-active", tab.primary && "is-primary")}
-            aria-current={on ? "page" : undefined}
-            onClick={() => navigate(tab.path)}
-          >
-            <span className="nav-icon">
-              <Icon size={tab.primary ? 24 : 24} strokeWidth={on || tab.primary ? 2 : 1.6} aria-hidden />
-            </span>
-            <span className="nav-label">{t(tab.label)}</span>
-          </button>
-        );
-      })}
-    </nav>
   );
 }
 
@@ -181,7 +149,7 @@ export default function App() {
   } else if (!match || (route.dev && !MOCK)) {
     content = (
       <div className="screen">
-        <EmptyState icon={Icons.Compass} title="Page not found" body="This link doesn't lead anywhere." action={<Button variant="secondary" onClick={() => router.navigate("/")}>Go home</Button>} />
+        <EmptyState icon={Compass} title="Page not found" body="This link doesn't lead anywhere." action={<Button variant="secondary" onClick={() => router.navigate("/")}>Go home</Button>} />
       </div>
     );
   } else if (!route.roles.includes(user.role)) {
@@ -189,7 +157,7 @@ export default function App() {
     content = (
       <div className="screen">
         <EmptyState
-          icon={Icons.Lock}
+          icon={Lock}
           title="Not available for your account"
           body="This section is for a different profession. If you think this is wrong, contact support."
           action={<Button variant="secondary" onClick={() => router.navigate("/")}>Go home</Button>}
@@ -201,7 +169,7 @@ export default function App() {
     content = <Screen key={router.pathname} params={match.params} query={router.query} />;
   }
 
-  const showNav = boot === "ready" && user?.role && !user.needsProfile && route && !route.fullscreen && !route.noNav && (TABS[user.role] || []).some((x) => x.id === route.tab || route.tab === undefined);
+  const showNav = boot === "ready" && user?.role && !user.needsProfile && route && !route.fullscreen && !route.noNav;
 
   return (
     <LangContext.Provider value={lang}>
@@ -214,7 +182,7 @@ export default function App() {
                   {content}
                 </div>
               </main>
-              {showNav ? <BottomNav role={user.role} active={route.tab} navigate={(p) => router.navigate(p)} t={t} /> : null}
+              {showNav ? <BottomNav role={user.role} active={route.tab} navigate={router.navigate} t={t} /> : null}
               <div id="overlay-root" />
               <Toasts items={toasts} />
             </div>

@@ -18,7 +18,7 @@ export const ROUTES = [
   { path: "/rewards", screen: "rewards", roles: ROLES.partner, tab: "rewards" },
   { path: "/tours/:id", screen: "tour", roles: ROLES.partner, tab: "rewards", immersive: true },
   { path: "/gifts/:id", screen: "gift", roles: ROLES.partner, tab: "rewards", immersive: true },
-  { path: "/claims", screen: "claims", roles: ROLES.partner, tab: "rewards" },
+  { path: "/claims", screen: "claims", roles: ROLES.partner, tab: "claims" },
   { path: "/claims/:id", screen: "claim", roles: ROLES.partner, tab: "rewards" },
   { path: "/memories", screen: "memories", roles: ROLES.partner, tab: "rewards" },
   { path: "/memories/:id", screen: "memory", roles: ROLES.partner, tab: "rewards" },
@@ -38,34 +38,61 @@ export const ROUTES = [
   { path: "/payment-methods", screen: "paymentMethods", roles: ROLES.mason, tab: "wallet" },
   { path: "/payment-methods/bank", screen: "addBank", roles: ROLES.mason, tab: "wallet", noNav: true },
   { path: "/payment-methods/upi", screen: "addUpi", roles: ROLES.mason, tab: "wallet", noNav: true },
-  { path: "/calculator", screen: "calculator", roles: ROLES.all, tab: "products" },
-  { path: "/notifications", screen: "notifications", roles: ROLES.all },
+  { path: "/calculator", screen: "calculator", roles: ROLES.all, tab: "calculator" },
+  { path: "/notifications", screen: "notifications", roles: ROLES.all, tab: "notifications" },
   { path: "/profile", screen: "profile", roles: ROLES.all, tab: "profile" },
-  { path: "/support", screen: "support", roles: ROLES.all, tab: "profile" },
+  { path: "/support", screen: "support", roles: ROLES.all, tab: "support" },
   { path: "/dev", screen: "dev", roles: ROLES.all, tab: "profile", dev: true },
 ];
 
+/**
+ * Navigation per role: three tabs in the glass dock, the rest behind "More".
+ * `tab` ids match the `tab` field on routes so the active state can be resolved.
+ */
 export const TABS = {
-  contractor: [
-    { id: "home", path: "/", icon: "Home", label: "nav.home" },
-    { id: "rewards", path: "/rewards", icon: "Gift", label: "nav.rewards" },
-    { id: "business", path: "/business", icon: "BriefcaseBusiness", label: "nav.business" },
-    { id: "team", path: "/team", icon: "Users", label: "nav.team" },
-    { id: "profile", path: "/profile", icon: "CircleUserRound", label: "nav.profile" },
-  ],
-  architect: [
-    { id: "home", path: "/", icon: "Home", label: "nav.home" },
-    { id: "rewards", path: "/rewards", icon: "Gift", label: "nav.rewards" },
-    { id: "business", path: "/business", icon: "BriefcaseBusiness", label: "nav.business" },
-    { id: "profile", path: "/profile", icon: "CircleUserRound", label: "nav.profile" },
-  ],
-  mason: [
-    { id: "home", path: "/", icon: "Home", label: "nav.home" },
-    { id: "products", path: "/products", icon: "Package", label: "nav.products" },
-    { id: "scan", path: "/scan", icon: "ScanQrCode", label: "nav.scan", primary: true },
-    { id: "wallet", path: "/wallet", icon: "Wallet", label: "nav.wallet" },
-    { id: "profile", path: "/profile", icon: "CircleUserRound", label: "nav.profile" },
-  ],
+  contractor: {
+    primary: [
+      { id: "home", path: "/", icon: "Home", label: "nav.home" },
+      { id: "rewards", path: "/rewards", icon: "Gift", label: "nav.rewards" },
+      { id: "business", path: "/business", icon: "BriefcaseBusiness", label: "nav.business" },
+    ],
+    more: [
+      { id: "team", path: "/team", icon: "Users", label: "nav.team", sub: "Mason leaderboard" },
+      { id: "profile", path: "/profile", icon: "CircleUserRound", label: "nav.profile", sub: "Settings and relationship manager" },
+      { id: "wallet", path: "/wallet", icon: "Coins", label: "nav.points", sub: "Balance and history" },
+      { id: "claims", path: "/claims", icon: "ReceiptText", label: "nav.claims", sub: "Track tours and gifts" },
+      { id: "notifications", path: "/notifications", icon: "Bell", label: "nav.notifications" },
+      { id: "support", path: "/support", icon: "CircleHelp", label: "nav.support" },
+    ],
+  },
+  architect: {
+    primary: [
+      { id: "home", path: "/", icon: "Home", label: "nav.home" },
+      { id: "rewards", path: "/rewards", icon: "Gift", label: "nav.rewards" },
+      { id: "business", path: "/business", icon: "BriefcaseBusiness", label: "nav.business" },
+    ],
+    more: [
+      { id: "profile", path: "/profile", icon: "CircleUserRound", label: "nav.profile", sub: "Settings and relationship manager" },
+      { id: "wallet", path: "/wallet", icon: "Coins", label: "nav.points", sub: "Balance and history" },
+      { id: "claims", path: "/claims", icon: "ReceiptText", label: "nav.claims", sub: "Track tours and gifts" },
+      { id: "notifications", path: "/notifications", icon: "Bell", label: "nav.notifications" },
+      { id: "support", path: "/support", icon: "CircleHelp", label: "nav.support" },
+    ],
+  },
+  mason: {
+    primary: [
+      { id: "home", path: "/", icon: "Home", label: "nav.home" },
+      { id: "scan", path: "/scan", icon: "ScanQrCode", label: "nav.scan" },
+      { id: "wallet", path: "/wallet", icon: "Wallet", label: "nav.wallet" },
+    ],
+    more: [
+      { id: "products", path: "/products", icon: "Package", label: "nav.products", sub: "Adhesives and grouts" },
+      { id: "calculator", path: "/calculator", icon: "Calculator", label: "nav.calculator", sub: "Bags needed for a job" },
+      { id: "profile", path: "/profile", icon: "CircleUserRound", label: "nav.profile", sub: "Bank, UPI and settings" },
+      { id: "notifications", path: "/notifications", icon: "Bell", label: "nav.notifications" },
+      { id: "support", path: "/support", icon: "CircleHelp", label: "nav.support" },
+    ],
+  },
 };
 
 export function matchRoute(pathname) {
