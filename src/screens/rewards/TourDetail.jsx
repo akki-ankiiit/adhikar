@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Share2,
@@ -49,6 +49,29 @@ export function DetailHero({ image, onShare, label }) {
       </div>
     </div>
   );
+}
+
+/** Writes 0..1 scroll progress to --p so the photo, title and top bar can respond to the card rising */
+function useScrollProgress(ref, distance = 440) {
+  useEffect(() => {
+    const el = ref.current;
+    const scroller = el?.closest(".app-scroll");
+    if (!el || !scroller) return undefined;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      el.style.setProperty("--p", Math.min(1, Math.max(0, scroller.scrollTop / distance)).toFixed(3));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, [ref, distance]);
 }
 
 export function share(title, toast) {
@@ -147,6 +170,42 @@ export function EarnSheet({ open, onClose, role }) {
   );
 }
 
+function TourStage({ t, toast, children, footer }) {
+  const { back } = useRouter();
+  const ref = useRef(null);
+  useScrollProgress(ref);
+  return (
+    <div className="screen detail tour-detail has-sticky" ref={ref}>
+      <div className="tour-bar">
+        <div className="tour-bar-inner">
+          <IconButton icon={ArrowLeft} label="Back" className="tour-btn" onClick={() => back("/rewards")} />
+          <span className="tour-bar-title">{t.name}</span>
+          <IconButton icon={Share2} label="Share" className="tour-btn" onClick={() => share(t.name, toast)} />
+        </div>
+      </div>
+      <div className="tour-bg">
+        <Img src={t.image} className="tour-bg-img" eager alt={t.name} />
+        <div className="tour-bg-scrim" />
+        <div className="tour-bg-title">
+          <span className="tour-chip">{t.country}</span>
+          <h1>{t.name}</h1>
+          <p><MapPin size={16} aria-hidden /> {t.cities.join(" and ")}</p>
+        </div>
+      </div>
+      <div className="tour-sheet">
+        <span className="tour-grab" aria-hidden />
+        <div className="tour-facts">
+          <div><span>Duration</span><strong className="tnum">{t.duration.replace(/(\d+) days?, (\d+) nights?/, "$1D · $2N")}</strong></div>
+          <div><span>Travel</span><strong>{t.travelStart ? formatDateRange(t.travelStart, t.travelEnd) : "To be announced"}</strong></div>
+          <div><span>Points</span><strong className="tnum">{formatNumber(t.requiredPoints)}</strong></div>
+        </div>
+        {children}
+      </div>
+      {footer}
+    </div>
+  );
+}
+
 export default function TourDetail({ params }) {
   const state = useApi(() => api.reward(params.id), [params.id]);
   const wallet = useApi(() => api.wallet(), []);
@@ -169,18 +228,17 @@ export default function TourDetail({ params }) {
       }
     >
       {(t) => (
-        <div className="screen detail has-sticky">
-          <DetailHero image={t.image} label={t.name} onShare={() => share(t.name, toast)} />
-          <div className="detail-head">
-            <p className="eyebrow">{t.country} · {t.duration}</p>
-            <h1>{t.name}</h1>
-            <p className="detail-cities"><MapPin size={16} aria-hidden /> {t.cities.join(" and ")}</p>
-            <p className="detail-dates">
-              <CalendarDays size={16} aria-hidden />
-              <span>Travel {t.travelStart ? formatDateRange(t.travelStart, t.travelEnd) : "dates to be announced"}</span>
-            </p>
-          </div>
-
+        <TourStage
+          t={t}
+          toast={toast}
+          footer={
+            <>
+              <RewardAction reward={t} kind="tour" onClaim={() => setClaimOpen(true)} onEarn={() => setEarnOpen(true)} />
+              {t.status === "eligible" ? <ClaimFlow reward={t} open={claimOpen} onClose={() => setClaimOpen(false)} wallet={wallet.data} /> : null}
+              <EarnSheet open={earnOpen} onClose={() => setEarnOpen(false)} role={user.role} />
+            </>
+          }
+        >
           <Section title="Qualification" id="q-h" className="detail-section">
             <div className="qual-card">
               <div className="qual-top">
@@ -339,10 +397,7 @@ export default function TourDetail({ params }) {
             <RmCard rm={user.rm} />
           </Section>
 
-          <RewardAction reward={t} kind="tour" onClaim={() => setClaimOpen(true)} onEarn={() => setEarnOpen(true)} />
-          {t.status === "eligible" ? <ClaimFlow reward={t} open={claimOpen} onClose={() => setClaimOpen(false)} wallet={wallet.data} /> : null}
-          <EarnSheet open={earnOpen} onClose={() => setEarnOpen(false)} role={user.role} />
-        </div>
+        </TourStage>
       )}
     </Async>
   );

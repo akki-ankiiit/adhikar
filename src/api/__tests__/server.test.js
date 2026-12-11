@@ -124,29 +124,29 @@ describe("mason earning and redemption", () => {
   it("credits a QR once and rejects duplicates", async () => {
     const token = await login("9876500003");
     const r = await handle("qr.redeem", { code: "ADH-K80-7Q2M", idempotencyKey: "s1" }, token);
-    expect(r).toMatchObject({ points: 150, balance: 5150 });
+    expect(r).toMatchObject({ points: 150, balance: 9150 });
     await expect(handle("qr.redeem", { code: "ADH-K80-7Q2M", idempotencyKey: "s2" }, token)).rejects.toMatchObject({ code: "qr_used" });
     await expect(handle("qr.redeem", { code: "ADH-K50-EXP1", idempotencyKey: "s3" }, token)).rejects.toMatchObject({ code: "qr_expired" });
     await expect(handle("qr.redeem", { code: "NOPE", idempotencyKey: "s4" }, token)).rejects.toMatchObject({ code: "qr_invalid" });
-    expect((await handle("wallet.summary", {}, token)).available).toBe(5150);
+    expect((await handle("wallet.summary", {}, token)).available).toBe(9150);
   });
-  it("redeems 4,000 of 5,000 and leaves 1,000", async () => {
+  it("redeems 4,000 of 9,000 and leaves 5,000", async () => {
     const token = await login("9876500003");
-    expect((await handle("wallet.summary", {}, token)).available).toBe(5000);
+    expect((await handle("wallet.summary", {}, token)).available).toBe(9000);
     const r = await handle("redemption.create", { points: 4000, methodId: "pm-1", idempotencyKey: "r1" }, token);
-    expect(r).toMatchObject({ cash: 4000, status: "pending", balance: 1000 });
+    expect(r).toMatchObject({ cash: 4000, status: "completed", balance: 5000 });
     await handle("redemption.create", { points: 4000, methodId: "pm-1", idempotencyKey: "r1" }, token);
-    expect((await handle("wallet.summary", {}, token)).available).toBe(1000);
+    expect((await handle("wallet.summary", {}, token)).available).toBe(5000);
   });
   it("rejects redemptions above the balance", async () => {
     const token = await login("9876500003");
-    await expect(handle("redemption.create", { points: 6000, methodId: "pm-1", idempotencyKey: "r1" }, token)).rejects.toMatchObject({ code: "insufficient" });
+    await expect(handle("redemption.create", { points: 10000, methodId: "pm-1", idempotencyKey: "r1" }, token)).rejects.toMatchObject({ code: "insufficient" });
   });
   it("restores points when a payment fails", async () => {
     const token = await login("9876500003");
     const r = await handle("redemption.create", { points: 4000, methodId: "pm-1", idempotencyKey: "r1" }, token);
     await handle("dev.settleRedemption", { id: r.id, outcome: "failed" });
-    expect((await handle("wallet.summary", {}, token)).available).toBe(5000);
+    expect((await handle("wallet.summary", {}, token)).available).toBe(9000);
   });
   it("validates bank and UPI details", async () => {
     const token = await login("9876500003");
@@ -163,6 +163,42 @@ describe("network", () => {
     devFlags.offline = true;
     await expect(handle("qr.redeem", { code: "ADH-K80-7Q2M", idempotencyKey: "x" }, token)).rejects.toMatchObject({ code: "network" });
     devFlags.offline = false;
-    expect((await handle("wallet.summary", {}, token)).available).toBe(5000);
+    expect((await handle("wallet.summary", {}, token)).available).toBe(9000);
+  });
+});
+
+describe("totals reconcile with the ledger", () => {
+  const check = async (token) => {
+    const w = await handle("wallet.summary", {}, token);
+    expect(w.lifetimeEarned - w.redeemed).toBe(w.available);
+    return w;
+  };
+  it("seed accounts: earned minus redeemed equals available", async () => {
+    expect(await check(await login("9876500003"))).toMatchObject({ lifetimeEarned: 13000, redeemed: 4000, available: 9000 });
+    expect(await check(await login("9876500001"))).toMatchObject({ lifetimeEarned: 54000, redeemed: 4000, available: 50000 });
+    expect(await check(await login("9876500002"))).toMatchObject({ lifetimeEarned: 38250, redeemed: 0, available: 38250 });
+  });
+  it("a scan adds exactly its points to earned and available", async () => {
+    const token = await login("9876500003");
+    await handle("qr.redeem", { code: "ADH-K80-7Q2M", idempotencyKey: "s1" }, token);
+    expect(await check(token)).toMatchObject({ lifetimeEarned: 13150, redeemed: 4000, available: 9150 });
+  });
+  it("a redemption adds exactly its points to redeemed", async () => {
+    const token = await login("9876500003");
+    await handle("redemption.create", { points: 1000, methodId: "pm-1", idempotencyKey: "r1" }, token);
+    expect(await check(token)).toMatchObject({ lifetimeEarned: 13000, redeemed: 5000, available: 8000 });
+  });
+  it("a failed redemption leaves every total as it was", async () => {
+    const token = await login("9876500003");
+    const r = await handle("redemption.create", { points: 1000, methodId: "pm-1", idempotencyKey: "r1" }, token);
+    await handle("dev.settleRedemption", { id: r.id, outcome: "failed" });
+    expect(await check(token)).toMatchObject({ lifetimeEarned: 13000, redeemed: 4000, available: 9000 });
+  });
+  it("a rejected gift claim does not inflate lifetime earned", async () => {
+    const token = await login("9876500001");
+    const claim = await handle("rewards.claim", { id: "gift-headphones", idempotencyKey: "g1", details: { variant: "Black" } }, token);
+    expect(await check(token)).toMatchObject({ lifetimeEarned: 54000, redeemed: 34000, available: 20000 });
+    await handle("dev.updateClaim", { id: claim.id, status: "rejected" });
+    expect(await check(token)).toMatchObject({ lifetimeEarned: 54000, redeemed: 4000, available: 50000 });
   });
 });

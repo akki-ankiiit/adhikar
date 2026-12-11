@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, RefreshCw, WifiOff, X, CircleAlert, ChevronRight } from "lucide-react";
 import { img } from "../data/media.js";
@@ -116,21 +116,60 @@ export function TextLink({ children, onClick, to }) {
   );
 }
 
-export function Segmented({ options, value, onChange, label, size }) {
+/**
+ * Pill track with a sliding thumb, for 2–4 fixed views of the same content.
+ * The thumb is positioned through CSS variables, so it slides without re-rendering.
+ */
+export function Segmented({ options, value, onChange, label, size, className }) {
+  const ref = useRef(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const place = () => {
+      const on = el.querySelector('[aria-selected="true"]');
+      if (!on) {
+        el.style.setProperty("--thumb-o", "0");
+        return;
+      }
+      el.style.setProperty("--thumb-x", `${on.offsetLeft}px`);
+      el.style.setProperty("--thumb-w", `${on.offsetWidth}px`);
+      el.style.setProperty("--thumb-o", "1");
+    };
+    place();
+    // First placement snaps; later changes slide
+    const raf = requestAnimationFrame(() => el.classList.add("is-placed"));
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    ro?.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+    };
+  }, [value, options.map((o) => `${o.value}:${o.label}:${o.count ?? ""}`).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onKeyDown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const edge = { Home: 0, End: options.length - 1 }[e.key];
+    if (step == null && edge == null) return;
+    e.preventDefault();
+    const i = options.findIndex((o) => o.value === value);
+    const next = edge ?? (i + step + options.length) % options.length;
+    onChange(options[next].value);
+    ref.current?.querySelectorAll('[role="tab"]')[next]?.focus();
+  };
+
   return (
-    <div className={cx("segmented", size && `segmented-${size}`)} role="tablist" aria-label={label}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          role="tab"
-          aria-selected={value === o.value}
-          className={value === o.value ? "is-active" : ""}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-          {o.count != null ? <span className="seg-count">{o.count}</span> : null}
-        </button>
-      ))}
+    <div ref={ref} className={cx("segmented", size && `segmented-${size}`, className)} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+      <span className="segmented-thumb" aria-hidden />
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button key={o.value} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} className={on ? "is-active" : ""} onClick={() => onChange(o.value)}>
+            {o.label}
+            {o.count != null ? <span className="seg-count">{o.count}</span> : null}
+          </button>
+        );
+      })}
     </div>
   );
 }

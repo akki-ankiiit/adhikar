@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Flashlight, FlashlightOff, Keyboard, CircleHelp, CircleCheck, CircleX, CameraOff, WifiOff, Clock, Copy } from "lucide-react";
+import { ArrowLeft, ArrowRight, X, Flashlight, FlashlightOff, Keyboard, CircleHelp, CircleCheck, CircleX, CameraOff, WifiOff, Clock, Copy } from "lucide-react";
 import { api, newKey, MOCK } from "../../api/client.js";
 import { useApp, haptic } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
 import { Button, Field, IconButton, Img, KeyValue, Sheet, Spinner, cx } from "../../components/ui.jsx";
 import { formatNumber } from "../../lib/format.js";
+import GoldCoin from "../../components/GoldCoin.jsx";
 
 /**
  * QR scan and earn. Uses the camera with the native BarcodeDetector where
@@ -123,22 +124,40 @@ export default function Scan() {
 
   if (phase === "success") {
     return (
-      <div className="scan-result">
-        <span className="success-icon"><CircleCheck size={40} strokeWidth={1.5} aria-hidden /></span>
-        <p className="eyebrow">Points added</p>
-        <p className="scan-points tnum">+{formatNumber(result.points)} <span>points</span></p>
-        <div className="scan-product">
-          <Img src={result.product.image} className="scan-product-img" />
-          <div>
-            <strong>{result.product.name}</strong>
-            <span className="tnum">Ref {result.reference}</span>
+      <div className="screen sr">
+        <header className="hero hero-mason hero-sheet sr-hero">
+          <div className="sr-bar">
+            <IconButton icon={X} label="Close" className="on-hero" onClick={() => navigate("/", { replace: true })} />
           </div>
-        </div>
-        <KeyValue items={[["Balance", <span className="tnum">{formatNumber(result.balance)}</span>]]} />
-        <div className="success-actions">
-          <Button block onClick={reset}>Scan another</Button>
-          
-          <Button block variant="ghost" onClick={() => navigate("/", { replace: true })}>Done</Button>
+          <div className="hero-points sr-points">
+            <p className="hero-balance has-coin tnum" aria-live="polite">
+              <GoldCoin size={104} />
+              <span className="coin-label">Points added</span>
+              <span className="coin-digits">+{formatNumber(result.points)}</span>
+            </p>
+          </div>
+        </header>
+        <div className="home-sheet sr-sheet">
+          <section className="sr-balance" aria-label="New balance">
+            <span className="sr-balance-label">New balance</span>
+            <p className="sr-balance-value tnum">{formatNumber(result.balance)} <span>points</span></p>
+            <p className="sr-balance-delta tnum">
+              {formatNumber(result.balance - result.points)}
+              <ArrowRight size={16} strokeWidth={1.75} aria-hidden />
+              <strong>{formatNumber(result.balance)}</strong>
+            </p>
+          </section>
+          <div className="sr-product">
+            <Img src={result.product.image} className="sr-product-img" />
+            <div>
+              <strong>{result.product.name}</strong>
+              <span className="tnum">Ref {result.reference}</span>
+            </div>
+          </div>
+          <div className="sr-actions">
+            <Button block onClick={reset}>Scan another</Button>
+            <Button block variant="secondary" onClick={() => navigate("/", { replace: true })}>Done</Button>
+          </div>
         </div>
       </div>
     );
@@ -153,13 +172,22 @@ export default function Scan() {
     };
     const m = map[result.code] || { icon: CircleX, title: "Couldn't add points" };
     return (
-      <div className="scan-result is-error">
-        <span className="error-icon"><m.icon size={40} strokeWidth={1.5} aria-hidden /></span>
-        <h1>{m.title}</h1>
-        <p>{result.message}</p>
-        <div className="success-actions">
-          {result.code === "network" ? <Button block onClick={() => submit(lastCode.current)}>Try again</Button> : <Button block onClick={reset}>Scan another</Button>}
-          <Button block variant="ghost" onClick={() => navigate("/support")}>Get help</Button>
+      <div className="screen sr">
+        <header className="hero hero-mason hero-sheet sr-hero">
+          <div className="sr-bar">
+            <IconButton icon={X} label="Close" className="on-hero" onClick={() => navigate("/", { replace: true })} />
+          </div>
+          <div className="hero-points sr-points" role="alert">
+            <span className="sr-icon"><m.icon size={40} strokeWidth={1.75} aria-hidden /></span>
+            <h1>{m.title}</h1>
+            <p>{result.message}</p>
+          </div>
+        </header>
+        <div className="home-sheet sr-sheet">
+          <div className="sr-actions">
+            {result.code === "network" ? <Button block onClick={() => submit(lastCode.current)}>Try again</Button> : <Button block onClick={reset}>Scan another</Button>}
+            <Button block variant="secondary" onClick={() => navigate("/support")}>Get help</Button>
+          </div>
         </div>
       </div>
     );

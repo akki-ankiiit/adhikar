@@ -6,7 +6,7 @@ import {
   Users,
   CircleUserRound,
   Package,
-  ScanQrCode,
+  QrCode,
   Wallet,
   Coins,
   ReceiptText,
@@ -18,7 +18,7 @@ import {
 import { TABS } from "../app/router.js";
 import { Sheet, Row, cx } from "./ui.jsx";
 
-const ICONS = { Home, Gift, BriefcaseBusiness, Users, CircleUserRound, Package, ScanQrCode, Wallet, Coins, ReceiptText, Bell, CircleHelp, Calculator };
+const ICONS = { Home, Gift, BriefcaseBusiness, Users, CircleUserRound, Package, QrCode, Wallet, Coins, ReceiptText, Bell, CircleHelp, Calculator };
 
 /**
  * Floating glass dock: three tabs in one capsule with a sliding glass pill,
@@ -26,7 +26,7 @@ const ICONS = { Home, Gift, BriefcaseBusiness, Users, CircleUserRound, Package, 
  * The pill is driven only by CSS variables so it animates without re-rendering.
  */
 export default function BottomNav({ role, active, navigate, t }) {
-  const { primary = [], more = [] } = TABS[role] || {};
+  const { primary = [], more = [], center } = TABS[role] || {};
   const dockRef = useRef(null);
   const [open, setOpen] = useState(false);
   const moreActive = more.some((m) => m.id === active);
@@ -64,38 +64,53 @@ export default function BottomNav({ role, active, navigate, t }) {
     navigate(path, { replace: true });
   };
 
+  const tab = (n) => {
+    const Icon = ICONS[n.icon];
+    const on = active === n.id;
+    return (
+      <a key={n.id} href={`#${n.path}`} className={on ? "active" : ""} aria-current={on ? "page" : undefined} onClick={go(n.path)}>
+        <span className="nav-symbol" aria-hidden="true">
+          <Icon size={20} />
+        </span>
+        <span>{t(n.label)}</span>
+      </a>
+    );
+  };
+
+  const moreButton = (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      className={cx("bottom-nav-more", center && "is-inline", moreActive && "active")}
+      aria-expanded={open}
+      aria-haspopup="dialog"
+    >
+      <span className="nav-symbol" aria-hidden="true">
+        <Ellipsis size={20} />
+      </span>
+      <span>{t("nav.more")}</span>
+    </button>
+  );
+
   return (
     <>
-      <nav className="bottom-nav" aria-label="Main navigation">
+      <nav className={cx("bottom-nav", center && "has-center")} aria-label="Main navigation">
         <div className="bottom-nav-primary" ref={dockRef}>
           <span className="bottom-nav-pill" aria-hidden="true" />
-          {primary.map((n) => {
-            const Icon = ICONS[n.icon];
-            const on = active === n.id;
-            return (
-              <a key={n.id} href={`#${n.path}`} className={on ? "active" : ""} aria-current={on ? "page" : undefined} onClick={go(n.path)}>
-                <span className="nav-symbol" aria-hidden="true">
-                  <Icon size={20} />
-                </span>
-                <span>{t(n.label)}</span>
-              </a>
-            );
-          })}
+          {center ? (
+            <>
+              {primary.slice(0, Math.ceil(primary.length / 2)).map(tab)}
+              <CenterAction item={center} on={active === center.id} onClick={go(center.path)} t={t} />
+              {primary.slice(Math.ceil(primary.length / 2)).map(tab)}
+              {more.length ? moreButton : null}
+            </>
+          ) : (
+            primary.map(tab)
+          )}
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className={cx("bottom-nav-more", moreActive && "active")}
-          aria-expanded={open}
-          aria-haspopup="dialog"
-        >
-          <span className="nav-symbol" aria-hidden="true">
-            <Ellipsis size={20} />
-          </span>
-          <span>{t("nav.more")}</span>
-        </button>
+        {center || !more.length ? null : moreButton}
       </nav>
-      <Sheet open={open} onClose={() => setOpen(false)} title={t("nav.more")}>
+      {more.length ? <Sheet open={open} onClose={() => setOpen(false)} title={t("nav.more")}>
         <div className="more-list">
           {more.map((m, i) => (
             <Row
@@ -112,7 +127,19 @@ export default function BottomNav({ role, active, navigate, t }) {
             />
           ))}
         </div>
-      </Sheet>
+      </Sheet> : null}
     </>
+  );
+}
+
+/** Large raised button for the role's primary action. Not an `a.active`, so the pill ignores it. */
+function CenterAction({ item, on, onClick, t }) {
+  const Icon = ICONS[item.icon];
+  return (
+    <a href={`#${item.path}`} className="nav-center" aria-label={t(item.label)} aria-current={on ? "page" : undefined} onClick={onClick}>
+      <span className="nav-center-orb" aria-hidden="true">
+        <Icon size={28} strokeWidth={1.75} />
+      </span>
+    </a>
   );
 }

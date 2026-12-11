@@ -40,8 +40,10 @@
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06);
   --shadow-sheet: 0 -8px 32px rgba(0, 0, 0, 0.12);
 
+  /* Shape, sizes and icons: see docs/DESIGN_RULES.md */
+  --r-pill: 999px;
   --r-input: 12px;
-  --r-button: 12px;
+  --r-button: var(--r-pill);
   --r-card: 16px;
   --r-editorial: 20px;
   --r-sheet: 24px;
@@ -56,6 +58,11 @@
   --s-10: 40px;
   --s-12: 48px;
   --page-x: 20px;
+
+  --h-lg: 52px;
+  --h-md: 44px;
+  --h-sm: 36px;
+  --tile-icon: 48px;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

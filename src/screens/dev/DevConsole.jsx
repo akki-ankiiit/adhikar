@@ -49,7 +49,8 @@ export default function DevConsole() {
           </label>
         </div>
         <div className="btn-row">
-          <Button variant="secondary" size="sm" onClick={() => act(() => api.dev.addPoints(user.id, 10000), "10,000 points credited")}>Credit 10,000 points</Button>
+          <Button variant="secondary" size="sm" disabled={user.role === "mason"} onClick={() => act(() => api.dev.addPoints(user.id, 4000), "4,000 points credited")}>Credit 4,000 points</Button>
+          <Button variant="secondary" size="sm" disabled={user.role === "mason"} onClick={() => act(() => api.dev.addPoints(user.id, 10000), "10,000 points credited")}>Credit 10,000 points</Button>
           <Button
             variant="danger"
             size="sm"

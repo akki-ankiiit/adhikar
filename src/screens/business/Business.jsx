@@ -14,10 +14,11 @@ import {
   Download,
   Share2,
   Eye,
-  Info,
-  RotateCcw,
   ChevronRight,
   CalendarDays,
+  ArrowLeft,
+  Check,
+  Rotate3d,
 } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
@@ -28,6 +29,7 @@ import {
   EmptyState,
   Field,
   Filters,
+  IconButton,
   Img,
   KeyValue,
   Row,
@@ -35,11 +37,12 @@ import {
   Sheet,
   TopBar,
   Skeleton,
-  Notice,
   Segmented,
   cx,
 } from "../../components/ui.jsx";
 import { formatDate, formatNumber } from "../../lib/format.js";
+import { img } from "../../data/media.js";
+import ProductViewer from "../../components/ProductViewer.jsx";
 import { DetailHero, RmCard } from "../rewards/TourDetail.jsx";
 
 const LEAD_STATUS = {
@@ -196,12 +199,13 @@ export function LeadDetail({ params }) {
 const FILE_ICON = { PDF: FileText, MP4: FileVideo, PNG: FileImage, ZIP: FileArchive };
 
 export function Assets() {
-  const { toast } = useApp();
+  const { toast, user } = useApp();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
   const [preview, setPreview] = useState(null);
   const state = useApi(() => api.assets(), []);
   const categories = useMemo(() => [...new Set((state.data || []).map((a) => a.category))], [state.data]);
+  const mason = user.role === "mason";
 
   const download = (a) => {
     // No source files exist in this build. A clearly labelled placeholder is produced instead.
@@ -220,35 +224,40 @@ export function Assets() {
   };
 
   return (
-    <div className="screen">
-      <TopBar title="Marketing assets" fallback="/business" />
-      <div className="pad">
-        <Field type="search" placeholder="Search" aria-label="Search assets" value={q} onChange={(e) => setQ(e.target.value)} prefix={<Search size={18} aria-hidden />} />
+    <div className="screen gd">
+      <header className="gd-head">
+        <TopBar title="" fallback={mason ? "/" : "/business"} />
+        <h1>{mason ? "Guides" : "Marketing assets"}</h1>
+        <p>{mason ? "Data sheets, how-to videos and product guides" : "Brochures, posters and sheets to share with clients"}</p>
+      </header>
+      <div className="pad gd-search">
+        <Field type="search" placeholder="Search" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} prefix={<Search size={18} aria-hidden />} />
       </div>
       <Filters label="Category" value={cat} onChange={setCat} options={[{ value: "all", label: "All" }, ...categories.map((c) => ({ value: c, label: c }))]} />
       <Async state={state}>
         {(assets) => {
           const items = assets.filter((a) => (cat === "all" || a.category === cat) && a.title.toLowerCase().includes(q.trim().toLowerCase()));
           return items.length ? (
-            <div className="asset-list">
+            <div className="gd-grid">
               {items.map((a) => {
                 const Icon = FILE_ICON[a.type] || FileText;
                 return (
-                  <div className="asset" key={a.id}>
-                    <button className="asset-main" onClick={() => setPreview(a)}>
-                      <span className="asset-thumb">
-                        <Img src={a.image} />
-                        <span className="asset-type"><Icon size={12} aria-hidden /> {a.type}</span>
+                  <article className="gd-card" key={a.id}>
+                    <button className="gd-open" onClick={() => setPreview(a)} aria-label={`Open ${a.title}`}>
+                      <span className="gd-thumb">
+                        <Img src={a.image} ratio="4 / 3" />
+                        <span className="gd-type"><Icon size={14} strokeWidth={1.75} aria-hidden /> {a.type}</span>
                       </span>
-                      <span className="asset-body">
+                      <span className="gd-body">
+                        <span className="gd-cat">{a.category}</span>
                         <strong>{a.title}</strong>
-                        <span className="tnum">{a.type} · {a.size}</span>
+                        <span className="gd-meta tnum">{a.size}</span>
                       </span>
                     </button>
-                    <button className="icon-btn" aria-label={`Download ${a.title}`} onClick={() => download(a)}>
-                      <Download size={20} strokeWidth={1.75} aria-hidden />
+                    <button className="gd-dl" aria-label={`Download ${a.title}`} onClick={() => download(a)}>
+                      <Download size={18} strokeWidth={1.75} aria-hidden />
                     </button>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -278,7 +287,6 @@ export function Products() {
   const { user } = useApp();
   const [cat, setCat] = useState("all");
   const state = useApi(() => api.products(), []);
-  const categories = useMemo(() => [...new Set((state.data || []).map((p) => p.category))], [state.data]);
   return (
     <div className="screen">
       {user.role === "mason" ? null : <TopBar title="" fallback="/business" />}
@@ -287,13 +295,12 @@ export function Products() {
           <h1>Products</h1>
         </div>
       </div>
-      <Filters label="Category" value={cat} onChange={setCat} options={[{ value: "all", label: "All" }, ...categories.map((c) => ({ value: c, label: c }))]} />
       <Async state={state}>
         {(products) => (
           <div className="product-grid">
-            {products.filter((p) => cat === "all" || p.category === cat).map((p) => (
+            {products.map((p) => (
               <button key={p.id} className="product-card" onClick={() => navigate(`/products/${p.id}`)}>
-                <Img src={p.image} className="product-img" ratio="1 / 1" />
+                <Img src={p.image} className="product-img" ratio="5 / 4" />
                 <strong>{p.name}</strong>
                 <span className="product-short">{p.category}</span>
               </button>
@@ -305,162 +312,79 @@ export function Products() {
   );
 }
 
+const MODELS = {
+  k50: "k50",
+  k60: "k60_white",
+  k80: "k80_white",
+  k90: "k90_white",
+  infinity: "infinity_white",
+  grout: "bucket",
+};
+
 export function ProductDetail({ params }) {
-  const { navigate } = useRouter();
+  const { navigate, back } = useRouter();
   const state = useApi(() => api.product(params.id), [params.id]);
   const assets = useApi(() => api.assets(), []);
   return (
-    <Async state={state} skeleton={<Skeleton h={320} r={0} />}>
+    <Async state={state} skeleton={<Skeleton h={360} r={0} />}>
       {(p) => {
         const tds = (assets.data || []).find((a) => a.category === "Data sheets" && a.title.startsWith(p.name));
+        const model = MODELS[p.id];
         return (
-          <div className="screen detail">
-            <div className="product-hero">
-              <TopBar title="" fallback="/products" transparent />
-              <Img src={p.image} className="product-hero-img" eager />
-            </div>
-            <div className="detail-head">
+          <div className="screen pd">
+            <header className="pd-hero">
+              <div className="pd-bar">
+                <IconButton icon={ArrowLeft} label="Back" className="on-image" onClick={() => back("/products")} />
+              </div>
+              <div className="pd-stage">
+                {model ? (
+                  <ProductViewer model={`/assets/products3d/${model}.glb`} fallback={img(p.image)} label={p.fullName} />
+                ) : (
+                  <Img src={p.image} className="pd-flat" eager />
+                )}
+              </div>
+              {model ? <p className="pd-hint"><Rotate3d size={16} strokeWidth={1.75} aria-hidden /> Drag to turn</p> : null}
+            </header>
+            <div className="pd-sheet">
               <p className="eyebrow">{p.category}</p>
               <h1>{p.fullName}</h1>
-              {p.standard ? <p className="detail-cities">{p.standard}</p> : null}
-            </div>
-            <Section title="Overview" id="po" className="detail-section">
-              <p className="prose">{p.description}</p>
-              <KeyValue items={[["Pack sizes", p.packSizes.join(", ")]]} />
-            </Section>
-            {p.applications?.length ? (
-              <Section title="Use for" id="pa" className="detail-section">
-                <ul className="bullets">{p.applications.map((x) => <li key={x}>{x}</li>)}</ul>
-              </Section>
-            ) : null}
-            {p.benefits?.length ? (
-              <Section title="Benefits" id="pb" className="detail-section">
-                <ul className="bullets">{p.benefits.map((x) => <li key={x}>{x}</li>)}</ul>
-              </Section>
-            ) : null}
-            {p.steps?.length ? (
-              <Section title="How to apply" id="ps" className="detail-section">
-                <ol className="steps">{p.steps.map((x) => <li key={x}>{x}</li>)}</ol>
-              </Section>
-            ) : null}
-            <Section title="Resources" id="pr" className="detail-section">
-              <div className="list-card is-flush">
-                {p.coverage ? <Row icon={CalcIcon} title="Calculate bags" onClick={() => navigate(`/calculator?product=${p.id}`)} /> : null}
-                {tds ? <Row icon={FileText} title="Data sheet" meta={tds.type} onClick={() => navigate("/assets")} /> : null}
+              <div className="pd-chips">
+                {p.packSizes.map((x) => <span key={x} className="pd-chip">{x}</span>)}
+                {p.standard ? <span className="pd-chip is-plain">{p.standard}</span> : null}
               </div>
-            </Section>
+              <p className="pd-desc">{p.short || p.description}</p>
+
+              {p.applications?.length ? (
+                <section className="pd-block" aria-labelledby="pa">
+                  <h2 id="pa">Use for</h2>
+                  <ul className="pd-tags">{p.applications.map((x) => <li key={x}>{x}</li>)}</ul>
+                </section>
+              ) : null}
+              {p.benefits?.length ? (
+                <section className="pd-block" aria-labelledby="pb">
+                  <h2 id="pb">Benefits</h2>
+                  <ul className="pd-checks">{p.benefits.map((x) => <li key={x}><Check size={18} strokeWidth={1.75} aria-hidden />{x}</li>)}</ul>
+                </section>
+              ) : null}
+              {p.steps?.length ? (
+                <section className="pd-block" aria-labelledby="ps">
+                  <h2 id="ps">How to apply</h2>
+                  <ol className="pd-steps">{p.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+                </section>
+              ) : null}
+              {p.coverage || tds ? (
+                <section className="pd-block" aria-labelledby="pr">
+                  <h2 id="pr">Resources</h2>
+                  <div className="list-card is-flush">
+                    {p.coverage ? <Row icon={CalcIcon} title="Calculate bags" onClick={() => navigate(`/calculator?product=${p.id}`)} /> : null}
+                    {tds ? <Row icon={FileText} title="Data sheet" meta={tds.type} onClick={() => navigate("/assets")} /> : null}
+                  </div>
+                </section>
+              ) : null}
+            </div>
           </div>
         );
       }}
     </Async>
-  );
-}
-
-const TILE_SIZES = [
-  { value: "300x300", label: "300 × 300 mm", bed: 3 },
-  { value: "600x600", label: "600 × 600 mm", bed: 4 },
-  { value: "600x1200", label: "600 × 1200 mm", bed: 6 },
-  { value: "800x1600", label: "800 × 1600 mm", bed: 6 },
-  { value: "1200x1200", label: "1200 × 1200 mm", bed: 8 },
-];
-
-export function Calculator({ query }) {
-  const { navigate } = useRouter();
-  const { user } = useApp();
-  const state = useApi(() => api.products(), []);
-  const initial = { product: query.product || "k60", application: "Floor", area: "", unit: "sqft", tile: "600x600", thickness: "4", wastage: "5" };
-  const [f, setF] = useState(initial);
-  const [touched, setTouched] = useState(false);
-  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target ? e.target.value : e }));
-
-  return (
-    <div className="screen">
-      <TopBar title="Calculator" fallback={user.role === "mason" ? "/" : "/business"} actions={<button className="text-link" onClick={() => { setF(initial); setTouched(false); }}><RotateCcw size={16} aria-hidden /> Reset</button>} />
-      <Async state={state}>
-        {(products) => {
-          const usable = products.filter((p) => p.coverage);
-          const product = usable.find((p) => p.id === f.product) || usable[0];
-          const areaNum = Number(f.area);
-          const areaM2 = f.unit === "sqft" ? areaNum * 0.092903 : areaNum;
-          const kg = areaM2 * Number(f.thickness) * product.coverage.kgPerSqmPerMm * (1 + Number(f.wastage) / 100);
-          const bagKg = parseInt(product.packSizes[0], 10) || 20;
-          const bags = Math.ceil(kg / bagKg);
-          const areaError = touched && (!f.area || areaNum <= 0) ? "Enter an area" : touched && areaNum > 1000000 ? "Too large" : null;
-          const valid = areaNum > 0 && areaNum <= 1000000;
-          return (
-            <div className="pad calc">
-              <div className="field">
-                <label htmlFor="cp">Product</label>
-                <div className="field-control">
-                  <select id="cp" value={product.id} onChange={set("product")}>
-                    {usable.map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="field">
-                <span className="field-label" id="app-l">Application</span>
-                <Segmented label="Application" value={f.application} onChange={set("application")} options={[{ value: "Floor", label: "Floor" }, { value: "Wall", label: "Wall" }]} />
-              </div>
-              <div className="calc-row">
-                <Field label="Area" type="number" inputMode="decimal" min="0" value={f.area} onChange={set("area")} onBlur={() => setTouched(true)} error={areaError} />
-                <div className="field">
-                  <label htmlFor="cu">Unit</label>
-                  <div className="field-control">
-                    <select id="cu" value={f.unit} onChange={set("unit")}>
-                      <option value="sqft">sq ft</option>
-                      <option value="sqm">sq m</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-              <div className="field">
-                <label htmlFor="ct">Tile size</label>
-                <div className="field-control">
-                  <select id="ct" value={f.tile} onChange={(e) => { const t = TILE_SIZES.find((x) => x.value === e.target.value); setF((x) => ({ ...x, tile: t.value, thickness: String(t.bed) })); }}>
-                    {TILE_SIZES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="calc-row">
-                <div className="field">
-                  <label htmlFor="cth">Bed</label>
-                  <div className="field-control">
-                    <select id="cth" value={f.thickness} onChange={set("thickness")}>
-                      {[3, 4, 6, 8, 10].map((n) => <option key={n} value={n}>{n} mm</option>)}
-                    </select>
-                  </div>
-                </div>
-                <div className="field">
-                  <label htmlFor="cw">Wastage</label>
-                  <div className="field-control">
-                    <select id="cw" value={f.wastage} onChange={set("wastage")}>
-                      {[0, 5, 10, 15].map((n) => <option key={n} value={n}>{n}%</option>)}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <div className={cx("calc-result", !valid && "is-empty")} aria-live="polite">
-                <p className="eyebrow">Estimate</p>
-                {valid ? (
-                  <>
-                    <p className="calc-bags tnum"><strong>{formatNumber(bags)}</strong> {bags === 1 ? "bag" : "bags"} of {product.name}</p>
-                    <p className="calc-kg tnum">≈ {formatNumber(kg)} kg · {bagKg} kg bags</p>
-                  </>
-                ) : (
-                  <p className="calc-kg">Enter an area</p>
-                )}
-              </div>
-              <p className="caption">
-                <Info size={14} aria-hidden /> Estimate at {product.coverage.kgPerSqmPerMm} kg/m²/mm{product.coverage.verified ? "" : " (placeholder rate)"}
-              </p>
-              <Button variant="secondary" block onClick={() => navigate(`/products/${product.id}`)}>
-                View {product.name}
-              </Button>
-            </div>
-          );
-        }}
-      </Async>
-    </div>
   );
 }

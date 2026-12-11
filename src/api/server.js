@@ -51,13 +51,27 @@ export function __setStorage(s) {
   memory = null;
 }
 
+const WAITING = ["pending", "processing"];
+
 function load() {
   if (memory) return memory;
   try {
     const raw = storage?.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed.version === 4) memory = parsed;
+      if (parsed.version === 4) {
+        memory = parsed;
+        // Older saved demo data: seed profile updates for the mason
+        const m = memory.users?.["u-mason"];
+        if (m && m.city === "Pune") m.city = "Raipur";
+        if (m && !m.photo) m.photo = "mason";
+        if (m && !memory.ledger?.some((t) => t.id === "t-mason-bonus-4000")) {
+          memory.ledger.push({ id: "t-mason-bonus-4000", userId: "u-mason", kind: "earn", points: 4000, status: "completed", title: "Bonus points", date: new Date(clock() - 86400000).toISOString() });
+        }
+        // No pending stage for now: saved payments that were waiting are treated as paid
+        for (const r of memory.redemptions || []) if (WAITING.includes(r.status)) r.status = "completed";
+        for (const t of memory.ledger || []) if (WAITING.includes(t.status)) t.status = "completed";
+      }
     }
   } catch {
     /* fall through to a fresh database */
@@ -135,29 +149,28 @@ function idempotent(db, userId, key, fn) {
 
 /* ---------- balances ---------- */
 
+/**
+ * Every figure comes from the ledger, so they always reconcile:
+ *   lifetimeEarned - redeemed = available
+ */
 function balances(db, userId) {
   let available = 0;
-  let pending = 0;
   let redeemed = 0;
+  let redeemedTotal = 0;
   let earned = 0;
   for (const t of db.ledger) {
     if (t.userId !== userId) continue;
     if (t.status === "reversed" || t.status === "failed") continue;
     if (t.points > 0) {
-      if (t.status === "pending") pending += t.points;
-      else {
-        available += t.points;
-        earned += t.points;
-      }
+      available += t.points;
+      earned += t.points;
     } else {
-      available += t.points; // reserved and completed debits both leave available
+      available += t.points;
+      redeemedTotal += -t.points;
       if (t.status === "completed") redeemed += -t.points;
     }
   }
-  const reserved = db.ledger
-    .filter((t) => t.userId === userId && t.points < 0 && ["pending", "processing"].includes(t.status))
-    .reduce((s, t) => s - t.points, 0);
-  return { available, pending, redeemed, reserved, lifetimeEarned: earned };
+  return { available, redeemed, redeemedTotal, lifetimeEarned: earned };
 }
 
 function qualifyingFor(db, userId, campaign) {
@@ -483,7 +496,7 @@ const handlers = {
     const user = sessionUser(db, token);
     requireRole(user, ["contractor"]);
     const m = db.masons.find((x) => x.id === id && x.contractorId === user.id);
-    if (!m) throw new ApiError("not_found", "This mason isn't linked to your account.");
+    if (!m) throw new ApiError("not_found", "This mistri isn't linked to your account.");
     const acts = db.masonActivity.filter((a) => a.masonId === m.id).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
     const sum = (kind, p) => acts.filter((a) => a.kind === kind && inPeriod(a.date, p)).reduce((s, a) => s + a.points, 0);
     return {
@@ -581,8 +594,6 @@ const handlers = {
   "payment.remove"(db, { id }, token) {
     const user = sessionUser(db, token);
     requireRole(user, ["mason"]);
-    const pending = db.redemptions.some((r) => r.methodId === id && ["pending", "processing"].includes(r.status));
-    if (pending) throw new ApiError("in_use", "This method has a redemption in progress. Remove it after the transfer completes.");
     db.paymentMethods = db.paymentMethods.filter((p) => !(p.id === id && p.userId === user.id));
     return { ok: true };
   },
@@ -600,17 +611,19 @@ const handlers = {
       if (n > CASH_RULES.max) throw new ApiError("above_max", `Maximum per request is ${CASH_RULES.max.toLocaleString("en-IN")} points.`);
       const pm = db.paymentMethods.find((p) => p.id === methodId && p.userId === user.id);
       if (!pm) throw new ApiError("no_method", "Choose where to receive the money.");
-      const red = { id: uid("r"), userId: user.id, points: n, cash: n * CASH_RULES.rate, methodId: pm.id, status: "pending", reference: reference("RDM"), createdAt: nowIso(), updatedAt: nowIso() };
-      const t = { id: uid("t"), userId: user.id, kind: "redeem", points: -n, status: "pending", title: "Cash redemption", date: nowIso(), cash: red.cash, redemptionId: red.id, reference: red.reference };
+      const red = { id: uid("r"), userId: user.id, points: n, cash: n * CASH_RULES.rate, methodId: pm.id, status: "completed", reference: reference("RDM"), createdAt: nowIso(), updatedAt: nowIso() };
+      const t = { id: uid("t"), userId: user.id, kind: "redeem", points: -n, status: "completed", title: "Cash redemption", date: nowIso(), cash: red.cash, redemptionId: red.id, reference: red.reference };
       red.ledgerId = t.id;
       db.redemptions.push(red);
       db.ledger.push(t);
       const linked = db.masons.find((m) => m.id === user.id);
       if (linked) db.masonActivity.push({ id: uid("ma"), masonId: user.id, kind: "redeem", points: n, date: nowIso(), note: "Cash redemption" });
-      notify(db, user.id, { kind: "redemption", title: `₹${red.cash.toLocaleString("en-IN")} requested`, body: "Processing", link: `/wallet/transactions/${t.id}` });
+      // No pending stage for now: a redemption is paid as soon as it is created
       if (devFlags.failNextRedemption) {
         devFlags.failNextRedemption = false;
         settle(db, red.id, "failed");
+      } else {
+        notify(db, user.id, { kind: "redemption", title: `₹${red.cash.toLocaleString("en-IN")} sent`, body: "To your bank", link: `/wallet/transactions/${t.id}` });
       }
       return { ...red, transactionId: t.id, destination: describeMethod(pm), balance: balances(db, user.id).available };
     });
@@ -688,7 +701,10 @@ const handlers = {
     c.timeline.push({ status, label: labels[status], date: nowIso(), note: note || undefined });
     if (note) c.notes.push({ text: note, date: nowIso() });
     if ((status === "rejected" || status === "cancelled") && c.pointsDeducted) {
-      db.ledger.push({ id: uid("t"), userId: c.userId, kind: "earn", points: c.pointsDeducted, status: "completed", title: `${c.rewardName} points restored`, date: nowIso(), claimId: c.id });
+      // Reverse the original deduction instead of adding a second "earned" entry,
+      // so lifetime earned is not counted twice
+      const debit = db.ledger.find((t) => t.claimId === c.id && t.points < 0 && t.status === "completed");
+      if (debit) debit.status = "reversed";
     }
     db.rmNotifications.forEach((n) => {
       if (n.claimId === c.id) n.claimStatus = c.status;
@@ -701,6 +717,7 @@ const handlers = {
     return { ok: true };
   },
   "dev.addPoints"(db, { userId, points }) {
+    if (db.users[userId]?.role === "mason") throw new ApiError("forbidden", "Mistris earn points only by scanning coupons.");
     db.ledger.push({ id: uid("t"), userId, kind: "earn", points, status: "completed", live: true, title: "Purchase credited", date: nowIso() });
     notify(db, userId, { kind: "points", title: `+${points.toLocaleString("en-IN")} points`, body: "Purchase", link: "/wallet" });
     return balances(db, userId);
@@ -714,13 +731,13 @@ function settle(db, id, outcome) {
   const r = db.redemptions.find((x) => x.id === id);
   if (!r) throw new ApiError("not_found", "Redemption not found.");
   const t = db.ledger.find((x) => x.id === r.ledgerId);
-  const map = { processing: "processing", completed: "completed", failed: "failed", reversed: "reversed" };
+  const map = { processing: "completed", completed: "completed", failed: "failed", reversed: "reversed" };
   if (!map[outcome]) throw new ApiError("bad_request", "Unknown outcome.");
   r.status = map[outcome];
   r.updatedAt = nowIso();
   if (t) t.status = map[outcome];
   const msg = {
-    processing: ["Payout processing", "With the bank"],
+    processing: [`₹${r.cash.toLocaleString("en-IN")} sent`, "Paid"],
     completed: [`₹${r.cash.toLocaleString("en-IN")} sent`, "Paid"],
     failed: ["Payout failed", "Points are back"],
     reversed: ["Payout reversed", "Points are back"],

@@ -16,7 +16,7 @@ export const ROLES = {
 export const ROUTES = [
   { path: "/", screen: "home", roles: ROLES.all, tab: "home" },
   { path: "/rewards", screen: "rewards", roles: ROLES.partner, tab: "rewards" },
-  { path: "/tours/:id", screen: "tour", roles: ROLES.partner, tab: "rewards", immersive: true },
+  { path: "/tours/:id", screen: "tour", roles: ROLES.partner, tab: "rewards", immersive: true, noNav: true },
   { path: "/gifts/:id", screen: "gift", roles: ROLES.partner, tab: "rewards", immersive: true },
   { path: "/claims", screen: "claims", roles: ROLES.partner, tab: "claims" },
   { path: "/claims/:id", screen: "claim", roles: ROLES.partner, tab: "rewards" },
@@ -26,7 +26,7 @@ export const ROUTES = [
   { path: "/business/leads", screen: "leads", roles: ROLES.partner, tab: "business" },
   { path: "/business/leads/:id", screen: "lead", roles: ROLES.partner, tab: "business" },
   { path: "/assets", screen: "assets", roles: ROLES.all, tab: "business" },
-  { path: "/coverage", screen: "calculator", roles: ROLES.all, tab: "business" },
+  { path: "/coverage", screen: "calculator", roles: ROLES.all, tab: "business", noNav: true },
   { path: "/products", screen: "products", roles: ROLES.all, tab: "products" },
   { path: "/products/:id", screen: "product", roles: ROLES.all, tab: "products", immersive: true },
   { path: "/team", screen: "team", roles: ROLES.contractor, tab: "team" },
@@ -38,7 +38,7 @@ export const ROUTES = [
   { path: "/payment-methods", screen: "paymentMethods", roles: ROLES.mason, tab: "wallet" },
   { path: "/payment-methods/bank", screen: "addBank", roles: ROLES.mason, tab: "wallet", noNav: true },
   { path: "/payment-methods/upi", screen: "addUpi", roles: ROLES.mason, tab: "wallet", noNav: true },
-  { path: "/calculator", screen: "calculator", roles: ROLES.all, tab: "calculator" },
+  { path: "/calculator", screen: "calculator", roles: ROLES.all, tab: "calculator", noNav: true },
   { path: "/notifications", screen: "notifications", roles: ROLES.all, tab: "notifications" },
   { path: "/profile", screen: "profile", roles: ROLES.all, tab: "profile" },
   { path: "/support", screen: "support", roles: ROLES.all, tab: "support" },
@@ -80,18 +80,14 @@ export const TABS = {
     ],
   },
   mason: {
+    // Scan is the primary action, so it sits between Home and Wallet as a large button.
+    // Products, calculator, profile and help are reached from Home and its header.
+    center: { id: "scan", path: "/scan", icon: "QrCode", label: "nav.scan" },
     primary: [
       { id: "home", path: "/", icon: "Home", label: "nav.home" },
-      { id: "scan", path: "/scan", icon: "ScanQrCode", label: "nav.scan" },
       { id: "wallet", path: "/wallet", icon: "Wallet", label: "nav.wallet" },
     ],
-    more: [
-      { id: "products", path: "/products", icon: "Package", label: "nav.products" },
-      { id: "calculator", path: "/calculator", icon: "Calculator", label: "nav.calculator" },
-      { id: "profile", path: "/profile", icon: "CircleUserRound", label: "nav.profile" },
-      { id: "notifications", path: "/notifications", icon: "Bell", label: "nav.notifications" },
-      { id: "support", path: "/support", icon: "CircleHelp", label: "nav.support" },
-    ],
+    more: [],
   },
 };
 

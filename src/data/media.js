@@ -3,6 +3,7 @@ const designAssets = {
   avatar: "9d7cdec8c7e1372a2f3e1fe4102df570475a59b5",
   architect: "21622ad4c4863fe76b0d215639fffc7c2fe6b9ed",
   owner: "9a649fb8a3afed535b98adad2cb084b3de938119",
+  mason: "75e13b0270b5654f597e3873ca973d97d15fb854",
   evergreen: "97e819abf26225f8bb4ae5ef755d71f98946ab41",
   sunset: "404edd9acee224adc2daf7e365c128628c3e864b",
   riverside: "0bd1142166af397cd3c6539b95b1214d3a7f5d5d",
@@ -40,9 +41,13 @@ const mediaAssets = [
   "room", "dinner", "kerala", "bali",
 ];
 
+// Product packs, trimmed and centred on one canvas so every pack renders at the same scale
+const productAssets = ["k50", "k60", "k80", "k90", "grout", "bucket"];
+
 export function img(key) {
   if (!key) return "";
   if (key.startsWith("/") || key.startsWith("data:") || key.startsWith("blob:")) return key;
+  if (productAssets.includes(key)) return `/assets/products/${key}.webp`;
   if (designAssets[key]) return `/assets/${designAssets[key]}.webp`;
   if (mediaAssets.includes(key)) return `/assets/media/${key}.jpg`;
   return "";

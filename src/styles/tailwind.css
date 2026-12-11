@@ -1,0 +1,11 @@
+/*
+ * Tailwind for shadcn / Kokonut UI components only.
+ * No preflight (so the app's own CSS is untouched), and utilities are generated
+ * only for the files listed in @source. `important` keeps them above the app's
+ * unlayered global styles; `dark:` follows the app's data-theme switch.
+ */
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) important source(none);
+@source "../components/kokonutui";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

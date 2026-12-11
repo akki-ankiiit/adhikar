@@ -142,10 +142,9 @@ export function TourCard({ tour, onOpen, featured }) {
   return (
     <article className={cx("tour-card", featured && "is-featured")}>
       <button className="tour-card-hit" onClick={onOpen} aria-label={`View ${tour.name}`} />
-      <div className="tour-card-media">
-        <Img src={tour.image} alt="" className="tour-card-img" eager={featured} />
-        <span className="tour-card-tag">{place}</span>
-      </div>
+      <Img src={tour.image} alt="" className="tour-card-img" eager={featured} />
+      <span className="tour-card-scrim" aria-hidden />
+      <span className="tour-card-tag">{place}</span>
       <div className="tour-card-body">
         <span className="tour-card-meta">{tour.duration}</span>
         <h3>{tour.name}</h3>

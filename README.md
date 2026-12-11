@@ -1,6 +1,6 @@
 # Adhikar 2.0
 
-A role-based loyalty and business app for contractors, interior architects and engineers, and masons in the Indian construction trade.
+A role-based loyalty and business app for contractors, interior architects and engineers, and mistris in the Indian construction trade.
 
 ## Run
 
@@ -21,11 +21,11 @@ npm run qa         # Playwright walkthrough, writes docs/screenshots/after
 | --- | --- | --- |
 | Contractor | 98765 00001 | 123456 |
 | Architect or engineer | 98765 00002 | 123456 |
-| Mason | 98765 00003 | 123456 |
+| Mistri | 98765 00003 | 123456 |
 
 Any other valid Indian mobile number creates a new account and goes through role selection and profile setup.
 
-Product test codes for the mason scanner are listed in the Enter code sheet: `ADH-K80-7Q2M`, `ADH-K60-4D8P`, `ADH-K50-9X1L`, `ADH-K90-2B6T`, `ADH-K80-5R3N` and `ADH-GRT-8H4C` are valid. `ADH-K50-EXP1` has expired and `ADH-K60-USED` has already been redeemed.
+Product test codes for the mistri scanner are listed in the Enter code sheet: `ADH-K80-7Q2M`, `ADH-K60-4D8P`, `ADH-K50-9X1L`, `ADH-K90-2B6T`, `ADH-K80-5R3N` and `ADH-GRT-8H4C` are valid. `ADH-K50-EXP1` has expired and `ADH-K60-USED` has already been redeemed.
 
 Profile → Developer console stands in for the RM dashboard and the payment provider. Use it to change claim statuses, settle or fail redemptions, simulate going offline, credit points and reset the demo data.
 
@@ -47,7 +47,7 @@ src/
   data/        seed.js (demo content), media.js (image map)
   styles/      tokens.css (light and dark tokens), app.css
   legacy/      the previous single-file prototype, kept for reference and not imported
-docs/          REPORT.md and screenshots
+docs/          DESIGN_RULES.md (the UI consistency rules every screen follows), REPORT.md and screenshots
 ```
 
 All seed content, including campaigns, hotels, leads, products' coverage rates, RM contact details and support numbers, is illustrative and has to be replaced with real data. Photos in `public/assets/media` are illustrative Unsplash images. The other images came from the original design file.

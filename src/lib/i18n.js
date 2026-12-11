@@ -32,11 +32,11 @@ const en = {
   "auth.roleSub": "We'll tailor the app for you",
   "home.available": "Available points",
   "home.cashValue": "Cash value",
-  "home.scan": "Scan product",
+  "home.scan": "Scan coupon",
   "home.redeem": "Redeem cash",
   "role.contractor": "Contractor",
   "role.architect": "Interior architect or engineer",
-  "role.mason": "Mason",
+  "role.mason": "Mistri",
 };
 
 const hi = {
@@ -66,7 +66,7 @@ const hi = {
   "auth.roleSub": "हम अधिकार को आपके काम के अनुसार बनाएँगे।",
   "home.available": "उपलब्ध पॉइंट",
   "home.cashValue": "नकद मूल्य",
-  "home.scan": "उत्पाद स्कैन करें",
+  "home.scan": "कूपन स्कैन करें",
   "home.redeem": "नकद लें",
   "role.contractor": "कॉन्ट्रैक्टर",
   "role.architect": "इंटीरियर आर्किटेक्ट या इंजीनियर",

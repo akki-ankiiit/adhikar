@@ -56,7 +56,7 @@ Skills read before starting: `emil-design-eng` and `unslop`, from `~/.claude/ski
 
 **Coverage**
 
-- I kept the existing meaning (the calculator), labelled "Coverage calculator" for contractors and architects and "Material calculator" for masons.
+- I kept the existing meaning (the calculator), labelled "Coverage calculator" for contractors and architects and "Material calculator" for mistris.
 - Its consumption rates are marked as placeholders on screen until approved data sheet values exist.
 
 **Navigation**
@@ -67,7 +67,7 @@ The navigation is a floating glass dock, ported from the existing spec in `src/m
 | --- | --- | --- |
 | Contractor | Home, Rewards, Business | Team, Profile, Points history, My claims, Notifications, Help |
 | Architect or engineer | Home, Rewards, Business | Profile, Points history, My claims, Notifications, Help |
-| Mason | Home, Scan, Wallet | Products, Material calculator, Profile, Notifications, Help |
+| Mistri | Home, Scan, Wallet | Products, Material calculator, Profile, Notifications, Help |
 
 Adaptations to the spec:
 
@@ -110,7 +110,7 @@ Adaptations to the spec:
   - Role selection, which the server locks after the first choice.
   - Profile setup.
 - **Role protection.** Every route declares its roles and the shell refuses others. Every API endpoint checks the role again, so a URL alone never grants access.
-- **Dashboards** for contractors, architects and masons, each with its own content and layout.
+- **Dashboards** for contractors, architects and mistris, each with its own content and layout.
 - **Tours**
   - Filters: all, in progress, eligible, claimed and upcoming.
   - A featured tour and a full detail page with hero, qualification, about, inclusions and exclusions, accommodation, a disclosure itinerary, activities, dining, destination with a map link, important information, RM card and a sticky state-aware action.
@@ -123,14 +123,14 @@ Adaptations to the spec:
   - A success screen, then tracking.
 - **My claims.** List and detail with a timeline of real events only, a next-step explanation and the RM.
 - **RM notifications (mock).** Every valid claim creates a record for the assigned RM with all the fields in the brief. The developer console lists them and can move claims through every status, with notes. Changes reach the customer's claim, reward status and notifications.
-- **Mason leaderboard**
-  - 50 linked masons.
+- **Mistri leaderboard**
+  - 50 linked mistris.
   - Period: today, week, month and all time. Metric: earned or redeemed.
   - Search, sort and load more.
   - Subtle highlight on the top performer.
   - Shows "—" when there is no activity instead of inventing it.
   - Matches the brief's example: Rajiv 156 redeemed (150 today), Paramjit 70, Ravi 50.
-- **Mason detail.** Lifetime and period totals, last active, and an activity list with earned and redeemed kept separate. No payment details are exposed.
+- **Mistri detail.** Lifetime and period totals, last active, and an activity list with earned and redeemed kept separate. No payment details are exposed.
 - **QR scan**
   - Camera through `getUserMedia`, the native `BarcodeDetector` and torch where supported.
   - Typed codes as a fallback.
@@ -188,7 +188,7 @@ Shared logic lives in `lib/rewards.js` (progress, status, countdown and sort), `
 | Formatting | Indian grouping (1,25,000 and ₹1,50,000). Masking |
 | Validation | Mobile, IFSC, account number, UPI, redemption amount |
 | Authentication | Incorrect OTP with attempts left, lockout after five attempts, expiry, invalid number, role locked after the first choice |
-| Access | Architects blocked from the team, masons blocked from tours, contractors see 50 masons with no payment fields |
+| Access | Architects blocked from the team, mistris blocked from tours, contractors see 50 mistris with no payment fields |
 | Claims | Eligible at exactly the required points with one RM notification. Idempotent replay. Duplicate rejected. Expired. Status changes reach the customer. Gift deduction. Unavailable gift |
 | QR | Credited once. Duplicate, expired and invalid codes rejected |
 | Redemption | 5,000 − 4,000 leaves 1,000. Replay safe. Over-balance rejected. Failed payment restores points |

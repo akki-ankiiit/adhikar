@@ -95,6 +95,8 @@ if (run("architect")) {
 if (run("mason")) {
   const p = await session("mason", "9876500003");
   await shot(p, "40-mason-home", { full: true });
+  await go(p, "/wallet"); await shot(p, "40b-mason-dock-wallet", { wait: 650 });
+  await go(p, "/");
   await go(p, "/scan"); await shot(p, "41-scan", { wait: 1200 });
   await p.click(".scanner-bottom .btn"); await p.fill(".sheet input", "ADH-K80-7Q2M");
   await p.click(".sheet-foot .btn"); await p.waitForSelector(".scan-result"); await shot(p, "42-scan-success");
@@ -102,7 +104,7 @@ if (run("mason")) {
   await p.click(".scanner-bottom .btn"); await p.fill(".sheet input", "ADH-K80-7Q2M");
   await p.click(".sheet-foot .btn"); await p.waitForSelector(".scan-result"); await shot(p, "43-scan-duplicate");
   await go(p, "/wallet"); await shot(p, "44-wallet", { full: true });
-  await go(p, "/redeem"); await p.waitForTimeout(500); await p.fill(".field-xl input", "4000"); await shot(p, "45-redeem-amount");
+  await go(p, "/redeem"); await p.waitForTimeout(500); await p.fill(".redeem-stage input", "4000"); await shot(p, "45-redeem-amount");
   await p.click(".sticky-bar .btn"); await shot(p, "46-redeem-method");
   await p.click(".sticky-bar .btn"); await shot(p, "47-redeem-confirm");
   await p.click(".sticky-bar .btn"); await p.waitForSelector(".success"); await shot(p, "48-redeem-done");
@@ -126,6 +128,7 @@ if (run("small")) {
   await go(p, "/team"); await shot(p, "71-320-team");
   const m = await session("small-m", "9876500003", { width: 320, height: 640 });
   await shot(m, "72-320-mason");
+  await go(m, "/wallet"); await shot(m, "73-320-wallet");
 }
 
 console.log(errors.length ? "ERRORS:\n" + errors.join("\n") : "No console errors");

@@ -19,7 +19,7 @@ export const RM = {
 export const DEMO_ACCOUNTS = [
   { mobile: "9876500001", role: "contractor", label: "Contractor" },
   { mobile: "9876500002", role: "architect", label: "Architect / engineer" },
-  { mobile: "9876500003", role: "mason", label: "Mason" },
+  { mobile: "9876500003", role: "mason", label: "Mistri" },
 ];
 
 export const DEV_OTP = "123456";
@@ -445,7 +445,7 @@ export function buildDatabase(now = Date.now()) {
       prefs: { rewards: true, claims: true, leads: true },
     },
     "u-mason": {
-      id: "u-mason", mobile: "9876500003", role: "mason", name: "Suresh Kumar", photo: null, city: "Pune",
+      id: "u-mason", mobile: "9876500003", role: "mason", name: "Suresh Kumar", photo: "mason", city: "Raipur",
       rmId: null, memberSince: "2023-02-19", language: "en", appearance: "light", contractorId: "u-contractor",
       prefs: { rewards: true, redemptions: true },
     },
@@ -466,17 +466,18 @@ export function buildDatabase(now = Date.now()) {
   add("u-architect", { kind: "earn", points: 24000, title: "Specified projects, Oct", date: iso(55 * day) });
   add("u-architect", { kind: "earn", points: 14250, title: "Specified projects, Nov", date: iso(20 * day) });
 
-  // Mason: 5,000 available after a completed ₹4,000 redemption
+  // Mistri: 5,000 available after a completed ₹4,000 redemption
   add("u-mason", { kind: "earn", points: 6200, title: "Product scans, Oct", date: iso(50 * day) });
   add("u-mason", { kind: "earn", points: 2650, title: "Product scans, Nov", date: iso(30 * day) });
   add("u-mason", { kind: "redeem", points: -4000, title: "Cash redemption", date: iso(14 * day), cash: 4000, methodId: "pm-1", reference: "RDM-26-1148" });
   add("u-mason", { kind: "earn", points: 150, title: "K80 scanned", date: iso(3 * day), product: "k80", reference: "SCN-26-5521" });
+  add("u-mason", { id: "t-mason-bonus-4000", kind: "earn", points: 4000, title: "Bonus points", date: iso(1 * day) });
 
-  // 50 linked masons with earning and redemption activity
+  // 50 linked mistris with earning and redemption activity
   const masons = MASON_NAMES.map((name, i) => {
     const id = i === 3 ? "u-mason" : `ms-${i + 1}`;
     return {
-      id, name, contractorId: "u-contractor", city: ["Pune", "Pimpri", "Hadapsar", "Wakad", "Kothrud"][i % 5],
+      id, name, contractorId: "u-contractor", city: i === 3 ? "Raipur" : ["Pune", "Pimpri", "Hadapsar", "Wakad", "Kothrud"][i % 5],
       linkedSince: iso((200 + Math.floor(rand() * 400)) * day), lastActive: null,
     };
   });
@@ -529,7 +530,7 @@ export function buildDatabase(now = Date.now()) {
       { id: "n8", userId: "u-mason", kind: "redemption", title: "₹4,000 sent", body: "To your bank", date: iso(13 * day), read: true, link: "/wallet" },
     ],
     paymentMethods: [
-      { id: "pm-1", userId: "u-mason", kind: "bank", holder: "Suresh Kumar", account: "50100234418832", ifsc: "HDFC0001234", bank: "HDFC Bank", branch: "Kothrud, Pune", verified: true, addedAt: iso(120 * day) },
+      { id: "pm-1", userId: "u-mason", kind: "bank", holder: "Suresh Kumar", account: "50100234418832", ifsc: "HDFC0001234", bank: "HDFC Bank", branch: "Civil Lines, Raipur", verified: true, addedAt: iso(120 * day) },
     ],
     redemptions: [
       { id: "r-1", userId: "u-mason", points: 4000, cash: 4000, methodId: "pm-1", status: "completed", reference: "RDM-26-1148", createdAt: iso(14 * day), updatedAt: iso(13 * day), ledgerId: "t-10" },

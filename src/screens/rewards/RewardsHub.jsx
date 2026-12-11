@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { ReceiptText, Plane, Gift as GiftIcon } from "lucide-react";
+import { ReceiptText, Plane, Coins, Gift as GiftIcon } from "lucide-react";
 import { formatNumber } from "../../lib/format.js";
 import { api } from "../../api/client.js";
 import { useApi } from "../../app/context.js";
@@ -8,13 +8,13 @@ import { Async, EmptyState, Filters, Segmented, Skeleton, Button } from "../../c
 import { TourCard, GiftCard, useRewardSort } from "../../components/rewards.jsx";
 
 const TOUR_FILTERS = [
-  { value: "all", label: "All tours" },
+  { value: "all", label: "All" },
   { value: "in_progress", label: "In progress" },
   { value: "eligible", label: "Eligible" },
   { value: "claimed", label: "Claimed" },
   { value: "upcoming", label: "Upcoming" },
 ];
-const GIFT_FILTERS = TOUR_FILTERS.filter((f) => f.value !== "upcoming").map((f) => (f.value === "all" ? { ...f, label: "All gifts" } : f));
+const GIFT_FILTERS = TOUR_FILTERS.filter((f) => f.value !== "upcoming").map((f) => (f.value === "all" ? f : f));
 
 function count(items, value) {
   if (!items) return undefined;
@@ -65,10 +65,13 @@ export default function RewardsHub({ query }) {
           </button>
         </div>
         <div className="rewards-balance">
-          <small>Your points</small>
-          <strong className="tnum">
-            {wallet.data ? formatNumber(wallet.data.available) : "–"} <span>PTS</span>
-          </strong>
+          <span className="rewards-balance-icon"><Coins size={22} strokeWidth={1.75} aria-hidden /></span>
+          <div>
+            <small>Your points</small>
+            <strong className="tnum">
+              {wallet.data ? formatNumber(wallet.data.available) : "–"} <span>PTS</span>
+            </strong>
+          </div>
         </div>
       </header>
       <div className="rewards-sheet">

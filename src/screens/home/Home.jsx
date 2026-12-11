@@ -5,14 +5,16 @@ import {
   FolderOpen,
   Calculator as CalcIcon,
   Package,
-  ScanQrCode,
+  QrCode,
   Banknote,
   ChevronRight,
-  ArrowDownLeft,
-  ArrowUpRight,
+  CircleHelp,
+  Coins,
+  Gift,
   BadgeCheck,
   MapPin,
   History,
+  BookOpenText,
 } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
@@ -20,9 +22,10 @@ import { useRouter } from "../../app/router.js";
 import { useT } from "../../lib/i18n.js";
 import { Avatar, IconButton, Img, Section, Skeleton, TextLink, ErrorState, cx } from "../../components/ui.jsx";
 import { RewardProgress, RewardTiming } from "../../components/rewards.jsx";
-import { formatNumber, formatRupees, formatDate, greetingFor, relativeDay, formatSigned } from "../../lib/format.js";
+import GoldCoin from "../../components/GoldCoin.jsx";
+import { formatNumber, formatRupees, formatDate, formatTime, greetingFor, relativeDay, formatSigned } from "../../lib/format.js";
 
-const ROLE_LABEL = { contractor: "Contractor", architect: "Architect", mason: "Mason" };
+const ROLE_LABEL = { contractor: "Contractor", architect: "Architect", mason: "Mistri" };
 
 function useUnread() {
   const n = useApi(() => api.notifications(), []);
@@ -53,19 +56,15 @@ function PointsHero({ wallet, mason }) {
   const w = wallet.data;
   return (
     <div className="hero-points">
-      <p className="hero-label">{t("home.available")}</p>
       {w ? (
-        <p className="hero-balance tnum" aria-live="polite">{formatNumber(w.available)}</p>
+        <p className="hero-balance has-coin tnum" aria-live="polite"><GoldCoin size={104} /><span className="coin-digits">{formatNumber(w.available)}</span></p>
       ) : (
-        <Skeleton h={44} w={180} r={10} className="on-hero" />
+        <Skeleton h={56} w={200} r={12} className="on-hero" />
       )}
-      {mason && w?.cash ? (
-        <p className="hero-sub tnum">= {formatRupees(w.available * w.cash.rate)}</p>
-      ) : w?.expiring ? (
-        <p className="hero-sub tnum">{formatNumber(w.expiring.points)} expire {formatDate(w.expiring.date, { short: true })}</p>
-      ) : (
-        <p className="hero-sub">&nbsp;</p>
-      )}
+      {w ? <p className="hero-sub is-label">{t("home.available")}</p> : null}
+      {!mason && w?.expiring ? (
+        <p className="hero-note tnum">{formatNumber(w.expiring.points)} expire {formatDate(w.expiring.date, { short: true })}</p>
+      ) : null}
       {!mason ? (
         <button className="hero-link" onClick={() => navigate("/wallet")}>
           <History size={16} aria-hidden /> History
@@ -124,20 +123,23 @@ function NextReward() {
 }
 
 const BUSINESS = [
-  { id: "leads", label: "Hot leads", icon: Target, to: "/business/leads" },
-  { id: "assets", label: "Marketing", icon: FolderOpen, to: "/assets" },
-  { id: "coverage", label: "Coverage", icon: CalcIcon, to: "/coverage" },
-  { id: "products", label: "Products", icon: Package, to: "/products" },
+  { id: "leads", label: "Hot leads", hint: "New enquiries near you", icon: Target, to: "/business/leads" },
+  { id: "assets", label: "Marketing", hint: "Brochures and posters", icon: FolderOpen, to: "/assets" },
+  { id: "coverage", label: "Coverage", hint: "Estimate bags for a job", icon: CalcIcon, to: "/coverage" },
+  { id: "products", label: "Products", hint: "Adhesives and grout", icon: Package, to: "/products" },
 ];
 
 function Shortcuts({ items }) {
   const { navigate } = useRouter();
   return (
-    <div className="shortcuts">
-      {items.map((s) => (
-        <button key={s.id} className="shortcut" onClick={() => navigate(s.to)}>
-          <span className="shortcut-icon"><s.icon size={24} strokeWidth={1.6} aria-hidden /></span>
-          <span className="shortcut-label">{s.label}</span>
+    <div className="tool-cards">
+      {items.map((x) => (
+        <button key={x.id} className="tool-card" onClick={() => navigate(x.to)}>
+          <span className="tool-card-icon"><x.icon size={24} strokeWidth={1.75} aria-hidden /></span>
+          <span className="tool-card-text">
+            <strong>{x.label}</strong>
+            <span>{x.hint}</span>
+          </span>
         </button>
       ))}
     </div>
@@ -178,7 +180,7 @@ function TeamPreview() {
         <div className="stat-strip">
           <div>
             <span className="stat-value tnum">{s ? formatNumber(s.linked) : "—"}</span>
-            <span className="stat-label">Masons</span>
+            <span className="stat-label">Mistris</span>
           </div>
           <div>
             <span className="stat-value tnum">{s ? formatNumber(s.earned) : "—"}</span>
@@ -261,6 +263,14 @@ function PartnerHome({ user }) {
   );
 }
 
+// Same icons as the dock and More menu, so a destination always looks the same
+const TOOLS = [
+  { id: "calculator", label: "Calculator", hint: "How many bags you need", icon: CalcIcon, to: "/calculator" },
+  { id: "products", label: "Products", hint: "Adhesives and grout", icon: Package, to: "/products" },
+  { id: "guides", label: "Guides", hint: "How to apply", icon: BookOpenText, to: "/assets" },
+  { id: "help", label: "Help", hint: "Call or WhatsApp us", icon: CircleHelp, to: "/support" },
+];
+
 function MasonHome({ user }) {
   const t = useT();
   const { navigate } = useRouter();
@@ -268,22 +278,22 @@ function MasonHome({ user }) {
   const ledger = useApi(() => api.ledger("all"), []);
   return (
     <div className="screen home">
-      <div className="hero hero-mason">
+      <div className="hero hero-mason hero-sheet">
         <HomeHeader user={user} />
         <PointsHero wallet={wallet} mason />
         <div className="hero-actions">
           <button className="hero-action is-primary" onClick={() => navigate("/scan")}>
-            <ScanQrCode size={22} strokeWidth={1.75} aria-hidden />
-            {t("home.scan")}
+            <QrCode size={20} strokeWidth={1.75} aria-hidden />
+            <span>{t("home.scan")}</span>
           </button>
           <button className="hero-action" onClick={() => navigate("/redeem")} disabled={wallet.data && wallet.data.available < (wallet.data.cash?.min || 0)}>
-            <Banknote size={22} strokeWidth={1.75} aria-hidden />
-            {t("home.redeem")}
+            <Banknote size={20} strokeWidth={1.75} aria-hidden />
+            <span>{t("home.redeem")}</span>
           </button>
         </div>
       </div>
-      <div className="home-body">
-        <Section title="Activity" id="act-h" action={<TextLink to="/wallet">See all</TextLink>}>
+      <div className="home-body home-sheet">
+        <Section title="Recent activity" id="act-h" action={<TextLink to="/wallet">See all</TextLink>}>
           <div className="list-card">
             {ledger.data ? (
               ledger.data.length ? (
@@ -299,44 +309,50 @@ function MasonHome({ user }) {
           </div>
         </Section>
         <Section title="Tools" id="tools-h">
-          <div className="tool-grid">
-            <button className="tool" onClick={() => navigate("/calculator")}>
-              <CalcIcon size={24} strokeWidth={1.6} aria-hidden />
-              <strong>Calculator</strong>
-            </button>
-            <button className="tool" onClick={() => navigate("/products")}>
-              <Package size={24} strokeWidth={1.6} aria-hidden />
-              <strong>Products</strong>
-            </button>
-            <button className="tool" onClick={() => navigate("/assets")}>
-              <FolderOpen size={24} strokeWidth={1.6} aria-hidden />
-              <strong>Guides</strong>
-            </button>
-          </div>
+          <nav className="tool-row" aria-label="Tools">
+            {TOOLS.map((x) => (
+              <button key={x.id} className="tool-item" onClick={() => navigate(x.to)}>
+                <span className="tool-item-icon"><x.icon size={24} strokeWidth={1.75} aria-hidden /></span>
+                <span className="tool-item-label">{x.label}</span>
+              </button>
+            ))}
+          </nav>
         </Section>
       </div>
     </div>
   );
 }
 
-export function TxRow({ tx, onOpen }) {
+function TxIcon({ tx }) {
+  const Icon = tx.cash ? Banknote : tx.points < 0 ? Gift : /scan/i.test(tx.title || "") ? QrCode : Coins;
+  return <Icon size={20} strokeWidth={1.75} aria-hidden />;
+}
+
+/** `showTime` is for lists already grouped by day, so the date isn't repeated. */
+export function TxRow({ tx, onOpen, showTime }) {
   const earn = tx.points > 0;
-  const statusText = { pending: "Pending", processing: "Processing", failed: "Failed", reversed: "Reversed" }[tx.status];
+  const statusText = { failed: "Failed", reversed: "Reversed" }[tx.status];
   return (
     <button className={cx("tx-row", ["failed", "reversed"].includes(tx.status) && "is-void")} onClick={onOpen}>
       <span className={cx("tx-icon", earn ? "is-earn" : "is-spend")}>
-        {earn ? <ArrowDownLeft size={18} strokeWidth={2} aria-hidden /> : <ArrowUpRight size={18} strokeWidth={2} aria-hidden />}
+        <TxIcon tx={tx} />
       </span>
       <span className="tx-body">
         <span className="tx-title">{tx.title}</span>
         <span className="tx-sub">
-          {relativeDay(tx.date)}
+          {showTime ? formatTime(tx.date) : relativeDay(tx.date)}
           {statusText ? <span className={cx("tx-state", `is-${tx.status}`)}> · {statusText}</span> : null}
         </span>
       </span>
       <span className="tx-amt tnum">
-        <span className={earn ? "is-earn" : ""}>{formatSigned(tx.points)}</span>
-        {tx.cash ? <span className="tx-cash">{formatRupees(tx.cash)}</span> : null}
+        {tx.cash ? (
+          <>
+            <span className="is-earn">+{formatRupees(tx.cash)}</span>
+            <span className="tx-cash">{formatSigned(tx.points)} pts</span>
+          </>
+        ) : (
+          <span className={earn ? "is-earn" : ""}>{formatSigned(tx.points)}</span>
+        )}
       </span>
     </button>
   );

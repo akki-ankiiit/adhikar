@@ -39,7 +39,7 @@ export function Team({ query }) {
       <div className="page-title">
         <div>
           <h1>Team</h1>
-          <p className="tnum">{s ? `${formatNumber(s.linked)} masons` : "\u00a0"}</p>
+          <p className="tnum">{s ? `${formatNumber(s.linked)} mistris` : "\u00a0"}</p>
         </div>
       </div>
       <div className="pad">
@@ -76,7 +76,7 @@ export function Team({ query }) {
             ]}
           />
           <div className="lb-tools">
-            <Field type="search" placeholder="Search" aria-label="Search masons" value={q} onChange={(e) => setQ(e.target.value)} prefix={<Search size={18} aria-hidden />} />
+            <Field type="search" placeholder="Search" aria-label="Search mistris" value={q} onChange={(e) => setQ(e.target.value)} prefix={<Search size={18} aria-hidden />} />
             <label className="sort-select">
               <ArrowUpDown size={16} aria-hidden />
               <span className="sr-only">Sort</span>
@@ -95,13 +95,13 @@ export function Team({ query }) {
               debounced ? (
                 <EmptyState icon={Search} title="No match" />
               ) : (
-                <EmptyState icon={Users} title="No masons yet" />
+                <EmptyState icon={Users} title="No mistris yet" />
               )
             ) : (
               <>
                 <div className="lb-head" aria-hidden>
                   <span>Rank</span>
-                  <span>Mason</span>
+                  <span>Mistri</span>
                   <span>{metric === "earned" ? "Earned" : "Redeemed"}</span>
                 </div>
                 <ol className="lb-list">
