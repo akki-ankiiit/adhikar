@@ -1,60 +1,53 @@
-# Adhikar — Partner Rewards
+# Adhikar 2.0
 
-A React implementation of the supplied **Adhikar (1).fig** design. Original imagery was extracted from the file and optimized to WebP. Typography uses locally bundled DM Sans and Plus Jakarta Sans.
+A role-based loyalty and business app for contractors, interior architects and engineers, and masons in the Indian construction trade.
 
-## Run locally
+## Run
 
-Requires Node.js 20.19+ or 22.12+.
+Requires Node.js 20.19+.
 
 ```sh
 npm install
-npm run dev
+npm run dev        # development server with the mock backend
+npm test           # business logic and mock API tests (Vitest)
+npm run build      # production build, mock backend disabled
+npm run build:demo # production build with the mock backend, for demos
+npm run qa         # Playwright walkthrough, writes docs/screenshots/after
 ```
 
-Open the Local URL printed by Vite. To build and preview the production version:
+## Demo accounts (development and demo builds only)
 
-```sh
-npm run build
-npm run preview
+| Role | Mobile | OTP |
+| --- | --- | --- |
+| Contractor | 98765 00001 | 123456 |
+| Architect or engineer | 98765 00002 | 123456 |
+| Mason | 98765 00003 | 123456 |
+
+Any other valid Indian mobile number creates a new account and goes through role selection and profile setup.
+
+Product test codes for the mason scanner are listed in the Enter code sheet: `ADH-K80-7Q2M`, `ADH-K60-4D8P`, `ADH-K50-9X1L`, `ADH-K90-2B6T`, `ADH-K80-5R3N` and `ADH-GRT-8H4C` are valid. `ADH-K50-EXP1` has expired and `ADH-K60-USED` has already been redeemed.
+
+Profile → Developer console stands in for the RM dashboard and the payment provider. Use it to change claim statuses, settle or fail redemptions, simulate going offline, credit points and reset the demo data.
+
+## Backend
+
+The original prototype had no backend. `src/api/server.js` is a **development mock**, persisted to `localStorage`, that enforces the rules a real service must keep. It checks roles on every endpoint, works out eligibility on the server, derives balances from a ledger, makes mutations idempotent, prevents duplicate claims and QR credits, and rolls back writes that fail. Screens only call `src/api/client.js`, so the transport can be replaced with real HTTP calls without changing any screen.
+
+Plain `npm run build` disables the mock, so a production build can't sign anyone in with a fixed code.
+
+## Structure
+
+```
+src/
+  app/         App shell, hash router with role guards, context and data hooks
+  api/         client.js (single API surface) and server.js (dev mock)
+  components/  ui.jsx (buttons, fields, sheet, states), rewards.jsx (progress, countdown, cards, timeline), Logo
+  screens/     auth, home, rewards, business, team, mason, account, dev
+  lib/         format (Indian numbering, IST dates, masking), rewards (progress and status rules), validation, i18n
+  data/        seed.js (demo content), media.js (image map)
+  styles/      tokens.css (light and dark tokens), app.css
+  legacy/      the previous single-file prototype, kept for reference and not imported
+docs/          REPORT.md and screenshots
 ```
 
-## Screens and behavior
-
-- Home: live points balance, analytics shortcut, quick access, horizontal tour carousel, five-item bottom navigation.
-- Portfolio: project search, status filters, list/grid views, a two-step project creation sheet, photo upload.
-- Project details: Overview, Gallery, and Products tabs; image viewer; project summary download; adhesive consumption chart/report.
-- Marketing: six KPIs, tour progress, points growth and monthly project charts.
-- Assets: search, category filters, downloadable resource previews.
-- Memories: photo cards, filters, uploads, milestone timeline, full gallery, photo downloads.
-- Coverage: product selection, dimensional inputs, bag size selection, review, calculation result, estimate download.
-- Products: catalog with a direct path to the coverage calculator.
-- Tours and rewards: destination filters, detail pages, saved tour state, local reward claims and balance updates.
-- History: earned/redeemed filters, invoice search, newly created transactions, synchronized balance totals.
-- Search, alerts, profile, sample leads, and a demo QR-code verification flow.
-
-On desktop the app is presented in a CSS iPhone mockup with a screen navigator. At 600 px and below it fills the viewport. The layout supports safe areas, dynamic viewport units, touch controls, keyboard focus, and reduced motion.
-
-## Demo data and integrations
-
-This is a functional frontend prototype. Changes are saved in `localStorage` on the current browser. Uploaded photos are resized before storage. No account service, real rewards booking, camera verification, or shared backend is connected.
-
-Use **ADHIKAR500** on the Scan QR page to test a one-time local award of 500 demo points.
-
-The Figma file contains resource imagery and labels, but no original downloadable TDS documents. Resource download buttons therefore generate clearly identified HTML previews. Project summaries are text files, and consumption reports are CSV files.
-
-The coverage calculation is an estimate:
-
-`bags = ceil(floorAreaFt² × 0.092903 × thicknessMm × productRateKgPerM²PerMm / bagWeightKg)`
-
-Product rates are demo assumptions, not verified manufacturer specifications. Actual quantities depend on substrate, installation method, and wastage.
-
-## Source structure
-
-- `src/App.jsx` — screen components, reusable controls, forms, and app state.
-- `src/data.js` — original asset map and sample content.
-- `src/styles.css` — app styles, desktop preview, iPhone frame, responsive layouts.
-- `public/assets/` — optimized assets extracted from the supplied design.
-
-## Verification
-
-The production build passes. Browser checks covered desktop, 390 × 844, and 320 × 740 viewports; portfolio filters and creation; project tabs; memory creation; resource downloads; the four-step calculator; and a tour claim with its balance update. No browser console errors were reported during these checks. Physical phone testing has not been performed.
+All seed content, including campaigns, hotels, leads, products' coverage rates, RM contact details and support numbers, is illustrative and has to be replaced with real data. Photos in `public/assets/media` are illustrative Unsplash images. The other images came from the original design file.

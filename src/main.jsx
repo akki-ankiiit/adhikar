@@ -3,11 +3,10 @@ import { createRoot } from "react-dom/client";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
 import "@fontsource/dm-sans/latin-600.css";
-import "@fontsource/dm-sans/latin-700.css";
-import "@fontsource/plus-jakarta-sans/latin-600.css";
-import "@fontsource/plus-jakarta-sans/latin-700.css";
-import App from "./App";
-import "./styles.css";
+import App from "./app/App.jsx";
+import "./styles/tokens.css";
+import "./styles/app.css";
+
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <App />
