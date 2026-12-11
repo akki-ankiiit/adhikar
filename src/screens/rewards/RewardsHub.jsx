@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { ReceiptText, Plane, Gift as GiftIcon } from "lucide-react";
+import { formatNumber } from "../../lib/format.js";
 import { api } from "../../api/client.js";
 import { useApi } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
@@ -27,6 +28,7 @@ export default function RewardsHub({ query }) {
   const tab = query.tab === "gifts" ? "gifts" : "tours";
   const filter = query.filter || "all";
   const state = useApi(() => api.rewards(tab === "tours" ? "tour" : "gift"), [tab]);
+  const wallet = useApi(() => api.wallet(), []);
   const items = useRewardSort(state.data, filter);
   const setQuery = (patch) => {
     const q = new URLSearchParams({ tab, filter, ...patch });
@@ -46,27 +48,30 @@ export default function RewardsHub({ query }) {
 
   return (
     <div className="screen rewards">
-      <div className="rewards-top">
-        <Segmented
-          label="Reward type"
-          value={tab}
-          onChange={(v) => setQuery({ tab: v, filter: "all" })}
-          options={[
-            { value: "tours", label: "Tours" },
-            { value: "gifts", label: "Gifts" },
-          ]}
-        />
-        <button className="pill-link" onClick={() => navigate("/claims")}>
-          <ReceiptText size={18} strokeWidth={1.75} aria-hidden />
-          My claims
-        </button>
-      </div>
-      <div className="page-title">
-        <div>
-          <h1>{tab === "tours" ? "Your next adventure" : "Gifts for your work"}</h1>
-          <p>{tab === "tours" ? "Earn points. Unlock unforgettable experiences." : "Claim with your available points. Closest to unlocking first."}</p>
+      <header className="rewards-hero">
+        <div className="rewards-top">
+          <Segmented
+            label="Reward type"
+            value={tab}
+            onChange={(v) => setQuery({ tab: v, filter: "all" })}
+            options={[
+              { value: "tours", label: "Tours" },
+              { value: "gifts", label: "Gifts" },
+            ]}
+          />
+          <button className="pill-link" onClick={() => navigate("/claims")}>
+            <ReceiptText size={18} strokeWidth={1.75} aria-hidden />
+            Claims
+          </button>
         </div>
-      </div>
+        <div className="rewards-balance">
+          <small>Your points</small>
+          <strong className="tnum">
+            {wallet.data ? formatNumber(wallet.data.available) : "–"} <span>PTS</span>
+          </strong>
+        </div>
+      </header>
+      <div className="rewards-sheet">
       <Filters label="Filter" options={filters} value={filter} onChange={(v) => setQuery({ filter: v })} />
       <Async
         state={state}
@@ -105,6 +110,7 @@ export default function RewardsHub({ query }) {
           )
         }
       </Async>
+      </div>
     </div>
   );
 }

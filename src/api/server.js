@@ -57,7 +57,7 @@ function load() {
     const raw = storage?.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed.version === 3) memory = parsed;
+      if (parsed.version === 4) memory = parsed;
     }
   } catch {
     /* fall through to a fresh database */
@@ -413,8 +413,8 @@ const handlers = {
       }
       notify(db, user.id, {
         kind: "claim",
-        title: c.type === "tour" ? "Tour claim submitted" : "Gift claim submitted",
-        body: `${c.name}, reference ${claim.reference}.`,
+        title: "Claim submitted",
+        body: c.name,
         link: `/claims/${claim.id}`,
       });
       return presentClaim(db, claim);
@@ -607,7 +607,7 @@ const handlers = {
       db.ledger.push(t);
       const linked = db.masons.find((m) => m.id === user.id);
       if (linked) db.masonActivity.push({ id: uid("ma"), masonId: user.id, kind: "redeem", points: n, date: nowIso(), note: "Cash redemption" });
-      notify(db, user.id, { kind: "redemption", title: "Redemption requested", body: `${red.reference} for ₹${red.cash.toLocaleString("en-IN")} is being processed.`, link: `/wallet/transactions/${t.id}` });
+      notify(db, user.id, { kind: "redemption", title: `₹${red.cash.toLocaleString("en-IN")} requested`, body: "Processing", link: `/wallet/transactions/${t.id}` });
       if (devFlags.failNextRedemption) {
         devFlags.failNextRedemption = false;
         settle(db, red.id, "failed");
@@ -702,7 +702,7 @@ const handlers = {
   },
   "dev.addPoints"(db, { userId, points }) {
     db.ledger.push({ id: uid("t"), userId, kind: "earn", points, status: "completed", live: true, title: "Purchase credited", date: nowIso() });
-    notify(db, userId, { kind: "points", title: `${points.toLocaleString("en-IN")} points added`, body: "Purchase credited.", link: "/wallet" });
+    notify(db, userId, { kind: "points", title: `+${points.toLocaleString("en-IN")} points`, body: "Purchase", link: "/wallet" });
     return balances(db, userId);
   },
   "dev.qrCodes"() {
@@ -720,10 +720,10 @@ function settle(db, id, outcome) {
   r.updatedAt = nowIso();
   if (t) t.status = map[outcome];
   const msg = {
-    processing: ["Redemption processing", `${r.reference} is with the bank.`],
-    completed: [`₹${r.cash.toLocaleString("en-IN")} sent`, `Your redemption ${r.reference} is complete.`],
-    failed: ["Redemption failed", `${r.reference} could not be paid. ${r.points.toLocaleString("en-IN")} points are back in your balance.`],
-    reversed: ["Redemption reversed", `${r.reference} was reversed by the bank. Your points are back in your balance.`],
+    processing: ["Payout processing", "With the bank"],
+    completed: [`₹${r.cash.toLocaleString("en-IN")} sent`, "Paid"],
+    failed: ["Payout failed", "Points are back"],
+    reversed: ["Payout reversed", "Points are back"],
   }[outcome];
   notify(db, r.userId, { kind: "redemption", title: msg[0], body: msg[1], link: `/wallet/transactions/${r.ledgerId}` });
 }

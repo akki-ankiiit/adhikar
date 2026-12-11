@@ -24,13 +24,18 @@ import {
   HardHat,
   DraftingCompass,
   BrickWall,
+  BadgeCheck,
+  ScanQrCode,
+  Users,
+  FolderOpen,
+  Calculator,
 } from "lucide-react";
 import { api, MOCK } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
 import { LANGUAGES } from "../../lib/i18n.js";
-import { Async, Avatar, Button, EmptyState, Row, Section, Sheet, TopBar, Disclosure, KeyValue, cx } from "../../components/ui.jsx";
-import { formatDate, maskMobile, relativeDay, formatTime } from "../../lib/format.js";
+import { Async, Avatar, Button, EmptyState, Row, Section, Sheet, Skeleton, TopBar, Disclosure, KeyValue, cx } from "../../components/ui.jsx";
+import { formatDate, formatNumber, formatRupees, maskMobile, relativeDay, formatTime } from "../../lib/format.js";
 import { RmCard } from "../rewards/TourDetail.jsx";
 
 const ROLE = {
@@ -40,11 +45,11 @@ const ROLE = {
 };
 
 const PREF_LABELS = {
-  rewards: "Points and reward progress",
+  rewards: "Points and rewards",
   claims: "Claim updates",
   leads: "New business leads",
   team: "Team activity",
-  redemptions: "Cash redemption updates",
+  redemptions: "Cash payouts",
 };
 const PREFS_BY_ROLE = {
   contractor: ["rewards", "claims", "leads", "team"],
@@ -52,12 +57,94 @@ const PREFS_BY_ROLE = {
   mason: ["rewards", "redemptions"],
 };
 
+const OPEN_LEAD = ["new", "contacted", "in_progress"];
+
+function Stat({ value, label, loading }) {
+  return (
+    <div>
+      {loading ? <Skeleton h={24} w={56} r={6} /> : <span className="stat-value tnum">{value}</span>}
+      <span className="stat-label">{label}</span>
+    </div>
+  );
+}
+
+function ContractorStats() {
+  const wallet = useApi(() => api.wallet(), []);
+  const team = useApi(() => api.teamSummary("all"), []);
+  const leads = useApi(() => api.leads(), []);
+  return (
+    <div className="stat-strip">
+      <Stat label="Points" value={formatNumber(wallet.data?.available)} loading={!wallet.data} />
+      <Stat label="Masons" value={formatNumber(team.data?.linked)} loading={!team.data} />
+      <Stat label="Open leads" value={formatNumber((leads.data || []).filter((l) => OPEN_LEAD.includes(l.status)).length)} loading={!leads.data} />
+    </div>
+  );
+}
+
+function ArchitectStats() {
+  const wallet = useApi(() => api.wallet(), []);
+  const leads = useApi(() => api.leads(), []);
+  const claims = useApi(() => api.claims(), []);
+  return (
+    <div className="stat-strip">
+      <Stat label="Points" value={formatNumber(wallet.data?.available)} loading={!wallet.data} />
+      <Stat label="Open leads" value={formatNumber((leads.data || []).filter((l) => OPEN_LEAD.includes(l.status)).length)} loading={!leads.data} />
+      <Stat label="Claims" value={formatNumber(claims.data?.length)} loading={!claims.data} />
+    </div>
+  );
+}
+
+function MasonStats() {
+  const wallet = useApi(() => api.wallet(), []);
+  const w = wallet.data;
+  const rate = w?.cash?.rate || 0;
+  return (
+    <div className="stat-strip">
+      <Stat label="Cash value" value={formatRupees((w?.available || 0) * rate)} loading={!w} />
+      <Stat label="Points" value={formatNumber(w?.available)} loading={!w} />
+      <Stat label="Paid out" value={formatRupees((w?.redeemed || 0) * rate)} loading={!w} />
+    </div>
+  );
+}
+
+const STATS = { contractor: ContractorStats, architect: ArchitectStats, mason: MasonStats };
+
+function PayoutCard() {
+  const { navigate } = useRouter();
+  const methods = useApi(() => api.paymentMethods(), []);
+  if (!methods.data) return <div className="pf-payout"><Skeleton h={20} w="60%" r={6} /></div>;
+  const pm = methods.data[0];
+  if (!pm) {
+    return (
+      <div className="pf-payout is-empty">
+        <span className="pf-payout-icon"><Landmark size={20} strokeWidth={1.75} aria-hidden /></span>
+        <span className="pf-payout-body">
+          <strong>Add a payout method</strong>
+          <span>Link a UPI ID or bank account to cash out your points.</span>
+        </span>
+        <Button size="sm" onClick={() => navigate("/payment-methods/upi")}>Add UPI</Button>
+      </div>
+    );
+  }
+  return (
+    <button className="pf-payout is-pressable" onClick={() => navigate("/payment-methods")}>
+      <span className="pf-payout-icon"><Landmark size={20} strokeWidth={1.75} aria-hidden /></span>
+      <span className="pf-payout-body">
+        <strong>{pm.title}</strong>
+        <span className="tnum">{pm.subtitle}</span>
+      </span>
+      {pm.verified ? <span className="pf-verified"><BadgeCheck size={16} aria-hidden /> Verified</span> : null}
+    </button>
+  );
+}
+
 export function Profile() {
   const { user, setUser, signOut, toast } = useApp();
   const { navigate } = useRouter();
   const [sheet, setSheet] = useState(null);
   const [confirmOut, setConfirmOut] = useState(false);
   const role = ROLE[user.role];
+  const RoleStats = STATS[user.role];
 
   const update = async (patch, msg) => {
     try {
@@ -71,33 +158,57 @@ export function Profile() {
 
   return (
     <div className="screen">
-      <div className="profile-top">
-        <Avatar name={user.name} photo={user.photo} size={72} />
-        <h1>{user.name}</h1>
-        <p className="profile-role"><role.icon size={16} strokeWidth={1.75} aria-hidden /> {role.label}</p>
-        <p className="muted tnum">{maskMobile(user.mobile)}</p>
-      </div>
+      <header className="pf-hero">
+        <div className="pf-avatar">
+          <Avatar name={user.name} photo={user.photo} size={76} />
+          <span className="pf-role-badge" aria-hidden><role.icon size={14} strokeWidth={2} /></span>
+        </div>
+        <div className="pf-id">
+          <h1>{user.name}</h1>
+          <span className="pf-role">{role.label}</span>
+          <p className="pf-meta">
+            {[user.city, user.memberSince ? `Member since ${new Date(user.memberSince).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}` : null].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      </header>
 
-      {user.rm ? (
-        <Section title="Your relationship manager" id="p-rm">
-          <RmCard rm={user.rm} />
-        </Section>
-      ) : null}
+      <RoleStats />
 
       {user.role === "mason" ? (
-        <Section title="Money" id="p-money">
-          <div className="list-card is-flush">
-            <Row icon={Wallet} title="Wallet and history" onClick={() => navigate("/wallet")} />
-            <Row icon={Landmark} title="Bank and UPI" onClick={() => navigate("/payment-methods")} />
-          </div>
-        </Section>
+        <>
+          <Section title="Payout" id="p-pay">
+            <PayoutCard />
+          </Section>
+          <Section title="Money" id="p-money">
+            <div className="list-card is-flush">
+              <Row icon={Wallet} title="Wallet" onClick={() => navigate("/wallet")} />
+              <Row icon={Landmark} title="Bank and UPI" onClick={() => navigate("/payment-methods")} />
+              <Row icon={ScanQrCode} title="Scan a code" onClick={() => navigate("/scan")} />
+            </div>
+          </Section>
+        </>
       ) : (
-        <Section title="Rewards" id="p-rew">
-          <div className="list-card is-flush">
-            <Row icon={Coins} title="Points history" onClick={() => navigate("/wallet")} />
-            <Row icon={ReceiptText} title="My claims" onClick={() => navigate("/claims")} />
-          </div>
-        </Section>
+        <>
+          {user.rm ? (
+            <Section title="Your manager" id="p-rm">
+              <RmCard rm={user.rm} />
+            </Section>
+          ) : null}
+          <Section title={user.role === "contractor" ? "Business" : "Work"} id="p-biz">
+            <div className="list-card is-flush">
+              {user.role === "contractor" ? <Row icon={Users} title="Team" onClick={() => navigate("/team")} /> : null}
+              <Row icon={Target} title="Leads" onClick={() => navigate("/business/leads")} />
+              <Row icon={FolderOpen} title="Assets" onClick={() => navigate("/assets")} />
+              {user.role === "architect" ? <Row icon={Calculator} title="Coverage calculator" onClick={() => navigate("/coverage")} /> : null}
+            </div>
+          </Section>
+          <Section title="Rewards" id="p-rew">
+            <div className="list-card is-flush">
+              <Row icon={Coins} title="Points history" onClick={() => navigate("/wallet")} />
+              <Row icon={ReceiptText} title="My claims" onClick={() => navigate("/claims")} />
+            </div>
+          </Section>
+        </>
       )}
 
       <Section title="Settings" id="p-set">
@@ -105,15 +216,15 @@ export function Profile() {
           <Row icon={Languages} title="Language" meta={LANGUAGES.find((l) => l.id === user.language)?.label} onClick={() => setSheet("language")} />
           <Row icon={SunMoon} title="Appearance" meta={user.appearance === "dark" ? "Dark" : "Light"} onClick={() => setSheet("appearance")} />
           <Row icon={Bell} title="Notifications" onClick={() => setSheet("notifications")} />
-          <Row icon={UserRound} title="Account information" onClick={() => setSheet("account")} />
+          <Row icon={UserRound} title="Account" onClick={() => setSheet("account")} />
         </div>
       </Section>
 
       <Section title="Help" id="p-help">
         <div className="list-card is-flush">
-          <Row icon={CircleHelp} title="Help and support" onClick={() => navigate("/support")} />
+          <Row icon={CircleHelp} title="Help" onClick={() => navigate("/support")} />
           <Row icon={ScrollText} title="Terms and privacy" onClick={() => setSheet("legal")} />
-          {MOCK ? <Row icon={Wrench} title="Developer console" subtitle="RM inbox, payments and demo data" onClick={() => navigate("/dev")} /> : null}
+          {MOCK ? <Row icon={Wrench} title="Developer console" onClick={() => navigate("/dev")} /> : null}
         </div>
       </Section>
 
@@ -129,7 +240,7 @@ export function Profile() {
             </button>
           ))}
         </div>
-        <p className="sheet-note">Hindi covers navigation and key actions today. More screens are being translated.</p>
+        <p className="sheet-note">Hindi is partly translated</p>
       </Sheet>
       <Sheet open={sheet === "appearance"} onClose={() => setSheet(null)} title="Appearance">
         <div className="option-list" role="radiogroup">
@@ -149,25 +260,24 @@ export function Profile() {
             </label>
           ))}
         </div>
-        <p className="sheet-note">Security messages and payment confirmations are always sent.</p>
+        <p className="sheet-note">Payment alerts are always on</p>
       </Sheet>
-      <Sheet open={sheet === "account"} onClose={() => setSheet(null)} title="Account information">
+      <Sheet open={sheet === "account"} onClose={() => setSheet(null)} title="Account">
         <KeyValue items={[["Name", user.name], ["Mobile", maskMobile(user.mobile)], ["Profession", role.label], ["City", user.city || "—"], ["Member since", formatDate(user.memberSince)]]} />
-        <p className="sheet-note">To change your name or profession, contact support. Changes are verified by Adhikar.</p>
+        <p className="sheet-note">To change these, contact support</p>
       </Sheet>
       <Sheet open={sheet === "legal"} onClose={() => setSheet(null)} title="Terms and privacy">
         <div className="disclosures">
-          <Disclosure title="Terms of use"><p>Points, rewards and redemptions are governed by the Adhikar programme terms. Campaign rules are listed on each reward.</p></Disclosure>
-          <Disclosure title="Privacy"><p>We use your mobile number to sign you in and your payment details only to send redemptions. Bank details are never shared with contractors or partners.</p></Disclosure>
+          <Disclosure title="Terms of use"><p>Adhikar programme terms apply. Each reward lists its own rules.</p></Disclosure>
+          <Disclosure title="Privacy"><p>Your number signs you in. Bank details are used only for payouts and never shared.</p></Disclosure>
         </div>
       </Sheet>
       <Sheet
         open={confirmOut}
         onClose={() => setConfirmOut(false)}
-        title="Log out of Adhikar?"
+        title="Log out?"
         footer={<div className="btn-row"><Button variant="secondary" onClick={() => setConfirmOut(false)}>Cancel</Button><Button variant="danger" onClick={signOut}>Log out</Button></div>}
       >
-        <p className="sheet-note">You'll need a new code to sign in again.</p>
       </Sheet>
     </div>
   );
@@ -212,7 +322,7 @@ export function Notifications() {
               })}
             </ul>
           ) : (
-            <EmptyState icon={BellOff} title="You're all caught up" body="Points, claims and redemption updates appear here." />
+            <EmptyState icon={BellOff} title="All caught up" />
           )
         }
       </Async>
@@ -225,32 +335,32 @@ export function Support() {
   const faqs =
     user.role === "mason"
       ? [
-          ["How do I earn points?", "Scan the QR code inside each Adhikar bag or bucket. Points are added straight away."],
-          ["When will I get my money?", "Most redemptions reach your bank or UPI within one working day. You can track each one in your wallet."],
-          ["A code says it's already used", "Each code earns points once. If you didn't scan it, contact support with the code and a photo of the bag."],
+          ["How do I earn?", "Scan the QR in each bag or bucket."],
+          ["When do I get paid?", "Usually in 1 working day."],
+          ["Code already used?", "Call support with a photo of the bag."],
         ]
       : [
-          ["What are qualifying points?", "Points earned during a campaign's window. They decide whether you qualify for a tour and are not deducted when you claim."],
-          ["What happens after I claim a tour?", "Your relationship manager reviews the claim, confirms the seat and contacts you with the next steps."],
-          ["Are gift points deducted?", "Yes. Gifts use your available points, which are deducted when you claim."],
+          ["Are tour points deducted?", "No. You just need to reach the goal."],
+          ["Are gift points deducted?", "Yes, when you claim."],
+          ["What happens after I claim?", "Your manager confirms and calls you."],
         ];
   return (
     <div className="screen">
-      <TopBar title="Help and support" fallback="/profile" />
+      <TopBar title="Help" fallback="/profile" />
       {user.rm ? (
-        <Section title="Your relationship manager" id="s-rm">
+        <Section title="Your manager" id="s-rm">
           <RmCard rm={user.rm} />
           <p className="caption"><Clock size={14} aria-hidden /> {user.rm.hours}</p>
         </Section>
       ) : null}
-      <Section title="Contact Adhikar" id="s-c">
+      <Section title="Contact" id="s-c">
         <div className="list-card is-flush">
-          <Row icon={Phone} title="Call support" subtitle="1800 202 4455, toll free" onClick={() => (window.location.href = "tel:18002024455")} />
-          <Row icon={MessageCircle} title="WhatsApp" subtitle="Replies within working hours" onClick={() => window.open("https://wa.me/918000000000", "_blank")} />
-          <Row icon={Mail} title="Email" subtitle="support@adhikar.example" onClick={() => (window.location.href = "mailto:support@adhikar.example")} />
+          <Row icon={Phone} title="Call" subtitle="1800 202 4455" onClick={() => (window.location.href = "tel:18002024455")} />
+          <Row icon={MessageCircle} title="WhatsApp" onClick={() => window.open("https://wa.me/918000000000", "_blank")} />
+          <Row icon={Mail} title="Email" onClick={() => (window.location.href = "mailto:support@adhikar.example")} />
         </div>
       </Section>
-      <Section title="Common questions" id="s-faq">
+      <Section title="FAQs" id="s-faq">
         <div className="disclosures">
           {faqs.map(([q, a]) => (
             <Disclosure key={q} title={q}><p>{a}</p></Disclosure>

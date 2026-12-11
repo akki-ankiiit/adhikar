@@ -38,8 +38,8 @@ export default function ClaimFlow({ reward, open, onClose, wallet }) {
 
   const submit = async () => {
     const errs = {};
-    if (form.fullName.trim().length < 2) errs.fullName = "Enter your full name";
-    if (!isTour && form.fulfilment === "Delivery" && form.address.trim().length < 10) errs.address = "Enter the full delivery address";
+    if (form.fullName.trim().length < 2) errs.fullName = "Enter your name";
+    if (!isTour && form.fulfilment === "Delivery" && form.address.trim().length < 10) errs.address = "Enter the full address";
     setFieldErrors(errs);
     if (Object.keys(errs).length) return;
     setLoading(true);
@@ -54,7 +54,7 @@ export default function ClaimFlow({ reward, open, onClose, wallet }) {
       navigate(`/claims/${claim.id}?new=1`);
     } catch (ex) {
       if (ex.code === "already_claimed" && ex.claimId) {
-        toast("You've already claimed this reward");
+        toast("Already claimed");
         onClose();
         navigate(`/claims/${ex.claimId}`);
         return;
@@ -70,7 +70,7 @@ export default function ClaimFlow({ reward, open, onClose, wallet }) {
     <Sheet
       open={open}
       onClose={loading ? undefined : onClose}
-      title={isTour ? "Confirm your tour claim" : "Confirm your gift claim"}
+      title={isTour ? "Claim tour" : "Claim gift"}
       footer={
         <Button block loading={loading} disabled={!agree} onClick={submit}>
           Confirm claim
@@ -81,37 +81,35 @@ export default function ClaimFlow({ reward, open, onClose, wallet }) {
         <Img src={reward.image} className="claim-summary-img" />
         <div>
           <strong>{reward.name}</strong>
-          <span>{isTour ? (reward.travelStart ? formatDateRange(reward.travelStart, reward.travelEnd) : "Travel dates to be announced") : reward.category}</span>
+          <span>{isTour ? (reward.travelStart ? formatDateRange(reward.travelStart, reward.travelEnd) : "Dates to be announced") : reward.category}</span>
         </div>
       </div>
       <KeyValue
         items={[
-          ["Points required", <span className="tnum">{formatNumber(reward.requiredPoints)}</span>],
-          [reward.pointBasis === "available" ? "Your available points" : "Your qualifying points", <span className="tnum">{formatNumber(reward.progress.qualifying)}</span>],
-          ["Points deducted", deduct ? <span className="tnum">{formatNumber(deduct)}</span> : "None"],
-          deduct && balanceAfter != null ? ["Balance after claim", <span className="tnum">{formatNumber(balanceAfter)}</span>] : null,
+          ["Required", <span className="tnum">{formatNumber(reward.requiredPoints)}</span>],
+          ["Your points", <span className="tnum">{formatNumber(reward.progress.qualifying)}</span>],
+          ["Deducted", deduct ? <span className="tnum">{formatNumber(deduct)}</span> : "None"],
+          deduct && balanceAfter != null ? ["Left after", <span className="tnum">{formatNumber(balanceAfter)}</span>] : null,
         ]}
       />
-      {!deduct ? <p className="sheet-note">Qualifying points are not deducted. Your available balance stays the same.</p> : null}
 
-      <h3 className="sheet-sub">Your details</h3>
-      <Field label="Full name, as on passport" autoComplete="name" value={form.fullName} onChange={set("fullName")} error={fieldErrors.fullName} />
-      <Field label="Contact number" type="tel" autoComplete="tel" value={form.contact} onChange={set("contact")} />
+      <h3 className="sheet-sub">Details</h3>
+      <Field label={isTour ? "Name on passport" : "Name"} autoComplete="name" value={form.fullName} onChange={set("fullName")} error={fieldErrors.fullName} />
+      <Field label="Phone" type="tel" autoComplete="tel" value={form.contact} onChange={set("contact")} />
       {isTour ? (
         <>
           <div className="field">
-            <label htmlFor="diet">Meal preference</label>
+            <label htmlFor="diet">Meals</label>
             <div className="field-control">
               <select id="diet" value={form.dietary} onChange={set("dietary")}>
                 <option>No preference</option>
                 <option>Vegetarian</option>
                 <option>Jain</option>
-                <option>Other, I'll tell my relationship manager</option>
+                <option>Other</option>
               </select>
             </div>
-            <p className="field-msg">Requests are passed on to the tour operator and confirmed by your relationship manager.</p>
           </div>
-          <Field as="textarea" rows={3} label="Anything we should know" value={form.notes} onChange={set("notes")} hint="Optional" />
+          <Field as="textarea" rows={2} label="Notes" value={form.notes} onChange={set("notes")} placeholder="Optional" />
         </>
       ) : (
         <>
@@ -129,9 +127,9 @@ export default function ClaimFlow({ reward, open, onClose, wallet }) {
             </fieldset>
           ) : null}
           <fieldset className="choice-group">
-            <legend>How would you like to receive it</legend>
+            <legend>Receive by</legend>
             <div>
-              {["Delivery", "Collect from dealer"].map((v) => (
+              {["Delivery", "Dealer pickup"].map((v) => (
                 <label key={v} className={cx("choice", form.fulfilment === v && "is-selected")}>
                   <input type="radio" name="fulfilment" value={v} checked={form.fulfilment === v} onChange={set("fulfilment")} />
                   {v}
@@ -140,17 +138,17 @@ export default function ClaimFlow({ reward, open, onClose, wallet }) {
             </div>
           </fieldset>
           {form.fulfilment === "Delivery" ? (
-            <Field as="textarea" rows={3} label="Delivery address" autoComplete="street-address" value={form.address} onChange={set("address")} error={fieldErrors.address} />
+            <Field as="textarea" rows={3} label="Address" autoComplete="street-address" value={form.address} onChange={set("address")} error={fieldErrors.address} />
           ) : null}
         </>
       )}
 
       <label className="agree">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-        <span>I've read the claim conditions and important information for this {isTour ? "tour" : "gift"}.</span>
+        <span>I agree to the claim terms</span>
       </label>
       {error ? (
-        <Notice tone="error" icon={CircleAlert} title="We couldn't submit your claim">
+        <Notice tone="error" icon={CircleAlert} title="Couldn't submit">
           {error.message}
         </Notice>
       ) : null}

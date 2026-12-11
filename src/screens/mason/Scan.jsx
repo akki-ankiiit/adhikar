@@ -134,11 +134,11 @@ export default function Scan() {
             <span className="tnum">Ref {result.reference}</span>
           </div>
         </div>
-        <KeyValue items={[["New balance", <span className="tnum">{formatNumber(result.balance)} points</span>]]} />
+        <KeyValue items={[["Balance", <span className="tnum">{formatNumber(result.balance)}</span>]]} />
         <div className="success-actions">
-          <Button block onClick={reset}>Scan another product</Button>
-          <Button block variant="secondary" onClick={() => navigate(`/wallet/transactions/${result.transactionId}`, { replace: true })}>View transaction</Button>
-          <Button block variant="ghost" onClick={() => navigate("/", { replace: true })}>Back to home</Button>
+          <Button block onClick={reset}>Scan another</Button>
+          
+          <Button block variant="ghost" onClick={() => navigate("/", { replace: true })}>Done</Button>
         </div>
       </div>
     );
@@ -156,9 +156,9 @@ export default function Scan() {
       <div className="scan-result is-error">
         <span className="error-icon"><m.icon size={40} strokeWidth={1.5} aria-hidden /></span>
         <h1>{m.title}</h1>
-        <p>{result.message} {result.code === "qr_used" ? "Each code earns points once." : ""}</p>
+        <p>{result.message}</p>
         <div className="success-actions">
-          {result.code === "network" ? <Button block onClick={() => submit(lastCode.current)}>Try again</Button> : <Button block onClick={reset}>Scan another code</Button>}
+          {result.code === "network" ? <Button block onClick={() => submit(lastCode.current)}>Try again</Button> : <Button block onClick={reset}>Scan another</Button>}
           <Button block variant="ghost" onClick={() => navigate("/support")}>Get help</Button>
         </div>
       </div>
@@ -185,19 +185,19 @@ export default function Scan() {
         {camera === "denied" ? (
           <div className="scanner-msg">
             <CameraOff size={24} strokeWidth={1.5} aria-hidden />
-            <strong>Camera access is off</strong>
-            <span>Allow camera access for Adhikar in your browser settings, or type the code printed under the QR.</span>
+            <strong>Camera is off</strong>
+            <span>Allow camera in settings, or type the code.</span>
             <Button variant="secondary" size="sm" onClick={start}>Try again</Button>
           </div>
         ) : camera === "unavailable" ? (
           <div className="scanner-msg">
             <CameraOff size={24} strokeWidth={1.5} aria-hidden />
             <strong>No camera available</strong>
-            <span>Type the code printed under the QR instead.</span>
+            <span>Type the code instead.</span>
           </div>
         ) : (
           <p className="scanner-hint" role="status">
-            {phase === "checking" ? "Checking code…" : camera === "starting" ? "Starting camera…" : detector.current ? "Scan the QR code on your product" : "Scanning isn't supported on this browser. Type the code instead."}
+            {phase === "checking" ? "Checking…" : camera === "starting" ? "Starting camera…" : detector.current ? "Point at the QR code" : "Type the code below"}
           </p>
         )}
         <Button variant="on-dark" icon={Keyboard} onClick={() => setManualOpen(true)} disabled={phase === "checking"}>
@@ -206,12 +206,12 @@ export default function Scan() {
       </div>
 
       <ManualEntry open={manualOpen} onClose={() => setManualOpen(false)} onSubmit={(c) => { setManualOpen(false); submit(c); }} />
-      <Sheet open={helpOpen} onClose={() => setHelpOpen(false)} title="Scanning help">
+      <Sheet open={helpOpen} onClose={() => setHelpOpen(false)} title="Help">
         <ul className="plain-list">
-          <li><CircleCheck size={18} aria-hidden /><span>Find the QR sticker inside the bag flap or on the bucket lid.</span></li>
-          <li><CircleCheck size={18} aria-hidden /><span>Hold the phone 15 to 20 cm away and keep the code inside the frame.</span></li>
-          <li><CircleCheck size={18} aria-hidden /><span>In low light, turn on the torch.</span></li>
-          <li><CircleCheck size={18} aria-hidden /><span>Each code can be scanned once. Torn codes can be typed in by hand.</span></li>
+          <li><CircleCheck size={18} aria-hidden /><span>QR is inside the bag flap or bucket lid</span></li>
+          <li><CircleCheck size={18} aria-hidden /><span>Hold 15–20 cm away</span></li>
+          <li><CircleCheck size={18} aria-hidden /><span>Use the torch in low light</span></li>
+          <li><CircleCheck size={18} aria-hidden /><span>Each code works once</span></li>
         </ul>
       </Sheet>
     </div>
@@ -229,11 +229,11 @@ function ManualEntry({ open, onClose, onSubmit }) {
     <Sheet
       open={open}
       onClose={onClose}
-      title="Enter product code"
+      title="Enter code"
       footer={<Button block disabled={!valid} onClick={() => onSubmit(code.trim())}>Add points</Button>}
     >
       <Field
-        label="Code printed under the QR"
+        label="Code under the QR"
         value={code}
         onChange={(e) => setCode(e.target.value.toUpperCase())}
         autoCapitalize="characters"
@@ -244,7 +244,7 @@ function ManualEntry({ open, onClose, onSubmit }) {
       />
       {MOCK && codes.length ? (
         <div className="dev-codes">
-          <p>Test codes, development only</p>
+          <p>Test codes (dev only)</p>
           {codes.map((c) => (
             <button key={c.code} type="button" onClick={() => setCode(c.code)}>
               <span className="tnum">{c.code}</span>

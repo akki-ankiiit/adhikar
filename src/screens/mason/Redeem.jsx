@@ -76,7 +76,7 @@ export function Redeem() {
           <span className="success-icon"><CircleCheck size={40} strokeWidth={1.5} aria-hidden /></span>
           <p className="eyebrow">Redemption requested</p>
           <p className="success-amount tnum">{formatRupees(result.cash)}</p>
-          <p>Your redemption request has been submitted. Most transfers complete within one working day.</p>
+          <p>Usually paid in 1 working day.</p>
           <div className="success-card">
             <KeyValue
               items={[
@@ -87,17 +87,17 @@ export function Redeem() {
               ]}
             />
           </div>
-          {result.status === "failed" ? <Notice tone="error" title="The transfer failed">Your points have been restored. Try another account.</Notice> : null}
+          {result.status === "failed" ? <Notice tone="error" title="Transfer failed">Your points are back.</Notice> : null}
           <div className="success-actions">
-            <Button block onClick={() => navigate(`/wallet/transactions/${result.transactionId}`, { replace: true })}>Track redemption</Button>
-            <Button block variant="ghost" onClick={() => navigate("/", { replace: true })}>Back to home</Button>
+            <Button block onClick={() => navigate(`/wallet/transactions/${result.transactionId}`, { replace: true })}>Track</Button>
+            <Button block variant="ghost" onClick={() => navigate("/", { replace: true })}>Done</Button>
           </div>
         </div>
       </div>
     );
   }
 
-  const titles = { amount: "Redeem points", method: "Receive money in", confirm: "Confirm redemption" };
+  const titles = { amount: "Redeem", method: "Pay to", confirm: "Confirm" };
   const goBack = () => (step === "amount" ? leave() : setStep(step === "confirm" ? "method" : "amount"));
 
   return (
@@ -110,12 +110,12 @@ export function Redeem() {
       {step === "amount" ? (
         <div className="pad redeem">
           {w ? (
-            <p className="redeem-avail tnum">Available <strong>{formatNumber(w.available)}</strong> points · 1 point = {formatRupees(rate)}</p>
+            <p className="redeem-avail tnum">Available <strong>{formatNumber(w.available)}</strong> · 1 pt = {formatRupees(rate)}</p>
           ) : (
             <Skeleton h={20} w="70%" />
           )}
           <Field
-            label="Points to redeem"
+            label="Points"
             type="text"
             inputMode="numeric"
             autoComplete="off"
@@ -130,18 +130,18 @@ export function Redeem() {
             error={touched && amount ? amountError : null}
             suffix={
               <button type="button" className="text-link" onClick={() => w && setAmount(String(Math.min(w.available, w.cash?.max ?? w.available)))}>
-                Redeem all
+                All
               </button>
             }
           />
-          {w?.cash ? <p className="field-msg tnum">Between {formatNumber(w.cash.min)} and {formatNumber(w.cash.max)} points per request.</p> : null}
+          {w?.cash ? <p className="field-msg tnum">{formatNumber(w.cash.min)} – {formatNumber(w.cash.max)} per request</p> : null}
           <div className="redeem-preview" aria-live="polite">
             <div>
-              <span>You will receive</span>
+              <span>You get</span>
               <strong className="tnum">{formatRupees(n > 0 && !amountError ? n * rate : 0)}</strong>
             </div>
             <div>
-              <span>Points left after</span>
+              <span>Left after</span>
               <strong className="tnum">{w ? formatNumber(Math.max(0, w.available - (n > 0 && !amountError ? n : 0))) : "—"}</strong>
             </div>
           </div>
@@ -167,11 +167,11 @@ export function Redeem() {
                     ))}
                   </div>
                 ) : (
-                  <EmptyState icon={Landmark} title="Add where to receive money" body="Add a bank account or UPI ID. Money is sent only to accounts in your name." />
+                  <EmptyState icon={Landmark} title="Add an account" body="Bank or UPI in your name" />
                 )}
                 <div className="btn-row">
-                  <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/bank?return=redeem")}>Bank account</Button>
-                  <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/upi?return=redeem")}>UPI ID</Button>
+                  <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/bank?return=redeem")}>Bank</Button>
+                  <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/upi?return=redeem")}>UPI</Button>
                 </div>
               </>
             )}
@@ -182,19 +182,18 @@ export function Redeem() {
       {step === "confirm" && method ? (
         <div className="pad">
           <div className="confirm-amount">
-            <span>You will receive</span>
+            <span>You get</span>
             <strong className="tnum">{formatRupees(n * rate)}</strong>
           </div>
           <KeyValue
             items={[
-              ["Points to redeem", <span className="tnum">{formatNumber(n)}</span>],
+              ["Points", <span className="tnum">{formatNumber(n)}</span>],
               ["Paid to", `${method.title} ${method.subtitle}`],
-              ["Account holder", method.holder],
-              ["Processing fee", "None"],
-              ["Points left after", <span className="tnum">{formatNumber(w.available - n)}</span>],
+              ["Fee", "None"],
+              ["Left after", <span className="tnum">{formatNumber(w.available - n)}</span>],
             ]}
           />
-          <p className="caption">Points are held as soon as you confirm. If the transfer fails, they come back to your balance.</p>
+          <p className="caption">If the transfer fails, points come back.</p>
           {error ? <Notice tone="error" icon={CircleAlert} title="Couldn't submit">{error.message}</Notice> : null}
         </div>
       ) : null}
@@ -205,7 +204,7 @@ export function Redeem() {
         ) : step === "method" ? (
           <Button block disabled={!method} onClick={() => setStep("confirm")}>Continue</Button>
         ) : (
-          <Button block loading={submitting} onClick={confirm}>Confirm redemption</Button>
+          <Button block loading={submitting} onClick={confirm}>Confirm</Button>
         )}
       </StickyBar>
     </div>
@@ -254,11 +253,11 @@ export function PaymentMethods() {
                 ))}
               </div>
             ) : (
-              <EmptyState icon={Landmark} title="No accounts yet" body="Add a bank account or UPI ID to receive cash." />
+              <EmptyState icon={Landmark} title="No accounts yet" />
             )}
             <div className="btn-row">
-              <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/bank")}>Bank account</Button>
-              <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/upi")}>UPI ID</Button>
+              <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/bank")}>Bank</Button>
+              <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/upi")}>UPI</Button>
             </div>
           </div>
         )}
@@ -266,10 +265,10 @@ export function PaymentMethods() {
       <Sheet
         open={!!removing}
         onClose={() => setRemoving(null)}
-        title="Remove this account?"
+        title="Remove account?"
         footer={<div className="btn-row"><Button variant="secondary" onClick={() => setRemoving(null)}>Keep</Button><Button variant="danger" loading={busy} onClick={remove}>Remove</Button></div>}
       >
-        <p className="sheet-note">{removing?.title} {removing?.subtitle} will no longer be available for redemptions.</p>
+        <p className="sheet-note">{removing?.title} {removing?.subtitle}</p>
       </Sheet>
     </div>
   );
@@ -338,11 +337,11 @@ export function AddBank({ query }) {
 
   return (
     <div className="screen has-sticky">
-      <TopBar title="Add bank account" fallback="/payment-methods" />
+      <TopBar title="Add bank" fallback="/payment-methods" />
       <div className="pad form">
-        <Field label="Account holder name" autoComplete="name" value={f.holder} onChange={set("holder")} error={errors.holder} hint="As printed on your passbook" />
+        <Field label="Name" autoComplete="name" value={f.holder} onChange={set("holder")} error={errors.holder} hint="As on passbook" />
         <Field label="Account number" type="password" inputMode="numeric" autoComplete="off" value={f.account} onChange={set("account")} error={errors.account} />
-        <Field label="Confirm account number" inputMode="numeric" autoComplete="off" value={f.confirm} onChange={set("confirm")} error={errors.confirm} onPaste={(e) => e.preventDefault()} />
+        <Field label="Re-enter account number" inputMode="numeric" autoComplete="off" value={f.confirm} onChange={set("confirm")} error={errors.confirm} onPaste={(e) => e.preventDefault()} />
         <Field
           label="IFSC code"
           autoCapitalize="characters"
@@ -351,7 +350,7 @@ export function AddBank({ query }) {
           value={f.ifsc}
           onChange={set("ifsc")}
           error={errors.ifsc}
-          hint={lookup === "loading" ? "Checking IFSC…" : "11 characters, on your cheque book"}
+          hint={lookup === "loading" ? "Checking…" : "On your cheque book"}
         />
         {bank ? (
           <div className="resolved">
@@ -360,10 +359,10 @@ export function AddBank({ query }) {
           </div>
         ) : null}
         {error ? <Notice tone="error" icon={CircleAlert}>{error}</Notice> : null}
-        <p className="caption">Your account number is stored securely and shown only as the last four digits.</p>
+        <p className="caption">Only the last 4 digits are shown</p>
       </div>
       <StickyBar>
-        <Button block loading={saving} onClick={submit} disabled={lookup === "loading"}>Save account</Button>
+        <Button block loading={saving} onClick={submit} disabled={lookup === "loading"}>Save</Button>
       </StickyBar>
     </div>
   );
@@ -424,14 +423,12 @@ export function AddUpi({ query }) {
         {verified ? (
           <div className="resolved">
             <BadgeCheck size={18} aria-hidden />
-            <span><strong>{verified.name}</strong>Verified for {verified.upi}</span>
+            <span><strong>{verified.name}</strong>Verified</span>
           </div>
-        ) : (
-          <p className="caption">We'll check the name linked to this UPI ID before saving it.</p>
-        )}
+        ) : null}
       </div>
       <StickyBar>
-        <Button block disabled={!verified} loading={saving} onClick={save}>Save UPI ID</Button>
+        <Button block disabled={!verified} loading={saving} onClick={save}>Save</Button>
       </StickyBar>
     </div>
   );

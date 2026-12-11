@@ -38,9 +38,9 @@ export function Wallet() {
           <ErrorState error={wallet.error} onRetry={wallet.reload} compact />
         ) : (
           <>
-            <p className="wallet-label">Available balance</p>
+            <p className="wallet-label">Available</p>
             {w ? <p className="wallet-balance tnum">{formatNumber(w.available)} <span>points</span></p> : <Skeleton h={40} w={200} />}
-            {mason && w?.cash ? <p className="wallet-cash tnum">Cash equivalent {formatRupees(w.available * w.cash.rate)}</p> : null}
+            {mason && w?.cash ? <p className="wallet-cash tnum">= {formatRupees(w.available * w.cash.rate)}</p> : null}
             <dl className="wallet-split">
               <div>
                 <dt>Pending</dt>
@@ -51,7 +51,7 @@ export function Wallet() {
                 <dd className="tnum">{w ? formatNumber(w.redeemed) : "—"}</dd>
               </div>
               <div>
-                <dt>Lifetime earned</dt>
+                <dt>Total earned</dt>
                 <dd className="tnum">{w ? formatNumber(w.lifetimeEarned) : "—"}</dd>
               </div>
             </dl>
@@ -65,11 +65,11 @@ export function Wallet() {
         )}
       </div>
       {mason && w && w.available < (w.cash?.min || 0) ? (
-        <div className="pad"><Notice tone="neutral">You can redeem once you have {formatNumber(w.cash.min)} points.</Notice></div>
+        <div className="pad"><Notice tone="neutral">Redeem from {formatNumber(w.cash.min)} points</Notice></div>
       ) : null}
       {!mason ? (
         <div className="list-card is-flush">
-          <Row icon={ReceiptText} title="My claims" subtitle="Tours and gifts you've claimed" onClick={() => navigate("/claims")} />
+          <Row icon={ReceiptText} title="My claims" onClick={() => navigate("/claims")} />
         </div>
       ) : null}
       <h2 className="section-title">History</h2>
@@ -80,7 +80,7 @@ export function Wallet() {
         options={[
           { value: "all", label: "All" },
           { value: "earned", label: "Earned" },
-          { value: "redemption", label: mason ? "Redemption" : "Used" },
+          { value: "redemption", label: mason ? "Redeemed" : "Used" },
         ]}
       />
       <Async state={ledger}>
@@ -97,7 +97,7 @@ export function Wallet() {
               ))}
             </div>
           ) : (
-            <EmptyState icon={WalletIcon} title="No transactions" body={filter === "redemption" ? "Redemptions you make appear here." : "Points you earn appear here."} />
+            <EmptyState icon={WalletIcon} title="Nothing yet" />
           )
         }
       </Async>
@@ -140,11 +140,11 @@ export function TransactionDetail({ params }) {
                 <TxStatus status={t.status} />
               </div>
               {t.status === "failed" ? (
-                <div className="pad"><Notice tone="error" title="Payment failed">The transfer didn't go through. {formatNumber(-t.points)} points have been restored to your balance. You can try again with another account.</Notice></div>
+                <div className="pad"><Notice tone="error" title="Payment failed">{formatNumber(-t.points)} points are back in your balance.</Notice></div>
               ) : t.status === "reversed" ? (
-                <div className="pad"><Notice tone="error" title="Payment reversed">The bank returned this payment. Your points have been restored.</Notice></div>
+                <div className="pad"><Notice tone="error" title="Payment reversed">Your points are back.</Notice></div>
               ) : isRedemption && ["pending", "processing"].includes(t.status) ? (
-                <div className="pad"><Notice tone="warning" title="Points reserved">These points are held while the transfer is processed. Most transfers complete within one working day.</Notice></div>
+                <div className="pad"><Notice tone="warning" title="Points on hold">Usually paid in 1 working day.</Notice></div>
               ) : null}
               <div className="pad">
                 <KeyValue
@@ -152,7 +152,7 @@ export function TransactionDetail({ params }) {
                     ["Date", formatDateTime(t.date)],
                     t.reference ? ["Reference", <span className="tnum">{t.reference}</span>] : null,
                     t.destination ? ["Paid to", `${t.destination.title} ${t.destination.subtitle}`] : null,
-                    t.redemption ? ["Last updated", formatDateTime(t.redemption.updatedAt)] : null,
+                    t.redemption ? ["Updated", formatDateTime(t.redemption.updatedAt)] : null,
                   ]}
                 />
               </div>

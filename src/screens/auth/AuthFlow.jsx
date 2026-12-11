@@ -150,7 +150,7 @@ function Login({ t, lang, setLang, initial, onSent }) {
           {t("auth.continue")}
         </Button>
         <p className="auth-legal">
-          By continuing you agree to the <a href="#/legal/terms" onClick={(e) => e.preventDefault()}>Terms</a> and <a href="#/legal/privacy" onClick={(e) => e.preventDefault()}>Privacy policy</a>.
+          You agree to the <a href="#/legal/terms" onClick={(e) => e.preventDefault()}>Terms</a> and <a href="#/legal/privacy" onClick={(e) => e.preventDefault()}>Privacy policy</a>.
         </p>
       </div>
     </form>
@@ -220,7 +220,7 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
       setResendIn(r.resendIn);
       setLocked(false);
       setCode("");
-      setNotice("We've sent a new code.");
+      setNotice("New code sent");
     } catch (ex) {
       if (ex.wait) setResendIn(ex.wait);
       setError(ex.message);
@@ -237,7 +237,7 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
       <div className="auth-body">
         <h1 className="auth-title">{t("auth.verify")}</h1>
         <p className="auth-sub">
-          Enter the {length}-digit code sent to <span className="tnum nowrap">{maskMobile(mobile)}</span>.{" "}
+          Sent to <span className="tnum nowrap">{maskMobile(mobile)}</span>.{" "}
           <button type="button" className="text-link" onClick={onBack}>{t("auth.change")}</button>
         </p>
         <label className={cx("otp", error && "has-error")} onClick={() => input.current?.focus()}>
@@ -268,7 +268,7 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
         {notice ? <p className="field-msg" role="status">{notice}</p> : null}
         <div className="otp-resend">
           {resendIn > 0 ? (
-            <span className="tnum">Resend code in 0:{String(resendIn).padStart(2, "0")}</span>
+            <span className="tnum">Resend in 0:{String(resendIn).padStart(2, "0")}</span>
           ) : (
             <button type="button" className="text-link" onClick={resend} disabled={resending}>
               {resending ? "Sending…" : t("auth.resend")}
@@ -276,9 +276,7 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
           )}
         </div>
         {MOCK && info?.devCode ? (
-          <Notice tone="neutral" title="Development mode">
-            No SMS is sent. Use code {info.devCode}.
-          </Notice>
+          <Notice tone="neutral" title={`Dev mode: use ${info.devCode}`} />
         ) : null}
       </div>
       <div className="auth-foot">
@@ -291,9 +289,9 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
 }
 
 const ROLES = [
-  { id: "contractor", icon: HardHat, title: "role.contractor", body: "Manage your team, earn rewards and grow your business." },
-  { id: "architect", icon: DraftingCompass, title: "role.architect", body: "Discover opportunities, products and exclusive rewards." },
-  { id: "mason", icon: BrickWall, title: "role.mason", body: "Scan products, earn points and redeem cash." },
+  { id: "contractor", icon: HardHat, title: "role.contractor", body: "Team, rewards, business" },
+  { id: "architect", icon: DraftingCompass, title: "role.architect", body: "Leads, products, rewards" },
+  { id: "mason", icon: BrickWall, title: "role.mason", body: "Scan, earn, get cash" },
 ];
 
 function RoleSelect({ t, onDone }) {
@@ -331,7 +329,7 @@ function RoleSelect({ t, onDone }) {
             );
           })}
         </div>
-        <p className="auth-note">Your profession is verified by Adhikar. It can't be changed later from the app.</p>
+        <p className="auth-note">You can't change this later.</p>
         {error ? <p className="field-msg is-error" role="alert">{error}</p> : null}
       </div>
       <div className="auth-foot">
@@ -361,9 +359,9 @@ function ProfileSetup({ user, onDone }) {
     <form className="auth-screen" onSubmit={submit} noValidate>
       <div className="auth-top"><span /></div>
       <div className="auth-body">
-        <h1 className="auth-title">Tell us your name</h1>
-        <p className="auth-sub">This is how your relationship manager and team will see you.</p>
-        <Field label="Full name" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} error={error} autoFocus />
+        <h1 className="auth-title">Your name</h1>
+        <p className="auth-sub">&nbsp;</p>
+        <Field label="Name" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} error={error} autoFocus />
         <Field label="City" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} hint="Optional" />
       </div>
       <div className="auth-foot">

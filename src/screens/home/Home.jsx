@@ -60,15 +60,15 @@ function PointsHero({ wallet, mason }) {
         <Skeleton h={44} w={180} r={10} className="on-hero" />
       )}
       {mason && w?.cash ? (
-        <p className="hero-sub tnum">{t("home.cashValue")} {formatRupees(w.available * w.cash.rate)}</p>
+        <p className="hero-sub tnum">= {formatRupees(w.available * w.cash.rate)}</p>
       ) : w?.expiring ? (
-        <p className="hero-sub tnum">{formatNumber(w.expiring.points)} points expire on {formatDate(w.expiring.date)}</p>
+        <p className="hero-sub tnum">{formatNumber(w.expiring.points)} expire {formatDate(w.expiring.date, { short: true })}</p>
       ) : (
         <p className="hero-sub">&nbsp;</p>
       )}
       {!mason ? (
         <button className="hero-link" onClick={() => navigate("/wallet")}>
-          <History size={16} aria-hidden /> Points history
+          <History size={16} aria-hidden /> History
         </button>
       ) : null}
     </div>
@@ -104,8 +104,8 @@ function NextReward() {
           <div className="next-card-body">
             <p className="eyebrow">Your next adventure</p>
             <h2>{next.name}</h2>
-            <p className="next-card-meta">{next.cities.join(" and ")} · {next.duration}</p>
-            <RewardProgress progress={next.progress} status={next.status} basis={next.pointBasis} compact />
+            <p className="next-card-meta">{next.duration}</p>
+            <RewardProgress progress={next.progress} status={next.status} compact />
             <RewardTiming reward={next} />
           </div>
         </article>
@@ -114,8 +114,7 @@ function NextReward() {
         <button className="ready-row" onClick={() => navigate("/rewards?filter=eligible")}>
           <BadgeCheck size={20} strokeWidth={1.75} aria-hidden />
           <span>
-            <strong>{eligible.length} {eligible.length === 1 ? "reward is" : "rewards are"} ready to claim</strong>
-            <span>{eligible.slice(0, 2).map((x) => x.name).join(", ")}{eligible.length > 2 ? ` and ${eligible.length - 2} more` : ""}</span>
+            <strong>{eligible.length} ready to claim</strong>
           </span>
           <ChevronRight size={18} aria-hidden />
         </button>
@@ -148,9 +147,9 @@ function Shortcuts({ items }) {
 function Lifestyle() {
   const { navigate } = useRouter();
   const items = [
-    { id: "tours", title: "Tours", body: "Six destinations", image: "island", to: "/rewards?tab=tours" },
-    { id: "gifts", title: "Gifts", body: "Phones, tools and more", image: "headphones", to: "/rewards?tab=gifts" },
-    { id: "memories", title: "Memories", body: "Past journeys", image: "award", to: "/memories" },
+    { id: "tours", title: "Tours", image: "island", to: "/rewards?tab=tours" },
+    { id: "gifts", title: "Gifts", image: "headphones", to: "/rewards?tab=gifts" },
+    { id: "memories", title: "Memories", image: "award", to: "/memories" },
   ];
   return (
     <div className="rail">
@@ -159,7 +158,6 @@ function Lifestyle() {
           <Img src={x.image} className="rail-img" ratio="4 / 5" />
           <span className="rail-text">
             <strong>{x.title}</strong>
-            <span>{x.body}</span>
           </span>
         </button>
       ))}
@@ -173,27 +171,27 @@ function TeamPreview() {
   const top = useApi(() => api.leaderboard({ period: "today", metric: "earned", limit: 3 }), []);
   const s = summary.data;
   return (
-    <Section title="Your team" id="team-h" action={<TextLink to="/team">Leaderboard</TextLink>}>
+    <Section title="Team today" id="team-h" action={<TextLink to="/team">See all</TextLink>}>
       {summary.error && !s ? (
         <ErrorState error={summary.error} onRetry={summary.reload} compact />
       ) : (
         <div className="stat-strip">
           <div>
             <span className="stat-value tnum">{s ? formatNumber(s.linked) : "—"}</span>
-            <span className="stat-label">Linked masons</span>
+            <span className="stat-label">Masons</span>
           </div>
           <div>
             <span className="stat-value tnum">{s ? formatNumber(s.earned) : "—"}</span>
-            <span className="stat-label">Earned today</span>
+            <span className="stat-label">Earned</span>
           </div>
           <div>
             <span className="stat-value tnum">{s ? formatNumber(s.redeemed) : "—"}</span>
-            <span className="stat-label">Redeemed today</span>
+            <span className="stat-label">Redeemed</span>
           </div>
         </div>
       )}
       <div className="list-card">
-        <p className="list-card-title">Most active today</p>
+        <p className="list-card-title">Most active</p>
         {top.data?.items?.filter((r) => r.value > 0).length ? (
           top.data.items.filter((r) => r.value > 0).map((r) => (
             <button key={r.id} className="lb-mini" onClick={() => navigate(`/team/${r.id}`)}>
@@ -204,7 +202,7 @@ function TeamPreview() {
             </button>
           ))
         ) : top.data ? (
-          <p className="list-card-empty">No scans from your team yet today.</p>
+          <p className="list-card-empty">No scans yet</p>
         ) : (
           <div style={{ display: "grid", gap: 12, padding: "4px 0" }}>
             <Skeleton h={36} />
@@ -222,14 +220,14 @@ function LeadsPreview() {
   const items = (leads.data || []).filter((l) => ["new", "contacted"].includes(l.status)).slice(0, 2);
   if (!leads.data || !items.length) return null;
   return (
-    <Section title="New opportunities" id="leads-h" action={<TextLink to="/business/leads">All leads</TextLink>}>
+    <Section title="New leads" id="leads-h" action={<TextLink to="/business/leads">See all</TextLink>}>
       <div className="list-card">
         {items.map((l) => (
           <button key={l.id} className="lead-mini" onClick={() => navigate(`/business/leads/${l.id}`)}>
             <Img src={l.image} className="lead-mini-img" />
             <span className="lead-mini-body">
               <strong>{l.name}</strong>
-              <span><MapPin size={14} aria-hidden /> {l.city} · {l.need}</span>
+              <span><MapPin size={14} aria-hidden /> {l.city}</span>
             </span>
             <ChevronRight size={18} className="row-chevron" aria-hidden />
           </button>
@@ -250,11 +248,11 @@ function PartnerHome({ user }) {
       </div>
       <div className="home-body">
         <NextReward />
-        <Section title="Grow your business" id="biz-h">
+        <Section title="Business" id="biz-h">
           <Shortcuts items={BUSINESS} />
         </Section>
         {!contractor ? <LeadsPreview /> : null}
-        <Section title="Rewards and lifestyle" id="life-h">
+        <Section title="Rewards" id="life-h">
           <Lifestyle />
         </Section>
         {contractor ? <TeamPreview /> : null}
@@ -285,13 +283,13 @@ function MasonHome({ user }) {
         </div>
       </div>
       <div className="home-body">
-        <Section title="Recent activity" id="act-h" action={<TextLink to="/wallet">See all</TextLink>}>
+        <Section title="Activity" id="act-h" action={<TextLink to="/wallet">See all</TextLink>}>
           <div className="list-card">
             {ledger.data ? (
               ledger.data.length ? (
                 ledger.data.slice(0, 4).map((tx) => <TxRow key={tx.id} tx={tx} onOpen={() => navigate(`/wallet/transactions/${tx.id}`)} />)
               ) : (
-                <p className="list-card-empty">Scan your first product to earn points.</p>
+                <p className="list-card-empty">Scan a product to earn points</p>
               )
             ) : ledger.error ? (
               <ErrorState error={ledger.error} onRetry={ledger.reload} compact />
@@ -304,18 +302,15 @@ function MasonHome({ user }) {
           <div className="tool-grid">
             <button className="tool" onClick={() => navigate("/calculator")}>
               <CalcIcon size={24} strokeWidth={1.6} aria-hidden />
-              <strong>Material calculator</strong>
-              <span>Bags needed for a job</span>
+              <strong>Calculator</strong>
             </button>
             <button className="tool" onClick={() => navigate("/products")}>
               <Package size={24} strokeWidth={1.6} aria-hidden />
               <strong>Products</strong>
-              <span>Adhesives and grouts</span>
             </button>
             <button className="tool" onClick={() => navigate("/assets")}>
               <FolderOpen size={24} strokeWidth={1.6} aria-hidden />
-              <strong>Guides and videos</strong>
-              <span>How to apply</span>
+              <strong>Guides</strong>
             </button>
           </div>
         </Section>
@@ -326,7 +321,7 @@ function MasonHome({ user }) {
 
 export function TxRow({ tx, onOpen }) {
   const earn = tx.points > 0;
-  const statusText = { pending: "Pending", processing: "Processing", failed: "Failed, points restored", reversed: "Reversed, points restored" }[tx.status];
+  const statusText = { pending: "Pending", processing: "Processing", failed: "Failed", reversed: "Reversed" }[tx.status];
   return (
     <button className={cx("tx-row", ["failed", "reversed"].includes(tx.status) && "is-void")} onClick={onOpen}>
       <span className={cx("tx-icon", earn ? "is-earn" : "is-spend")}>

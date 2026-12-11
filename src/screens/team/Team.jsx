@@ -38,8 +38,8 @@ export function Team({ query }) {
     <div className="screen team">
       <div className="page-title">
         <div>
-          <h1>Mason leaderboard</h1>
-          <p>{s ? `${formatNumber(s.linked)} linked masons` : "Your linked masons"}</p>
+          <h1>Team</h1>
+          <p className="tnum">{s ? `${formatNumber(s.linked)} masons` : "\u00a0"}</p>
         </div>
       </div>
       <div className="pad">
@@ -51,15 +51,15 @@ export function Team({ query }) {
         <div className="stat-strip is-4">
           <div>
             <span className="stat-value tnum">{s ? formatNumber(s.earned) : "—"}</span>
-            <span className="stat-label">Points earned</span>
+            <span className="stat-label">Earned</span>
           </div>
           <div>
             <span className="stat-value tnum">{s ? formatNumber(s.redeemed) : "—"}</span>
-            <span className="stat-label">Points redeemed</span>
+            <span className="stat-label">Redeemed</span>
           </div>
           <div>
             <span className="stat-value tnum">{s ? formatNumber(s.active) : "—"}</span>
-            <span className="stat-label">Active masons</span>
+            <span className="stat-label">Active</span>
           </div>
         </div>
       )}
@@ -71,8 +71,8 @@ export function Team({ query }) {
             value={metric}
             onChange={setMetric}
             options={[
-              { value: "earned", label: "Points earned" },
-              { value: "redeemed", label: "Points redeemed" },
+              { value: "earned", label: "Earned" },
+              { value: "redeemed", label: "Redeemed" },
             ]}
           />
           <div className="lb-tools">
@@ -93,16 +93,16 @@ export function Team({ query }) {
           {(b) =>
             b.items.length === 0 ? (
               debounced ? (
-                <EmptyState icon={Search} title="No masons match" body={`Nobody named "${debounced}" is linked to you.`} />
+                <EmptyState icon={Search} title="No match" />
               ) : (
-                <EmptyState icon={Users} title="No linked masons" body="Masons who add you as their contractor appear here." />
+                <EmptyState icon={Users} title="No masons yet" />
               )
             ) : (
               <>
                 <div className="lb-head" aria-hidden>
                   <span>Rank</span>
                   <span>Mason</span>
-                  <span>{metric === "earned" ? "Earned" : "Redeemed"} {PERIOD_WORD[period]}</span>
+                  <span>{metric === "earned" ? "Earned" : "Redeemed"}</span>
                 </div>
                 <ol className="lb-list">
                   {b.items.map((r) => (
@@ -113,15 +113,11 @@ export function Team({ query }) {
                         <span className="lb-body">
                           <span className="lb-name">{r.name}</span>
                           <span className="lb-sub tnum">
-                            {period !== "today"
-                              ? r.today > 0
-                                ? `${formatNumber(r.today)} ${metric} today`
-                                : r.lastActive
-                                  ? `Last active ${relativeDay(r.lastActive).toLowerCase() === "today" ? "today" : relativeDay(r.lastActive)}`
-                                  : "No activity yet"
+                            {period !== "today" && r.today > 0
+                              ? `+${formatNumber(r.today)} today`
                               : r.lastActive
-                                ? `Last active ${relativeDay(r.lastActive) === "Today" ? formatTime(r.lastActive) : relativeDay(r.lastActive)}`
-                                : "No activity yet"}
+                                ? `Active ${relativeDay(r.lastActive) === "Today" ? formatTime(r.lastActive) : formatDate(r.lastActive, { short: true })}`
+                                : "No activity"}
                           </span>
                         </span>
                         <span className="lb-val tnum">{r.value ? formatNumber(r.value) : "—"}</span>
@@ -132,11 +128,11 @@ export function Team({ query }) {
                 {b.hasMore ? (
                   <div className="pad">
                     <Button variant="secondary" block loading={board.loading} onClick={() => setLimit((l) => l + PAGE)}>
-                      Show more masons
+                      Show more
                     </Button>
                   </div>
                 ) : null}
-                <p className="caption pad tnum">Showing {b.items.length} of {b.total}</p>
+                <p className="caption pad tnum">{b.items.length} of {b.total}</p>
               </>
             )
           }
@@ -159,18 +155,17 @@ export function MasonDetail({ params }) {
               <Avatar name={m.name} size={64} />
               <div>
                 <h1>{m.name}</h1>
-                <p>Linked to you since {formatDate(m.linkedSince)}</p>
-                <p className="muted">{m.city} · last active {m.lastActive ? relativeDay(m.lastActive).toLowerCase() : "never"}</p>
+                <p>{m.city} · active {m.lastActive ? relativeDay(m.lastActive).toLowerCase() : "never"}</p>
               </div>
             </div>
             <div className="stat-strip">
               <div>
                 <span className="stat-value tnum">{formatNumber(m.lifetime.earned)}</span>
-                <span className="stat-label">Lifetime earned</span>
+                <span className="stat-label">Total earned</span>
               </div>
               <div>
                 <span className="stat-value tnum">{formatNumber(m.lifetime.redeemed)}</span>
-                <span className="stat-label">Lifetime redeemed</span>
+                <span className="stat-label">Total redeemed</span>
               </div>
             </div>
             <Section title="Performance" id="mp">
@@ -186,7 +181,7 @@ export function MasonDetail({ params }) {
                 </div>
               </div>
             </Section>
-            <Section title="Recent activity" id="ma">
+            <Section title="Activity" id="ma">
               {m.activity.length ? (
                 <ul className="activity">
                   {m.activity.map((a) => (
@@ -195,17 +190,16 @@ export function MasonDetail({ params }) {
                         {a.kind === "earn" ? <ArrowDownLeft size={16} strokeWidth={2} aria-hidden /> : <ArrowUpRight size={16} strokeWidth={2} aria-hidden />}
                       </span>
                       <span className="activity-body">
-                        <strong>{a.kind === "earn" ? "Points earned" : "Points redeemed"}</strong>
-                        <span>{a.note} · {relativeDay(a.date)}</span>
+                        <strong>{a.kind === "earn" ? "Earned" : "Redeemed"}</strong>
+                        <span>{relativeDay(a.date)}</span>
                       </span>
                       <span className={cx("activity-val tnum", a.kind === "earn" && "is-earn")}>{a.kind === "earn" ? "+" : "−"}{formatNumber(a.points)}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="muted pad">No activity yet.</p>
+                <p className="muted pad">No activity yet</p>
               )}
-              <p className="caption">Payment details of masons are private and never shown here.</p>
             </Section>
           </>
         )}

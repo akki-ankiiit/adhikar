@@ -75,7 +75,7 @@ export default function BottomNav({ role, active, navigate, t }) {
             return (
               <a key={n.id} href={`#${n.path}`} className={on ? "active" : ""} aria-current={on ? "page" : undefined} onClick={go(n.path)}>
                 <span className="nav-symbol" aria-hidden="true">
-                  <Icon size={17} />
+                  <Icon size={20} />
                 </span>
                 <span>{t(n.label)}</span>
               </a>
@@ -90,16 +90,17 @@ export default function BottomNav({ role, active, navigate, t }) {
           aria-haspopup="dialog"
         >
           <span className="nav-symbol" aria-hidden="true">
-            <Ellipsis size={17} />
+            <Ellipsis size={20} />
           </span>
           <span>{t("nav.more")}</span>
         </button>
       </nav>
       <Sheet open={open} onClose={() => setOpen(false)} title={t("nav.more")}>
         <div className="more-list">
-          {more.map((m) => (
+          {more.map((m, i) => (
             <Row
               key={m.id}
+              style={{ "--i": i }}
               icon={ICONS[m.icon]}
               title={t(m.label)}
               subtitle={m.sub}

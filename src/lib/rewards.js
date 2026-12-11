@@ -54,13 +54,13 @@ export function rewardStatus(campaign, qualifying, claim, now = Date.now()) {
 export const STATUS_LABEL = {
   upcoming: "Starts soon",
   in_progress: "In progress",
-  eligible: "Eligible to claim",
+  eligible: "Eligible",
   claimed: "Claim submitted",
   approved: "Approved",
   fulfilled: "Fulfilled",
-  expired: "Qualification closed",
-  unavailable: "Currently unavailable",
-  closed: "Claim closed",
+  expired: "Closed",
+  unavailable: "Unavailable",
+  closed: "Closed",
 };
 
 /** Filter bucket used by the tours and gifts filters */
@@ -76,7 +76,7 @@ export function statusBucket(status) {
  * Countdown description. Days for long windows, hours near the end,
  * never seconds.
  */
-export function countdown(deadlineIso, now = Date.now(), { verb = "to qualify" } = {}) {
+export function countdown(deadlineIso, now = Date.now(), { verb = "" } = {}) {
   if (!deadlineIso) return null;
   const ms = Date.parse(deadlineIso) - now;
   if (ms <= 0) return { state: "closed", label: "Closed", ms: 0 };
@@ -84,13 +84,13 @@ export function countdown(deadlineIso, now = Date.now(), { verb = "to qualify" }
   const hours = Math.floor(ms / 3600000);
   if (hours < 24) {
     const h = Math.max(1, hours);
-    return { state: "urgent", label: `${h} ${h === 1 ? "hour" : "hours"} left ${verb}`, ms };
+    return { state: "urgent", label: `${h}h left${verb ? ` ${verb}` : ""}`, ms };
   }
   if (days <= 7) {
     const d = Math.ceil(ms / DAY);
-    return { state: "near", label: `${d} ${d === 1 ? "day" : "days"} left ${verb}`, ms };
+    return { state: "near", label: `${d} ${d === 1 ? "day" : "days"} left${verb ? ` ${verb}` : ""}`, ms };
   }
-  return { state: "active", label: `${days} days left ${verb}`, ms };
+  return { state: "active", label: `${days} days left${verb ? ` ${verb}` : ""}`, ms };
 }
 
 /** Sort so the reward closest to unlocking leads */

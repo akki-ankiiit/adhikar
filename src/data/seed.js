@@ -48,9 +48,9 @@ export const TOURS = [
     travelEnd: at("2027-03-14", "22:00:00"),
     availableQuantity: 40,
     summary:
-      "Four nights between the Andaman coast and Bangkok. Long-tail boats to the islands, a temple morning in the old city and a group dinner on the river.",
+      "Islands, temples and a river dinner in Bangkok.",
     inclusions: ["flights", "hotel", "transfers", "sightseeing", "meals", "guide", "assistance"],
-    exclusions: ["Visa on arrival fees", "Personal expenses and shopping", "Optional activities not listed in the itinerary"],
+    exclusions: ["Visa fees", "Personal expenses", "Optional activities"],
     accommodation: [
       {
         city: "Phuket",
@@ -68,11 +68,11 @@ export const TOURS = [
       { city: "Bangkok", name: null, confirmed: false, nights: 2 },
     ],
     itinerary: [
-      { day: 1, title: "Arrival in Phuket", place: "Phuket", image: "resort", activities: "Airport transfer, hotel check-in and a welcome dinner by the beach.", meals: ["Dinner"], stay: "Kata Shore Resort", travel: "Flight to Phuket, airport transfer" },
-      { day: 2, title: "Island exploration", place: "Phi Phi Islands", image: "island", activities: "Guided long-tail boat tour of the islands with time to swim.", meals: ["Breakfast", "Lunch"], stay: "Kata Shore Resort" },
-      { day: 3, title: "Local experiences", place: "Phuket Old Town", image: "thailand", activities: "Old town walk, cultural sights and a free evening.", meals: ["Breakfast"], stay: "Kata Shore Resort" },
-      { day: 4, title: "Bangkok exploration", place: "Bangkok", image: "temple", activities: "Morning flight to Bangkok, temple visit, shopping time and group dinner.", meals: ["Breakfast", "Dinner"], stay: "Bangkok hotel to be announced", travel: "Domestic flight to Bangkok" },
-      { day: 5, title: "Departure", place: "Bangkok", image: "bangkok", activities: "Breakfast, hotel checkout and airport transfer.", meals: ["Breakfast"], travel: "Airport transfer, return flight" },
+      { day: 1, title: "Arrival in Phuket", place: "Phuket", image: "resort", activities: "Check in, then welcome dinner by the beach.", meals: ["Dinner"], stay: "Kata Shore Resort", travel: "Flight to Phuket, airport transfer" },
+      { day: 2, title: "Island exploration", place: "Phi Phi Islands", image: "island", activities: "Boat tour of the islands.", meals: ["Breakfast", "Lunch"], stay: "Kata Shore Resort" },
+      { day: 3, title: "Local experiences", place: "Phuket Old Town", image: "thailand", activities: "Old town walk. Free evening.", meals: ["Breakfast"], stay: "Kata Shore Resort" },
+      { day: 4, title: "Bangkok exploration", place: "Bangkok", image: "temple", activities: "Fly to Bangkok. Temples and group dinner.", meals: ["Breakfast", "Dinner"], stay: "Bangkok hotel to be announced", travel: "Domestic flight to Bangkok" },
+      { day: 5, title: "Departure", place: "Bangkok", image: "bangkok", activities: "Breakfast and airport drop.", meals: ["Breakfast"], travel: "Airport transfer, return flight" },
     ],
     activities: [
       { name: "Island boat tour", image: "island", included: true },
@@ -81,17 +81,17 @@ export const TOURS = [
       { name: "Bangkok by night", image: "bangkok", included: false },
     ],
     dining: {
-      summary: "Breakfast every day, two lunches and two group dinners are included.",
+      summary: "Daily breakfast, 2 lunches, 2 dinners.",
       images: ["thaifood", "dinner", "food"],
-      dietary: "Vegetarian meals can be requested when you claim. Other dietary needs are confirmed by your relationship manager.",
+      dietary: "Veg meals on request",
     },
     mapQuery: "Phuket Bangkok Thailand",
     important: [
-      { title: "Eligibility", body: "Earn 60,000 qualifying points between 1 Oct 2026 and 4 Jan 2027. Qualifying points are counted from verified purchases in this period and are not deducted when you claim." },
-      { title: "Claim conditions", body: "Claim by 20 Jan 2027. One seat per eligible account. Seats are confirmed in the order claims are approved." },
-      { title: "Documents and passport", body: "A passport valid for at least six months from the travel date is required. Your relationship manager will request a copy only after your claim is approved." },
-      { title: "Cancellation", body: "Seats cannot be exchanged for points or cash. If you cannot travel, tell your relationship manager before 10 Feb 2027." },
-      { title: "Additional costs", body: "Visa fees, personal expenses and optional activities are paid by the traveller." },
+      { title: "Eligibility", body: "Earn 60,000 points from 1 Oct 2026 to 4 Jan 2027. Points aren't deducted." },
+      { title: "Claiming", body: "Claim by 20 Jan 2027. One seat per account." },
+      { title: "Passport", body: "Valid 6 months past travel. Shared only after approval." },
+      { title: "Cancellation", body: "No cash or points instead. Tell your manager by 10 Feb 2027." },
+      { title: "Extra costs", body: "Visa and personal expenses are yours." },
     ],
   },
   {
@@ -114,24 +114,24 @@ export const TOURS = [
     travelStart: null,
     travelEnd: null,
     availableQuantity: 60,
-    summary: "A slow weekend on the North Goa coast with a fort walk at sunset and a seafood evening in Panaji.",
+    summary: "Beaches, a sunset fort walk and seafood in Panaji.",
     inclusions: ["flights", "hotel", "transfers", "meals"],
     exclusions: ["Personal expenses", "Water sports"],
     accommodation: [{ city: "Candolim", name: null, confirmed: false, nights: 2 }],
     itinerary: [
-      { day: 1, title: "Arrival in Goa", place: "Candolim", image: "goa", activities: "Airport transfer, check-in and an evening by the pool.", meals: ["Dinner"] },
-      { day: 2, title: "Coast and fort", place: "Aguada", image: "fort", activities: "Morning on the beach, afternoon visit to Aguada Fort.", meals: ["Breakfast", "Dinner"] },
-      { day: 3, title: "Departure", place: "Panaji", image: "sea", activities: "Breakfast and airport transfer.", meals: ["Breakfast"] },
+      { day: 1, title: "Arrival in Goa", place: "Candolim", image: "goa", activities: "Check in. Evening by the pool.", meals: ["Dinner"] },
+      { day: 2, title: "Coast and fort", place: "Aguada", image: "fort", activities: "Beach, then Aguada Fort.", meals: ["Breakfast", "Dinner"] },
+      { day: 3, title: "Departure", place: "Panaji", image: "sea", activities: "Breakfast and airport drop.", meals: ["Breakfast"] },
     ],
     activities: [
       { name: "Aguada Fort", image: "fort", included: true },
       { name: "Beach morning", image: "beach", included: true },
     ],
-    dining: { summary: "Breakfast daily and two dinners are included.", images: ["food"], dietary: "Dietary options are confirmed after your claim is approved." },
+    dining: { summary: "Daily breakfast, 2 dinners.", images: ["food"], dietary: "Diet options confirmed after approval" },
     mapQuery: "Candolim Goa",
     important: [
-      { title: "Eligibility", body: "Earn 50,000 qualifying points by 31 Jan 2027." },
-      { title: "Travel dates", body: "Group departures will be announced in February 2027." },
+      { title: "Eligibility", body: "Earn 50,000 points by 31 Jan 2027." },
+      { title: "Dates", body: "Announced in Feb 2027." },
     ],
   },
   {
@@ -154,20 +154,20 @@ export const TOURS = [
     travelStart: at("2027-04-08", "08:00:00"),
     travelEnd: at("2027-04-11", "20:00:00"),
     availableQuantity: 30,
-    summary: "A night on a houseboat in Alleppey and two days in Fort Kochi.",
+    summary: "A houseboat night and two days in Fort Kochi.",
     inclusions: ["flights", "hotel", "transfers", "meals", "sightseeing"],
     exclusions: ["Personal expenses"],
     accommodation: [{ city: "Alleppey", name: null, confirmed: false, nights: 1 }, { city: "Kochi", name: null, confirmed: false, nights: 2 }],
     itinerary: [
-      { day: 1, title: "Arrival in Kochi", place: "Kochi", image: "kerala", activities: "Transfer and an evening walk in Fort Kochi.", meals: ["Dinner"] },
-      { day: 2, title: "Houseboat", place: "Alleppey", image: "kerala", activities: "Board the houseboat for a day on the backwaters.", meals: ["Breakfast", "Lunch", "Dinner"] },
+      { day: 1, title: "Arrival in Kochi", place: "Kochi", image: "kerala", activities: "Evening walk in Fort Kochi.", meals: ["Dinner"] },
+      { day: 2, title: "Houseboat", place: "Alleppey", image: "kerala", activities: "A day on the backwaters.", meals: ["Breakfast", "Lunch", "Dinner"] },
       { day: 3, title: "Kochi", place: "Kochi", image: "kerala", activities: "Free day.", meals: ["Breakfast"] },
       { day: 4, title: "Departure", place: "Kochi", image: "kerala", activities: "Airport transfer.", meals: ["Breakfast"] },
     ],
     activities: [{ name: "Houseboat day", image: "kerala", included: true }],
-    dining: { summary: "Kerala meals on the houseboat and breakfast daily.", images: ["food"], dietary: "Vegetarian meals available on request." },
+    dining: { summary: "Daily breakfast. Kerala meals on board.", images: ["food"], dietary: "Veg meals on request" },
     mapQuery: "Alleppey Kerala",
-    important: [{ title: "Eligibility", body: "Earn 40,000 qualifying points by 15 Feb 2027." }],
+    important: [{ title: "Eligibility", body: "Earn 40,000 points by 15 Feb 2027." }],
   },
   {
     id: "tour-paris",
@@ -189,7 +189,7 @@ export const TOURS = [
     travelStart: null,
     travelEnd: null,
     availableQuantity: 15,
-    summary: "Five nights in Paris for the year's top partners.",
+    summary: "Five nights in Paris.",
     inclusions: ["flights", "hotel", "transfers", "sightseeing"],
     exclusions: ["Schengen visa fees", "Personal expenses"],
     accommodation: [{ city: "Paris", name: null, confirmed: false, nights: 5 }],
@@ -197,7 +197,7 @@ export const TOURS = [
     activities: [],
     dining: null,
     mapQuery: "Paris France",
-    important: [{ title: "Eligibility", body: "Earn 1,50,000 qualifying points by 31 Mar 2027." }],
+    important: [{ title: "Eligibility", body: "Earn 1,50,000 points by 31 Mar 2027." }],
   },
   {
     id: "tour-dubai",
@@ -227,7 +227,7 @@ export const TOURS = [
     activities: [{ name: "Desert safari", image: "camels", included: true }],
     dining: null,
     mapQuery: "Dubai",
-    important: [{ title: "Eligibility", body: "This campaign closed on 30 Nov 2026." }],
+    important: [{ title: "Eligibility", body: "Closed 30 Nov 2026." }],
   },
   {
     id: "tour-bali",
@@ -249,7 +249,7 @@ export const TOURS = [
     travelStart: null,
     travelEnd: null,
     availableQuantity: 30,
-    summary: "Temples, rice terraces and a quiet stay in Ubud. Qualification opens on 15 Jan 2027.",
+    summary: "Temples and rice terraces in Ubud.",
     inclusions: ["flights", "hotel", "transfers"],
     exclusions: ["Visa on arrival fees"],
     accommodation: [{ city: "Ubud", name: null, confirmed: false, nights: 4 }],
@@ -257,7 +257,7 @@ export const TOURS = [
     activities: [],
     dining: null,
     mapQuery: "Ubud Bali",
-    important: [{ title: "Qualification window", body: "Points earned from 15 Jan 2027 count towards this tour." }],
+    important: [{ title: "Eligibility", body: "Points count from 15 Jan 2027." }],
   },
 ];
 
@@ -267,43 +267,43 @@ export const GIFTS = [
     requiredPoints: 75000, pointBasis: "available", deduction: "on_claim",
     qualificationStart: at("2026-11-01", "00:00:00"), qualificationDeadline: at("2027-01-25"), claimDeadline: at("2027-01-25"),
     availableQuantity: 20,
-    description: "A current flagship smartphone. The exact model and colour are confirmed when your claim is approved.",
+    description: "A flagship phone. Model confirmed on approval.",
     specs: [], included: ["Phone", "Charging cable"], warranty: "Manufacturer warranty, 1 year",
-    fulfilment: "Delivered to your registered address within 21 working days of approval.", variants: ["Black", "Silver"],
+    fulfilment: "Within 21 working days", variants: ["Black", "Silver"],
   },
   {
     id: "gift-drill", type: "gift", name: "Cordless drill kit", category: "Professional equipment", image: "drill", gallery: ["drill"],
     requiredPoints: 18000, pointBasis: "available", deduction: "on_claim",
     qualificationStart: null, qualificationDeadline: null, availableQuantity: 50,
-    description: "A cordless drill driver with battery and charger for daily site work.",
-    specs: [], included: ["Drill driver", "Battery", "Charger"], warranty: "Manufacturer warranty", fulfilment: "Collect from your nearest Adhikar dealer or get it delivered.", variants: [],
+    description: "Cordless drill for site work.",
+    specs: [], included: ["Drill driver", "Battery", "Charger"], warranty: "Manufacturer warranty", fulfilment: "Delivery or dealer pickup", variants: [],
   },
   {
     id: "gift-headphones", type: "gift", name: "Wireless headphones", category: "Accessories", image: "headphones", gallery: ["headphones"],
     requiredPoints: 30000, pointBasis: "available", deduction: "on_claim",
     qualificationStart: null, qualificationDeadline: null, availableQuantity: 40,
-    description: "Over-ear wireless headphones with noise cancellation.", specs: [], included: ["Headphones", "Carry case", "Cable"],
+    description: "Noise-cancelling headphones.", specs: [], included: ["Headphones", "Carry case", "Cable"],
     warranty: "Manufacturer warranty, 1 year", fulfilment: "Delivered within 14 working days of approval.", variants: ["Black"],
   },
   {
     id: "gift-watch", type: "gift", name: "Smartwatch", category: "Lifestyle", image: "watch", gallery: ["watch"],
     requiredPoints: 45000, pointBasis: "available", deduction: "on_claim",
     qualificationStart: null, qualificationDeadline: null, availableQuantity: 25,
-    description: "A smartwatch for calls, fitness and notifications.", specs: [], included: ["Watch", "Charger"],
+    description: "Calls, fitness and alerts.", specs: [], included: ["Watch", "Charger"],
     warranty: "Manufacturer warranty, 1 year", fulfilment: "Delivered within 14 working days of approval.", variants: ["White", "Black"],
   },
   {
     id: "gift-speaker", type: "gift", name: "Portable speaker", category: "Electronics", image: "speaker", gallery: ["speaker"],
     requiredPoints: 12000, pointBasis: "available", deduction: "on_claim",
     qualificationStart: null, qualificationDeadline: null, availableQuantity: 80,
-    description: "A rugged portable Bluetooth speaker.", specs: [], included: ["Speaker", "Charging cable"],
+    description: "Rugged Bluetooth speaker.", specs: [], included: ["Speaker", "Charging cable"],
     warranty: "Manufacturer warranty", fulfilment: "Delivered within 14 working days of approval.", variants: [],
   },
   {
     id: "gift-coffee", type: "gift", name: "Coffee machine", category: "Home appliances", image: "mixer", gallery: ["mixer"],
     requiredPoints: 40000, pointBasis: "available", deduction: "on_claim",
     qualificationStart: null, qualificationDeadline: null, availableQuantity: 15,
-    description: "A drip coffee machine with grinder.", specs: [], included: ["Coffee machine", "Grinder"],
+    description: "Drip coffee with grinder.", specs: [], included: ["Coffee machine", "Grinder"],
     warranty: "Manufacturer warranty", fulfilment: "Delivered within 21 working days of approval.", variants: [],
   },
   {
@@ -311,15 +311,15 @@ export const GIFTS = [
     requiredPoints: 95000, pointBasis: "available", deduction: "on_claim",
     qualificationStart: at("2026-11-01", "00:00:00"), qualificationDeadline: at("2027-03-31"), claimDeadline: at("2027-03-31"),
     availableQuantity: 10,
-    description: "A thin and light laptop for estimates, drawings and email.", specs: [], included: ["Laptop", "Charger"],
+    description: "Thin and light laptop.", specs: [], included: ["Laptop", "Charger"],
     warranty: "Manufacturer warranty, 1 year", fulfilment: "Delivered within 21 working days of approval.", variants: [],
   },
   {
     id: "gift-tv", type: "gift", name: "55-inch smart TV", category: "Home appliances", image: "tv", gallery: ["tv"],
     requiredPoints: 120000, pointBasis: "available", deduction: "on_claim",
     qualificationStart: null, qualificationDeadline: null, availableQuantity: 0,
-    description: "A 55-inch 4K smart TV.", specs: [], included: ["TV", "Remote", "Wall mount"],
-    warranty: "Manufacturer warranty", fulfilment: "Delivered and installed within 21 working days of approval.", variants: [],
+    description: "55-inch 4K smart TV.", specs: [], included: ["TV", "Remote", "Wall mount"],
+    warranty: "Manufacturer warranty", fulfilment: "Installed within 21 working days", variants: [],
   },
 ];
 
@@ -394,10 +394,10 @@ export const MEMORIES = [
 ];
 
 export const LEADS = [
-  { id: "l1", name: "Riverside Heights, Tower B", location: "Hyderabad, Telangana", city: "Hyderabad", type: "Residential", need: "Vitrified tile fixing, 18,000 sq ft", status: "new", assigned: at("2026-12-09", "11:00:00"), image: "riverside", products: ["k60", "grout"], contact: { name: "Site office", phone: "+91 40 4012 7788" }, summary: "Fourteen-floor residential tower. Flooring contract opens in January." },
-  { id: "l2", name: "Greenfield Residency", location: "Chennai, Tamil Nadu", city: "Chennai", type: "Residential", need: "Large format tiles in lobbies", status: "contacted", assigned: at("2026-12-02", "11:00:00"), image: "greenfield", products: ["k80"], contact: { name: "Project manager", phone: "+91 44 4210 3344" }, summary: "Lobby and clubhouse finishing work." },
-  { id: "l3", name: "Maplewood Commercial", location: "Pune, Maharashtra", city: "Pune", type: "Commercial", need: "Stone facade, 6,500 sq ft", status: "in_progress", assigned: at("2026-11-21", "11:00:00"), image: "maple", products: ["k90"], contact: { name: "Contractor desk", phone: "+91 20 6610 2201" }, summary: "Granite facade for a four-floor office building." },
-  { id: "l4", name: "Sunset Villas, Phase 2", location: "Bangalore, Karnataka", city: "Bangalore", type: "Villa", need: "Bathroom and kitchen tiling", status: "won", assigned: at("2026-10-30", "11:00:00"), image: "sunset", products: ["k60", "k50"], contact: { name: "Site office", phone: "+91 80 4120 9900" }, summary: "Twenty-four villas, wet area tiling." },
+  { id: "l1", name: "Riverside Heights, Tower B", location: "Hyderabad, Telangana", city: "Hyderabad", type: "Residential", need: "Vitrified tile fixing, 18,000 sq ft", status: "new", assigned: at("2026-12-09", "11:00:00"), image: "riverside", products: ["k60", "grout"], contact: { name: "Site office", phone: "+91 40 4012 7788" }, summary: "14-floor tower. Flooring starts Jan." },
+  { id: "l2", name: "Greenfield Residency", location: "Chennai, Tamil Nadu", city: "Chennai", type: "Residential", need: "Large format tiles in lobbies", status: "contacted", assigned: at("2026-12-02", "11:00:00"), image: "greenfield", products: ["k80"], contact: { name: "Project manager", phone: "+91 44 4210 3344" }, summary: "Lobby and clubhouse finishing." },
+  { id: "l3", name: "Maplewood Commercial", location: "Pune, Maharashtra", city: "Pune", type: "Commercial", need: "Stone facade, 6,500 sq ft", status: "in_progress", assigned: at("2026-11-21", "11:00:00"), image: "maple", products: ["k90"], contact: { name: "Contractor desk", phone: "+91 20 6610 2201" }, summary: "Granite facade, 4 floors." },
+  { id: "l4", name: "Sunset Villas, Phase 2", location: "Bangalore, Karnataka", city: "Bangalore", type: "Villa", need: "Bathroom and kitchen tiling", status: "won", assigned: at("2026-10-30", "11:00:00"), image: "sunset", products: ["k60", "k50"], contact: { name: "Site office", phone: "+91 80 4120 9900" }, summary: "24 villas, wet areas." },
 ];
 
 export const QR_CODES = {
@@ -481,24 +481,28 @@ export function buildDatabase(now = Date.now()) {
     };
   });
   const masonActivity = [];
+  // Keep "today" demo activity inside the current IST day, whatever the hour
+  const istMidnight = Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now)}T00:00:00+05:30`);
+  const sinceMidnight = Math.max(60000, now - istMidnight);
+  const todayOffset = (f) => Math.floor(sinceMidnight * f);
   const act = (masonId, kind, points, offset, note) =>
     masonActivity.push({ id: `ma-${masonActivity.length + 1}`, masonId, kind, points, date: iso(offset), note });
   // Spec example: Rajiv 156 redeemed (150 today), Paramjit 70, Ravi 50
   act("ms-1", "redeem", 6, 20 * day, "Cash redemption");
-  act("ms-1", "redeem", 150, 2 * 3600000, "Cash redemption");
+  act("ms-1", "redeem", 150, todayOffset(0.4), "Cash redemption");
   act("ms-2", "redeem", 70, 6 * day, "Cash redemption");
   act("ms-3", "redeem", 50, 11 * day, "Cash redemption");
   masons.forEach((m, i) => {
     const scans = 3 + Math.floor(rand() * 14);
     for (let s = 0; s < scans; s++) {
       const offset = Math.floor(rand() * 40 * day) + (i < 6 && s === 0 ? 0 : day / 2);
-      act(m.id, "earn", [40, 100, 120, 150, 180][Math.floor(rand() * 5)], i < 6 && s === 0 ? Math.floor(rand() * 6) * 3600000 : offset, "Product scan");
+      act(m.id, "earn", [40, 100, 120, 150, 180][Math.floor(rand() * 5)], i < 6 && s === 0 ? todayOffset(rand() * 0.9) : offset, "Product scan");
     }
     if (i > 3 && i < 30 && rand() > 0.55) act(m.id, "redeem", 10 + Math.floor(rand() * 4) * 10, Math.floor(5 + rand() * 30) * day, "Cash redemption");
   });
 
   return {
-    version: 3,
+    version: 4,
     createdAt: now,
     users,
     otp: {},
@@ -515,14 +519,14 @@ export function buildDatabase(now = Date.now()) {
     claims: [],
     rmNotifications: [],
     notifications: [
-      { id: "n1", userId: "u-contractor", kind: "reward", title: "You're getting closer", body: "Earn 10,000 more points to qualify for your Thailand tour.", date: iso(4 * 3600000), read: false, link: "/tours/tour-thailand" },
-      { id: "n2", userId: "u-contractor", kind: "reward", title: "You're eligible for Goa by the sea", body: "You've reached 50,000 qualifying points. View the tour and submit a claim.", date: iso(1 * day), read: false, link: "/tours/tour-goa" },
-      { id: "n3", userId: "u-contractor", kind: "lead", title: "New lead in Hyderabad", body: "Riverside Heights, Tower B needs vitrified tile fixing.", date: iso(2 * day), read: true, link: "/business/leads/l1" },
-      { id: "n4", userId: "u-contractor", kind: "points", title: "1,500 points added", body: "Project purchases for December were credited.", date: iso(2 * day), read: true, link: "/wallet" },
-      { id: "n5", userId: "u-architect", kind: "reward", title: "Kerala backwaters is within reach", body: "Earn 1,750 more qualifying points to unlock it.", date: iso(5 * 3600000), read: false, link: "/tours/tour-kerala" },
-      { id: "n6", userId: "u-architect", kind: "lead", title: "New lead in Chennai", body: "Greenfield Residency is planning large format tiles in its lobbies.", date: iso(3 * day), read: true, link: "/business/leads/l2" },
-      { id: "n7", userId: "u-mason", kind: "points", title: "150 points added", body: "K80 scanned.", date: iso(3 * day), read: false, link: "/wallet" },
-      { id: "n8", userId: "u-mason", kind: "redemption", title: "₹4,000 sent to your bank", body: "Your redemption RDM-26-1148 is complete.", date: iso(13 * day), read: true, link: "/wallet" },
+      { id: "n1", userId: "u-contractor", kind: "reward", title: "10,000 to Thailand", body: "Keep going.", date: iso(4 * 3600000), read: false, link: "/tours/tour-thailand" },
+      { id: "n2", userId: "u-contractor", kind: "reward", title: "Goa unlocked", body: "Tap to claim.", date: iso(1 * day), read: false, link: "/tours/tour-goa" },
+      { id: "n3", userId: "u-contractor", kind: "lead", title: "New lead", body: "Riverside Heights, Hyderabad", date: iso(2 * day), read: true, link: "/business/leads/l1" },
+      { id: "n4", userId: "u-contractor", kind: "points", title: "+1,500 points", body: "December purchases", date: iso(2 * day), read: true, link: "/wallet" },
+      { id: "n5", userId: "u-architect", kind: "reward", title: "1,750 to Kerala", body: "Almost there.", date: iso(5 * 3600000), read: false, link: "/tours/tour-kerala" },
+      { id: "n6", userId: "u-architect", kind: "lead", title: "New lead", body: "Greenfield Residency, Chennai", date: iso(3 * day), read: true, link: "/business/leads/l2" },
+      { id: "n7", userId: "u-mason", kind: "points", title: "+150 points", body: "K80 scanned", date: iso(3 * day), read: false, link: "/wallet" },
+      { id: "n8", userId: "u-mason", kind: "redemption", title: "₹4,000 sent", body: "To your bank", date: iso(13 * day), read: true, link: "/wallet" },
     ],
     paymentMethods: [
       { id: "pm-1", userId: "u-mason", kind: "bank", holder: "Suresh Kumar", account: "50100234418832", ifsc: "HDFC0001234", bank: "HDFC Bank", branch: "Kothrud, Pune", verified: true, addedAt: iso(120 * day) },

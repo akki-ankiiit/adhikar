@@ -171,10 +171,10 @@ export function Field({ label, hint, error, prefix, suffix, as = "input", classN
   );
 }
 
-export function Row({ icon: Icon, title, subtitle, meta, onClick, chevron = true, leading, danger, className }) {
+export function Row({ icon: Icon, title, subtitle, meta, onClick, chevron = true, leading, danger, className, style }) {
   const Comp = onClick ? "button" : "div";
   return (
-    <Comp className={cx("row", onClick && "is-pressable", danger && "is-danger", className)} onClick={onClick}>
+    <Comp className={cx("row", onClick && "is-pressable", danger && "is-danger", className)} style={style} onClick={onClick}>
       {leading || (Icon ? <span className="row-icon"><Icon size={20} strokeWidth={1.75} aria-hidden /></span> : null)}
       <span className="row-body">
         <span className="row-title">{title}</span>
@@ -258,7 +258,7 @@ export function Sheet({ open, onClose, title, children, footer, label }) {
       requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)));
     } else if (mounted) {
       setVisible(false);
-      const t = setTimeout(() => setMounted(false), 220);
+      const t = setTimeout(() => setMounted(false), 300);
       return () => clearTimeout(t);
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps

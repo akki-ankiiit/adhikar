@@ -108,7 +108,7 @@ export function RewardAction({ reward, onClaim, onEarn, kind }) {
     return (
       <StickyBar>
         <div className="sticky-info">
-          <strong className="tnum">{formatNumber(reward.progress.remaining)} points to unlock</strong>
+          <strong className="tnum">{formatNumber(reward.progress.remaining)} points to go</strong>
           <RewardTiming reward={reward} />
         </div>
         <Button variant="secondary" onClick={onEarn}>How to earn</Button>
@@ -116,10 +116,10 @@ export function RewardAction({ reward, onClaim, onEarn, kind }) {
     );
   }
   const text = {
-    upcoming: `Qualification opens ${formatDate(reward.qualificationStart)}`,
-    expired: "The qualification period has ended",
-    unavailable: "This reward is currently unavailable",
-    closed: "This claim was closed. Contact your relationship manager.",
+    upcoming: `Opens ${formatDate(reward.qualificationStart, { short: true })}`,
+    expired: "Qualifying has ended",
+    unavailable: "Out of stock",
+    closed: "Ask your manager",
   }[s];
   return (
     <StickyBar className="is-passive">
@@ -134,10 +134,10 @@ export function RewardAction({ reward, onClaim, onEarn, kind }) {
 export function EarnSheet({ open, onClose, role }) {
   const items =
     role === "contractor"
-      ? ["Buy Adhikar adhesives and grouts for your projects. Points are credited when the invoice is verified.", "Points earned by masons on your team don't count towards your rewards. Your own purchases do.", "Ask your relationship manager about bonus campaigns in your area."]
-      : ["Specify Adhikar products in your projects. Points are credited when the purchase is verified.", "Share leads that convert into orders.", "Ask your relationship manager about bonus campaigns in your area."];
+      ? ["Buy Adhikar products for your sites", "Only your own purchases count", "Ask your manager about bonus offers"]
+      : ["Specify Adhikar products in projects", "Turn leads into orders", "Ask your manager about bonus offers"];
   return (
-    <Sheet open={open} onClose={onClose} title="Ways to earn points">
+    <Sheet open={open} onClose={onClose} title="How to earn">
       <ul className="plain-list">
         {items.map((x) => (
           <li key={x}><Check size={18} aria-hidden /> <span>{x}</span></li>
@@ -187,22 +187,21 @@ export default function TourDetail({ params }) {
                 <RewardStatus status={t.status} />
                 <RewardTiming reward={t} />
               </div>
-              <RewardProgress progress={t.progress} status={t.status} basis={t.pointBasis} />
+              <RewardProgress progress={t.progress} status={t.status} />
               <KeyValue
                 items={[
-                  ["Required", <span className="tnum">{formatNumber(t.requiredPoints)} qualifying points</span>],
-                  ["Qualification deadline", formatDate(t.qualificationDeadline)],
+                  ["Qualify by", formatDate(t.qualificationDeadline)],
                   t.claimDeadline ? ["Claim by", formatDate(t.claimDeadline)] : null,
                 ]}
               />
               <p className="qual-note">
-                <Info size={16} aria-hidden /> Qualifying points are earned in this campaign's window and are not deducted when you claim. The deadline to qualify is not the travel date.
+                <Info size={16} aria-hidden /> Points aren't deducted when you claim.
               </p>
             </div>
           </Section>
 
           {t.summary ? (
-            <Section title="About the experience" id="about-h" className="detail-section">
+            <Section title="About" id="about-h" className="detail-section">
               <p className="prose">{t.summary}</p>
             </Section>
           ) : null}
@@ -253,13 +252,13 @@ export default function TourDetail({ params }) {
                     <BedDouble size={20} strokeWidth={1.6} aria-hidden />
                     <div>
                       <strong>{h.city}, {h.nights} {h.nights === 1 ? "night" : "nights"}</strong>
-                      <span>Accommodation to be announced</span>
+                      <span>Hotel to be announced</span>
                     </div>
                   </div>
                 ),
               )}
             </div>
-            <p className="caption">Hotel images are illustrative until the stay is confirmed.</p>
+            <p className="caption">Images are illustrative</p>
           </Section>
 
           {t.itinerary?.length ? (
@@ -283,7 +282,7 @@ export default function TourDetail({ params }) {
             </Section>
           ) : (
             <Section title="Itinerary" id="it-h" className="detail-section">
-              <p className="muted">The day-by-day plan will be shared closer to departure.</p>
+              <p className="muted">Shared closer to departure</p>
             </Section>
           )}
 
@@ -295,7 +294,7 @@ export default function TourDetail({ params }) {
                     <Img src={a.image} ratio="3 / 4" />
                     <figcaption>
                       {a.name}
-                      <span>{a.included ? "Included" : "Optional, at your cost"}</span>
+                      <span>{a.included ? "Included" : "Optional"}</span>
                     </figcaption>
                   </figure>
                 ))}
@@ -304,7 +303,7 @@ export default function TourDetail({ params }) {
           ) : null}
 
           {t.dining ? (
-            <Section title="Food and dining" id="food-h" className="detail-section">
+            <Section title="Food" id="food-h" className="detail-section">
               <p className="prose">{t.dining.summary}</p>
               <div className="photo-rail is-short">
                 {t.dining.images.map((im) => <Img key={im} src={im} ratio="1 / 1" />)}
@@ -313,15 +312,7 @@ export default function TourDetail({ params }) {
             </Section>
           ) : null}
 
-          <Section title="Destination" id="dest-h" className="detail-section">
-            <KeyValue
-              items={[
-                ["Country", t.country],
-                ["Cities", t.cities.join(", ")],
-                ["Duration", t.duration],
-                ["Travel dates", t.travelStart ? formatDateRange(t.travelStart, t.travelEnd) : "To be announced"],
-              ]}
-            />
+          <Section title="Location" id="dest-h" className="detail-section">
             <a className="map-link" href={mapsUrl(t.mapQuery)} target="_blank" rel="noreferrer">
               <MapPin size={20} strokeWidth={1.6} aria-hidden />
               <span>
@@ -333,7 +324,7 @@ export default function TourDetail({ params }) {
           </Section>
 
           {t.important?.length ? (
-            <Section title="Important information" id="imp-h" className="detail-section">
+            <Section title="Good to know" id="imp-h" className="detail-section">
               <div className="disclosures">
                 {t.important.map((x) => (
                   <Disclosure key={x.title} title={x.title}>

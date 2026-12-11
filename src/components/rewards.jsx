@@ -22,14 +22,13 @@ import { useApp } from "../app/context.js";
  * Progress towards a reward. The fill animates with transform only, and only
  * when the value changes after mount, so returning to a screen stays calm.
  */
-export function RewardProgress({ progress, status, basis = "qualifying", compact, label = "Your progress" }) {
+export function RewardProgress({ progress, status, compact, label = "Progress" }) {
   const pct = displayPercent(progress.percent);
   const [shown, setShown] = useState(progress.percent);
   useEffect(() => {
     const id = requestAnimationFrame(() => setShown(progress.percent));
     return () => cancelAnimationFrame(id);
   }, [progress.percent]);
-  const unit = basis === "available" ? "points" : "qualifying points";
   const done = progress.remaining === 0;
   const claimedLike = ["claimed", "approved", "fulfilled"].includes(status);
 
@@ -38,12 +37,12 @@ export function RewardProgress({ progress, status, basis = "qualifying", compact
       {!compact ? (
         <div className="rp-head">
           <span>{label}</span>
-          <span className="rp-pct tnum">{pct}% complete</span>
+          <span className="rp-pct tnum">{pct}%</span>
         </div>
       ) : null}
       <div className="rp-figure tnum">
         <strong>{formatNumber(progress.qualifying)}</strong>
-        <span> / {formatNumber(progress.required)} {compact ? "points" : unit}</span>
+        <span> / {formatNumber(progress.required)}</span>
       </div>
       <div
         className="rp-track"
@@ -56,11 +55,7 @@ export function RewardProgress({ progress, status, basis = "qualifying", compact
         <span style={{ transform: `scaleX(${Math.min(100, shown) / 100})` }} />
       </div>
       <p className="rp-foot tnum">
-        {claimedLike
-          ? "Requirement met"
-          : done
-            ? "You've reached the requirement"
-            : `${formatNumber(progress.remaining)} more points to unlock`}
+        {claimedLike || done ? "Goal reached" : `${formatNumber(progress.remaining)} points to go`}
         {compact && !done ? <span className="rp-foot-pct"> · {pct}%</span> : null}
       </p>
     </div>
@@ -68,7 +63,7 @@ export function RewardProgress({ progress, status, basis = "qualifying", compact
 }
 
 /** Countdown that re-checks eligibility with the server when the deadline passes */
-export function RewardCountdown({ deadline, verb = "to qualify", quiet }) {
+export function RewardCountdown({ deadline, verb = "", quiet }) {
   const { invalidate } = useApp();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -133,42 +128,42 @@ export function RewardStatus({ status }) {
 export function RewardTiming({ reward }) {
   const { status } = reward;
   if (status === "upcoming") {
-    return <span className="countdown is-quiet"><CalendarClock size={16} aria-hidden /> Opens {formatDate(reward.qualificationStart)}</span>;
+    return <span className="countdown is-quiet"><CalendarClock size={16} aria-hidden /> Opens {formatDate(reward.qualificationStart, { short: true })}</span>;
   }
   if (status === "eligible") return <RewardCountdown deadline={reward.claimDeadline || reward.qualificationDeadline} verb="to claim" />;
   if (status === "in_progress") return <RewardCountdown deadline={reward.qualificationDeadline} />;
-  if (status === "expired") return <span className="countdown is-quiet"><CircleSlash size={16} aria-hidden /> Closed {formatDate(reward.qualificationDeadline)}</span>;
+  if (status === "expired") return <span className="countdown is-quiet"><CircleSlash size={16} aria-hidden /> Ended {formatDate(reward.qualificationDeadline, { short: true })}</span>;
   return null;
 }
 
 export function TourCard({ tour, onOpen, featured }) {
-  const travel = tour.travelStart ? formatDateRange(tour.travelStart, tour.travelEnd) : "Dates to be announced";
+  const live = ["in_progress", "eligible"].includes(tour.status);
+  const place = tour.country === "India" ? tour.cities[0] : tour.country;
   return (
     <article className={cx("tour-card", featured && "is-featured")}>
       <button className="tour-card-hit" onClick={onOpen} aria-label={`View ${tour.name}`} />
-      <Img src={tour.image} alt="" className="tour-card-img" ratio={featured ? "4 / 3" : "16 / 10"} eager={featured} />
+      <div className="tour-card-media">
+        <Img src={tour.image} alt="" className="tour-card-img" eager={featured} />
+        <span className="tour-card-tag">{place}</span>
+      </div>
       <div className="tour-card-body">
-        <div className="tour-card-meta">
-          <span>{tour.country === "India" ? tour.cities.join(", ") : tour.country}</span>
-          <span aria-hidden>·</span>
-          <span>{tour.duration}</span>
-        </div>
+        <span className="tour-card-meta">{tour.duration}</span>
         <h3>{tour.name}</h3>
-        {featured && tour.summary ? <p className="tour-card-summary">{tour.summary}</p> : null}
-        {["in_progress", "eligible"].includes(tour.status) ? (
-          <RewardProgress progress={tour.progress} status={tour.status} basis={tour.pointBasis} compact />
-        ) : (
-          <p className="tour-card-req tnum">{formatNumber(tour.requiredPoints)} qualifying points</p>
-        )}
-        <div className="tour-card-foot">
-          <div className="tour-card-foot-l">
-            <RewardStatus status={tour.status} />
-            <RewardTiming reward={tour} />
+        {live ? (
+          <div className="mini-track" aria-hidden>
+            <span style={{ transform: `scaleX(${Math.min(100, tour.progress.percent) / 100})` }} />
           </div>
+        ) : null}
+        <div className="tour-card-foot">
+          <strong className="tnum">
+            {formatNumber(tour.requiredPoints)} <span>PTS</span>
+          </strong>
+          {tour.status === "in_progress" ? (
+            <span className="tour-card-to-go tnum">{formatNumber(tour.progress.remaining)} to go</span>
+          ) : (
+            <RewardStatus status={tour.status} />
+          )}
         </div>
-        <p className="tour-card-travel">
-          <span>Travel</span> {travel}
-        </p>
       </div>
     </article>
   );
@@ -180,16 +175,15 @@ export function GiftCard({ gift, onOpen, wide }) {
       <button className="tour-card-hit" onClick={onOpen} aria-label={`View ${gift.name}`} />
       <Img src={gift.image} alt="" className="gift-card-img" ratio={wide ? "16 / 10" : "1 / 1"} />
       <div className="gift-card-body">
-        <span className="gift-card-cat">{gift.category}</span>
         <h3>{gift.name}</h3>
-        <p className="gift-card-pts tnum">{formatNumber(gift.requiredPoints)} points</p>
+        <p className="gift-card-pts tnum">{formatNumber(gift.requiredPoints)} pts</p>
         {["in_progress", "eligible"].includes(gift.status) ? (
           <>
             <div className="mini-track" aria-hidden>
               <span style={{ transform: `scaleX(${gift.progress.percent / 100})` }} />
             </div>
             <p className="gift-card-rem tnum">
-              {gift.progress.remaining ? `${formatNumber(gift.progress.remaining)} more to unlock` : "Ready to claim"}
+              {gift.progress.remaining ? `${formatNumber(gift.progress.remaining)} to go` : "Ready to claim"}
             </p>
           </>
         ) : (
@@ -202,13 +196,13 @@ export function GiftCard({ gift, onOpen, wide }) {
 }
 
 const CLAIM_STATUS = {
-  submitted: { label: "Submitted", next: "Your relationship manager will review your claim and contact you." },
-  under_review: { label: "Under review", next: "Your relationship manager is checking eligibility and availability." },
-  awaiting_confirmation: { label: "Awaiting confirmation", next: "We're confirming the details with our travel and fulfilment partners." },
-  approved: { label: "Approved", next: "Your claim is approved. Your relationship manager will share the next steps." },
-  confirmed: { label: "Confirmed", next: "Everything is confirmed. Details will be shared before the travel or delivery date." },
+  submitted: { label: "Submitted", next: "Your manager will review it and call you." },
+  under_review: { label: "Under review", next: "Your manager is checking it." },
+  awaiting_confirmation: { label: "Awaiting confirmation", next: "We're confirming the details." },
+  approved: { label: "Approved", next: "Approved. Your manager will share next steps." },
+  confirmed: { label: "Confirmed", next: "All set. Details will follow." },
   fulfilled: { label: "Fulfilled", next: null },
-  rejected: { label: "Rejected", next: "Contact your relationship manager to understand why." },
+  rejected: { label: "Rejected", next: "Ask your manager why." },
   cancelled: { label: "Cancelled", next: null },
 };
 

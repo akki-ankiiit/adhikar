@@ -37,7 +37,7 @@ export function Claims() {
             <EmptyState
               icon={ReceiptText}
               title="No claims yet"
-              body="When you claim a tour or gift, you can follow its progress here."
+              body="Claimed tours and gifts show here"
               action={<Button variant="secondary" size="sm" onClick={() => navigate("/rewards")}>Browse rewards</Button>}
             />
           );
@@ -60,22 +60,22 @@ export function ClaimDetail({ params, query }) {
           isNew ? (
             <div className="success">
               <span className="success-icon"><CircleCheck size={40} strokeWidth={1.5} aria-hidden /></span>
-              <h1>{c.rewardType === "tour" ? "Tour claim submitted" : "Gift claim submitted"}</h1>
-              <p>{c.rewardType === "tour" ? "Your relationship manager will contact you regarding the next steps." : "Your relationship manager will assist you with the next steps."}</p>
+              <h1>Claim submitted</h1>
+              <p>Your relationship manager will call you.</p>
               <div className="success-card">
                 <KeyValue
                   items={[
                     [c.rewardType === "tour" ? "Tour" : "Gift", c.rewardName],
-                    ["Claim reference", <span className="tnum">{c.reference}</span>],
+                    ["Reference", <span className="tnum">{c.reference}</span>],
                     ["Submitted", formatDateTime(c.createdAt)],
                     ["Status", <ClaimStatus status={c.status} />],
-                    c.pointsDeducted ? ["Points deducted", <span className="tnum">{formatNumber(c.pointsDeducted)}</span>] : null,
+                    c.pointsDeducted ? ["Deducted", <span className="tnum">{formatNumber(c.pointsDeducted)}</span>] : null,
                   ]}
                 />
               </div>
               <div className="success-actions">
                 <Button block onClick={() => navigate(`/claims/${c.id}`, { replace: true })}>Track claim</Button>
-                <Button block variant="ghost" onClick={() => navigate("/rewards", { replace: true })}>Back to rewards</Button>
+                <Button block variant="ghost" onClick={() => navigate("/rewards", { replace: true })}>Done</Button>
               </div>
             </div>
           ) : (
@@ -97,15 +97,15 @@ export function ClaimDetail({ params, query }) {
                   items={[
                     ["Reference", <span className="tnum">{c.reference}</span>],
                     ["Submitted", formatDate(c.createdAt)],
-                    ["Qualifying points at claim", <span className="tnum">{formatNumber(c.qualifyingPoints)}</span>],
-                    ["Points deducted", c.pointsDeducted ? <span className="tnum">{formatNumber(c.pointsDeducted)}</span> : "None"],
+                    ["Your points", <span className="tnum">{formatNumber(c.qualifyingPoints)}</span>],
+                    ["Deducted", c.pointsDeducted ? <span className="tnum">{formatNumber(c.pointsDeducted)}</span> : "None"],
                     c.details?.variant ? ["Colour", c.details.variant] : null,
-                    c.details?.fulfilment ? ["Receive by", c.details.fulfilment] : null,
-                    c.details?.dietary ? ["Meal preference", c.details.dietary] : null,
+                    c.details?.fulfilment ? ["Receive", c.details.fulfilment] : null,
+                    c.details?.dietary ? ["Meals", c.details.dietary] : null,
                   ]}
                 />
               </Section>
-              <Section title="Relationship manager" id="crm-h">
+              <Section title="Your manager" id="crm-h">
                 <RmCard rm={user.rm} />
               </Section>
             </>
@@ -125,7 +125,6 @@ export function Memories() {
       <div className="page-title">
         <div>
           <h1>Memories</h1>
-          <p>Moments from earlier Adhikar journeys and events.</p>
         </div>
       </div>
       <Async state={state}>
@@ -135,9 +134,9 @@ export function Memories() {
               <button key={m.id} className={i === 0 ? "memory-card is-lead" : "memory-card"} onClick={() => navigate(`/memories/${m.id}`)}>
                 <Img src={m.cover} ratio={i === 0 ? "4 / 5" : "4 / 3"} eager={i === 0} />
                 <span className="memory-text">
-                  <span className="memory-meta">{m.kind} · {formatDate(m.date)}</span>
+                  <span className="memory-meta">{formatDate(m.date, { short: true })}</span>
                   <strong>{m.title}</strong>
-                  <span>{m.place} · {m.photos.length} {m.photos.length === 1 ? "photo" : "photos"}</span>
+                  <span>{m.place}</span>
                 </span>
               </button>
             ))}
@@ -172,11 +171,11 @@ export function MemoryDetail({ params }) {
                   </figure>
                 ))}
               </div>
-              <p className="caption pad">Photos are shared with the consent of participants. Download for personal use only.</p>
+              <p className="caption pad">For personal use only</p>
               <div className="pad">
                 <a className="btn btn-secondary btn-block" href={img(m.cover)} download={`${m.title}.jpg`}>
                   <Download size={20} strokeWidth={1.75} aria-hidden />
-                  <span>Download cover photo</span>
+                  <span>Download</span>
                 </a>
               </div>
             </>

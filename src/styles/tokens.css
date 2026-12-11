@@ -67,7 +67,7 @@
   --d-progress: 420ms;
 
   --font: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --nav-h: 64px;
+  --nav-h: 68px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
 }

@@ -62,16 +62,15 @@ export function BusinessHub() {
       <div className="page-title">
         <div>
           <h1>Business</h1>
-          <p>Leads, products and material to win more work.</p>
         </div>
       </div>
       <div className="list-card is-flush">
-        <Row icon={Target} title="Hot leads" subtitle={leads.data ? (fresh ? `${fresh} new for you` : "No new leads") : "Loading…"} meta={leads.data ? leads.data.length : null} onClick={() => navigate("/business/leads")} />
-        <Row icon={FolderOpen} title="Marketing assets" subtitle="Brochures, data sheets and posters" meta={assets.data?.length} onClick={() => navigate("/assets")} />
-        <Row icon={CalcIcon} title="Coverage calculator" subtitle="Bags needed for an area" onClick={() => navigate("/coverage")} />
-        <Row icon={Package} title="Products" subtitle="Adhesives, grouts and epoxy" meta={products.data?.length} onClick={() => navigate("/products")} />
+        <Row icon={Target} title="Hot leads" subtitle={fresh ? `${fresh} new` : null} meta={leads.data ? leads.data.length : null} onClick={() => navigate("/business/leads")} />
+        <Row icon={FolderOpen} title="Marketing assets" meta={assets.data?.length} onClick={() => navigate("/assets")} />
+        <Row icon={CalcIcon} title="Coverage calculator" onClick={() => navigate("/coverage")} />
+        <Row icon={Package} title="Products" meta={products.data?.length} onClick={() => navigate("/products")} />
       </div>
-      <Section title="Your relationship manager" id="b-rm">
+      <Section title="Your manager" id="b-rm">
         <RmCard rm={user.rm} />
       </Section>
     </div>
@@ -118,13 +117,13 @@ export function Leads() {
                     </span>
                     <strong>{l.name}</strong>
                     <span className="lead-card-loc"><MapPin size={14} aria-hidden /> {l.location}</span>
-                    <span className="lead-card-need">{l.type} · {l.need}</span>
+                    <span className="lead-card-need">{l.need}</span>
                   </span>
                 </button>
               ))}
             </div>
           ) : (
-            <EmptyState icon={Target} title="No leads here" body="Leads assigned to you by Adhikar appear here." />
+            <EmptyState icon={Target} title="No leads yet" />
           );
         }}
       </Async>
@@ -155,7 +154,7 @@ export function LeadDetail({ params }) {
         <div className="screen detail">
           <DetailHero image={l.image} label={l.name} />
           <div className="detail-head">
-            <p className="eyebrow">{l.type} · assigned {formatDate(l.assigned)}</p>
+            <p className="eyebrow">{l.type}</p>
             <h1>{l.name}</h1>
             <p className="detail-cities"><MapPin size={16} aria-hidden /> {l.location}</p>
           </div>
@@ -163,7 +162,7 @@ export function LeadDetail({ params }) {
             <p className="prose">{l.summary}</p>
             <KeyValue items={[["Requirement", l.need], ["Status", LEAD_STATUS[l.status]]]} />
           </Section>
-          <Section title="Update status" id="ls" className="detail-section">
+          <Section title="Status" id="ls" className="detail-section">
             <Segmented
               label="Lead status"
               size="sm"
@@ -172,17 +171,17 @@ export function LeadDetail({ params }) {
               options={["contacted", "in_progress", "won", "lost"].map((s) => ({ value: s, label: LEAD_STATUS[s] }))}
             />
           </Section>
-          <Section title="Relevant products" id="lr" className="detail-section">
+          <Section title="Products" id="lr" className="detail-section">
             <div className="list-card is-flush">
               {l.productDetails.map((p) => (
-                <Row key={p.id} leading={<Img src={p.image} className="row-thumb is-product" />} title={p.fullName} subtitle={p.short} onClick={() => navigate(`/products/${p.id}`)} />
+                <Row key={p.id} leading={<Img src={p.image} className="row-thumb is-product" />} title={p.fullName} onClick={() => navigate(`/products/${p.id}`)} />
               ))}
             </div>
           </Section>
           <Section title="Contact" id="lc" className="detail-section">
             <a className="btn btn-primary btn-block" href={`tel:${l.contact.phone.replace(/\s/g, "")}`}>
               <Phone size={20} strokeWidth={1.75} aria-hidden />
-              <span>Call {l.contact.name.toLowerCase()}</span>
+              <span>Call</span>
             </a>
           </Section>
           <Section title="Assigned by" id="lrm" className="detail-section">
@@ -217,7 +216,7 @@ export function Assets() {
   };
   const shareAsset = (a) => {
     if (navigator.share) navigator.share({ title: a.title, text: `${a.title} from Adhikar` }).catch(() => {});
-    else toast("Sharing isn't supported on this device");
+    else toast("Can't share on this device");
   };
 
   return (
@@ -243,7 +242,7 @@ export function Assets() {
                       </span>
                       <span className="asset-body">
                         <strong>{a.title}</strong>
-                        <span className="tnum">{a.category} · {a.size} · {formatDate(a.date, { short: true })}</span>
+                        <span className="tnum">{a.type} · {a.size}</span>
                       </span>
                     </button>
                     <button className="icon-btn" aria-label={`Download ${a.title}`} onClick={() => download(a)}>
@@ -254,7 +253,7 @@ export function Assets() {
               })}
             </div>
           ) : (
-            <EmptyState icon={Search} title="No matching assets" body="Try a different word or category." />
+            <EmptyState icon={Search} title="Nothing found" />
           );
         }}
       </Async>
@@ -286,7 +285,6 @@ export function Products() {
       <div className="page-title">
         <div>
           <h1>Products</h1>
-          <p>Tile adhesives, grouts and epoxy.</p>
         </div>
       </div>
       <Filters label="Category" value={cat} onChange={setCat} options={[{ value: "all", label: "All" }, ...categories.map((c) => ({ value: c, label: c }))]} />
@@ -296,9 +294,8 @@ export function Products() {
             {products.filter((p) => cat === "all" || p.category === cat).map((p) => (
               <button key={p.id} className="product-card" onClick={() => navigate(`/products/${p.id}`)}>
                 <Img src={p.image} className="product-img" ratio="1 / 1" />
-                <span className="product-cat">{p.category}</span>
                 <strong>{p.name}</strong>
-                <span className="product-short">{p.short}</span>
+                <span className="product-short">{p.category}</span>
               </button>
             ))}
           </div>
@@ -332,7 +329,7 @@ export function ProductDetail({ params }) {
               <KeyValue items={[["Pack sizes", p.packSizes.join(", ")]]} />
             </Section>
             {p.applications?.length ? (
-              <Section title="Where to use" id="pa" className="detail-section">
+              <Section title="Use for" id="pa" className="detail-section">
                 <ul className="bullets">{p.applications.map((x) => <li key={x}>{x}</li>)}</ul>
               </Section>
             ) : null}
@@ -348,10 +345,9 @@ export function ProductDetail({ params }) {
             ) : null}
             <Section title="Resources" id="pr" className="detail-section">
               <div className="list-card is-flush">
-                {p.coverage ? <Row icon={CalcIcon} title="Material calculator" subtitle={`Estimate ${p.name} bags for an area`} onClick={() => navigate(`/calculator?product=${p.id}`)} /> : null}
-                {tds ? <Row icon={FileText} title="Technical data sheet" subtitle={`${tds.type} · ${tds.size}`} onClick={() => navigate("/assets")} /> : null}
+                {p.coverage ? <Row icon={CalcIcon} title="Calculate bags" onClick={() => navigate(`/calculator?product=${p.id}`)} /> : null}
+                {tds ? <Row icon={FileText} title="Data sheet" meta={tds.type} onClick={() => navigate("/assets")} /> : null}
               </div>
-              <p className="caption">Technical values shown come from product packaging. Refer to the approved data sheet for specifications.</p>
             </Section>
           </div>
         );
@@ -379,7 +375,7 @@ export function Calculator({ query }) {
 
   return (
     <div className="screen">
-      <TopBar title={user.role === "mason" ? "Material calculator" : "Coverage calculator"} fallback={user.role === "mason" ? "/" : "/business"} actions={<button className="text-link" onClick={() => { setF(initial); setTouched(false); }}><RotateCcw size={16} aria-hidden /> Reset</button>} />
+      <TopBar title="Calculator" fallback={user.role === "mason" ? "/" : "/business"} actions={<button className="text-link" onClick={() => { setF(initial); setTouched(false); }}><RotateCcw size={16} aria-hidden /> Reset</button>} />
       <Async state={state}>
         {(products) => {
           const usable = products.filter((p) => p.coverage);
@@ -389,7 +385,7 @@ export function Calculator({ query }) {
           const kg = areaM2 * Number(f.thickness) * product.coverage.kgPerSqmPerMm * (1 + Number(f.wastage) / 100);
           const bagKg = parseInt(product.packSizes[0], 10) || 20;
           const bags = Math.ceil(kg / bagKg);
-          const areaError = touched && (!f.area || areaNum <= 0) ? "Enter the area to cover" : touched && areaNum > 1000000 ? "That area looks too large" : null;
+          const areaError = touched && (!f.area || areaNum <= 0) ? "Enter an area" : touched && areaNum > 1000000 ? "Too large" : null;
           const valid = areaNum > 0 && areaNum <= 1000000;
           return (
             <div className="pad calc">
@@ -427,7 +423,7 @@ export function Calculator({ query }) {
               </div>
               <div className="calc-row">
                 <div className="field">
-                  <label htmlFor="cth">Adhesive bed</label>
+                  <label htmlFor="cth">Bed</label>
                   <div className="field-control">
                     <select id="cth" value={f.thickness} onChange={set("thickness")}>
                       {[3, 4, 6, 8, 10].map((n) => <option key={n} value={n}>{n} mm</option>)}
@@ -449,17 +445,17 @@ export function Calculator({ query }) {
                 {valid ? (
                   <>
                     <p className="calc-bags tnum"><strong>{formatNumber(bags)}</strong> {bags === 1 ? "bag" : "bags"} of {product.name}</p>
-                    <p className="calc-kg tnum">About {formatNumber(kg)} kg in {bagKg} kg bags</p>
+                    <p className="calc-kg tnum">≈ {formatNumber(kg)} kg · {bagKg} kg bags</p>
                   </>
                 ) : (
-                  <p className="calc-kg">Enter an area to see how many bags you need.</p>
+                  <p className="calc-kg">Enter an area</p>
                 )}
               </div>
-              <Notice tone="neutral" icon={Info} title="How this is calculated">
-                Area × bed thickness × {product.coverage.kgPerSqmPerMm} kg per m² per mm × wastage. {product.coverage.verified ? "" : "This consumption rate is a placeholder until the approved data sheet value is connected."} Actual use depends on the surface, trowel and tile.
-              </Notice>
+              <p className="caption">
+                <Info size={14} aria-hidden /> Estimate at {product.coverage.kgPerSqmPerMm} kg/m²/mm{product.coverage.verified ? "" : " (placeholder rate)"}
+              </p>
               <Button variant="secondary" block onClick={() => navigate(`/products/${product.id}`)}>
-                View {product.name} details
+                View {product.name}
               </Button>
             </div>
           );

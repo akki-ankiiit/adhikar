@@ -45,10 +45,10 @@ describe("rewardStatus", () => {
 
 describe("countdown", () => {
   it("shows days for long windows", () => {
-    expect(countdown("2027-01-04T23:59:59+05:30", NOW).label).toBe("24 days left to qualify");
+    expect(countdown("2027-01-04T23:59:59+05:30", NOW).label).toBe("24 days left");
   });
   it("shows hours on the last day", () => {
-    expect(countdown("2026-12-11T18:00:00+05:30", NOW)).toMatchObject({ state: "urgent", label: "6 hours left to qualify" });
+    expect(countdown("2026-12-11T18:00:00+05:30", NOW)).toMatchObject({ state: "urgent", label: "6h left" });
   });
   it("closes after the deadline", () => expect(countdown("2026-12-10T00:00:00+05:30", NOW).state).toBe("closed"));
 });

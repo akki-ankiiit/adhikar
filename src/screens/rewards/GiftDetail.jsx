@@ -24,37 +24,37 @@ export default function GiftDetail({ params }) {
             <h1>{g.name}</h1>
             <p className="detail-points tnum">{formatNumber(g.requiredPoints)} points</p>
           </div>
-          <Section title="Your progress" id="gp-h" className="detail-section">
+          <Section title="Progress" id="gp-h" className="detail-section">
             <div className="qual-card">
               <div className="qual-top">
                 <RewardStatus status={g.status} />
                 <RewardTiming reward={g} />
               </div>
-              <RewardProgress progress={g.progress} status={g.status} basis="available" label="Available points" />
+              <RewardProgress progress={g.progress} status={g.status} label="Your points" />
               <KeyValue
                 items={[
-                  ["Availability", g.availableQuantity === 0 ? "Currently unavailable" : "Available"],
-                  g.qualificationDeadline ? ["Offer ends", formatDate(g.qualificationDeadline)] : null,
-                  ["When you claim", `${formatNumber(g.requiredPoints)} points are deducted`],
+                  ["Stock", g.availableQuantity === 0 ? "Out of stock" : "In stock"],
+                  g.qualificationDeadline ? ["Ends", formatDate(g.qualificationDeadline)] : null,
+                  ["Deducted on claim", <span className="tnum">{formatNumber(g.requiredPoints)}</span>],
                 ]}
               />
             </div>
           </Section>
-          <Section title="About this gift" id="ga-h" className="detail-section">
+          <Section title="About" id="ga-h" className="detail-section">
             <p className="prose">{g.description}</p>
             <KeyValue
               items={[
-                ["Brand and model", g.brand ? `${g.brand} ${g.model || ""}` : "Confirmed when your claim is approved"],
+                ["Model", g.brand ? `${g.brand} ${g.model || ""}` : "Confirmed on approval"],
                 g.variants?.length ? ["Colours", g.variants.join(", ")] : null,
                 ...(g.specs || []).map((s) => [s.label, s.value]),
               ]}
             />
           </Section>
-          <Section title="Delivery and warranty" id="gd-h" className="detail-section">
+          <Section title="Delivery" id="gd-h" className="detail-section">
             <ul className="inclusions is-stacked">
               <li><PackageOpen size={20} strokeWidth={1.6} aria-hidden /><span><strong>In the box</strong>{g.included.join(", ")}</span></li>
               {g.warranty ? <li><ShieldCheck size={20} strokeWidth={1.6} aria-hidden /><span><strong>Warranty</strong>{g.warranty}</span></li> : null}
-              <li><Truck size={20} strokeWidth={1.6} aria-hidden /><span><strong>Delivery or collection</strong>{g.fulfilment}</span></li>
+              <li><Truck size={20} strokeWidth={1.6} aria-hidden /><span><strong>Delivery</strong>{g.fulfilment}</span></li>
             </ul>
           </Section>
           <Section title="Need help?" id="grm-h" className="detail-section">

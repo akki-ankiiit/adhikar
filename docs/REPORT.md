@@ -95,6 +95,8 @@ Adaptations to the spec:
 
 **Copy**
 
+- A screen-by-screen copy pass cut subtitles, helper paragraphs and duplicated facts. Labels are one to three words (for example "10,000 points to go", "Qualify by", "You get"). Detail screens no longer repeat information already shown in the header.
+
 - Sentence case everywhere and no uppercase labels.
 - Plain statements, Indian number formatting and tabular figures for points, money, countdowns and percentages.
 - No emoji are used as icons. All icons come from Lucide.
