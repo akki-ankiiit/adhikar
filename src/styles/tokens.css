@@ -12,6 +12,7 @@
   --action-pressed: #b02d0a;
   --on-action: #ffffff;
   --bg: #f8f8f5;
+  --canvas: #efefea;
   --surface: #ffffff;
   --surface-raised: #f2f2ee;
   --text: #171717;
@@ -73,7 +74,7 @@
   --d-page: 220ms;
   --d-progress: 420ms;
 
-  --font: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "DM Sans", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
   --nav-h: 68px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
@@ -86,6 +87,7 @@
   --action-pressed: #e25a2d;
   --on-action: #141414;
   --bg: #141414;
+  --canvas: #0e0e0e;
   --surface: #202020;
   --surface-raised: #2a2a2a;
   --text: #f0f0ee;

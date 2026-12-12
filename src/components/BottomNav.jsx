@@ -94,7 +94,7 @@ export default function BottomNav({ role, active, navigate, t }) {
 
   return (
     <>
-      <nav className={cx("bottom-nav", center && "has-center")} aria-label="Main navigation">
+      <nav className={cx("bottom-nav", center && "has-center")} aria-label={t("Main navigation")}>
         <div className="bottom-nav-primary" ref={dockRef}>
           <span className="bottom-nav-pill" aria-hidden="true" />
           {center ? (

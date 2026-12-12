@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Search, Users, ArrowDownLeft, ArrowUpRight, ArrowUpDown } from "lucide-react";
+import { Search, Users, QrCode, Banknote } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
 import { Async, Avatar, Button, EmptyState, Field, Segmented, Section, Skeleton, TopBar, ErrorState, cx } from "../../components/ui.jsx";
 import { formatDate, formatNumber, relativeDay, formatTime } from "../../lib/format.js";
+import { useT } from "../../lib/i18n.js";
 
 const PERIODS = [
   { value: "today", label: "Today" },
@@ -16,10 +17,10 @@ const PERIOD_WORD = { today: "today", week: "this week", month: "this month", al
 const PAGE = 20;
 
 export function Team({ query }) {
+  const t = useT();
   const { navigate } = useRouter();
   const [period, setPeriod] = useState(query.period || "month");
   const [metric, setMetric] = useState("earned");
-  const [sort, setSort] = useState("desc");
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
   const [limit, setLimit] = useState(PAGE);
@@ -28,177 +29,136 @@ export function Team({ query }) {
     const id = setTimeout(() => setDebounced(q), 200);
     return () => clearTimeout(id);
   }, [q]);
-  useEffect(() => setLimit(PAGE), [period, metric, sort, debounced]);
+  useEffect(() => setLimit(PAGE), [period, metric, debounced]);
 
   const summary = useApi(() => api.teamSummary(period), [period]);
-  const board = useApi(() => api.leaderboard({ period, metric, sort, query: debounced, limit }), [period, metric, sort, debounced, limit]);
+  const board = useApi(() => api.leaderboard({ period, metric, sort: "desc", query: debounced, limit }), [period, metric, debounced, limit]);
   const s = summary.data;
 
   return (
-    <div className="screen team">
-      <div className="page-title">
-        <div>
-          <h1>Team</h1>
-          <p className="tnum">{s ? `${formatNumber(s.linked)} mistris` : "\u00a0"}</p>
-        </div>
+    <div className="screen tmp">
+      <TopBar title="" fallback="/" />
+      <header className="bz-head">
+        <h1>{t("Team")}</h1>
+        <p className="tnum">{s ? t("{n} mistris", { n: formatNumber(s.linked) }) : "\u00a0"}</p>
+      </header>
+      <div className="cl-switch">
+        <Segmented label={t("Period")} value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ ...p, label: t(p.label) }))} size="sm" />
       </div>
-      <div className="pad">
-        <Segmented label="Period" value={period} onChange={setPeriod} options={PERIODS} size="sm" />
-      </div>
+
       {summary.error && !s ? (
         <ErrorState error={summary.error} onRetry={summary.reload} compact />
       ) : (
-        <div className="stat-strip is-4">
-          <div>
-            <span className="stat-value tnum">{s ? formatNumber(s.earned) : "—"}</span>
-            <span className="stat-label">Earned</span>
-          </div>
-          <div>
-            <span className="stat-value tnum">{s ? formatNumber(s.redeemed) : "—"}</span>
-            <span className="stat-label">Redeemed</span>
-          </div>
-          <div>
-            <span className="stat-value tnum">{s ? formatNumber(s.active) : "—"}</span>
-            <span className="stat-label">Active</span>
-          </div>
-        </div>
+        <dl className="tmp-stats">
+          <div><dt>{t("Earned")}</dt><dd className="tnum is-earn">{s ? `+${formatNumber(s.earned)}` : "—"}</dd></div>
+          <div><dt>{t("Redeemed")}</dt><dd className="tnum">{s ? formatNumber(s.redeemed) : "—"}</dd></div>
+          <div><dt>{t("Active")}</dt><dd className="tnum">{s ? formatNumber(s.active) : "—"}</dd></div>
+        </dl>
       )}
 
-      <Section className="lb-section">
-        <div className="lb-controls">
-          <Segmented
-            label="Metric"
-            value={metric}
-            onChange={setMetric}
-            options={[
-              { value: "earned", label: "Earned" },
-              { value: "redeemed", label: "Redeemed" },
-            ]}
-          />
-          <div className="lb-tools">
-            <Field type="search" placeholder="Search" aria-label="Search mistris" value={q} onChange={(e) => setQ(e.target.value)} prefix={<Search size={18} aria-hidden />} />
-            <label className="sort-select">
-              <ArrowUpDown size={16} aria-hidden />
-              <span className="sr-only">Sort</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="desc">Highest first</option>
-                <option value="asc">Lowest first</option>
-                <option value="name">Name</option>
-              </select>
-            </label>
-          </div>
-        </div>
+      <div className="pad tmp-tools">
+        <Segmented
+          label={t("Metric")}
+          value={metric}
+          onChange={setMetric}
+          options={[
+            { value: "earned", label: t("Earned") },
+            { value: "redeemed", label: t("Redeemed") },
+          ]}
+        />
+        <Field type="search" placeholder={t("Search")} aria-label={t("Search mistris")} value={q} onChange={(e) => setQ(e.target.value)} prefix={<Search size={18} aria-hidden />} />
+      </div>
 
-        <Async state={board} skeleton={<div className="pad" style={{ display: "grid", gap: 12 }}>{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} h={52} r={12} />)}</div>}>
-          {(b) =>
-            b.items.length === 0 ? (
-              debounced ? (
-                <EmptyState icon={Search} title="No match" />
-              ) : (
-                <EmptyState icon={Users} title="No mistris yet" />
-              )
-            ) : (
-              <>
-                <div className="lb-head" aria-hidden>
-                  <span>Rank</span>
-                  <span>Mistri</span>
-                  <span>{metric === "earned" ? "Earned" : "Redeemed"}</span>
-                </div>
-                <ol className="lb-list">
-                  {b.items.map((r) => (
-                    <li key={r.id}>
-                      <button className={cx("lb-row", r.rank === 1 && r.value > 0 && "is-top")} onClick={() => navigate(`/team/${r.id}`)}>
-                        <span className="lb-rank tnum">{r.rank}</span>
-                        <Avatar name={r.name} size={40} />
-                        <span className="lb-body">
-                          <span className="lb-name">{r.name}</span>
-                          <span className="lb-sub tnum">
-                            {period !== "today" && r.today > 0
-                              ? `+${formatNumber(r.today)} today`
-                              : r.lastActive
-                                ? `Active ${relativeDay(r.lastActive) === "Today" ? formatTime(r.lastActive) : formatDate(r.lastActive, { short: true })}`
-                                : "No activity"}
-                          </span>
+      <Async state={board} skeleton={<div className="pad" style={{ display: "grid", gap: 12 }}>{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} h={64} r={16} />)}</div>}>
+        {(b) =>
+          b.items.length === 0 ? (
+            debounced ? <EmptyState icon={Search} title={t("No match")} /> : <EmptyState icon={Users} title={t("No mistris yet")} />
+          ) : (
+            <>
+              <ol className="tmp-list">
+                {b.items.map((r) => (
+                  <li key={r.id}>
+                    <button className="tmp-row" onClick={() => navigate(`/team/${r.id}`)}>
+                      <span className={cx("tmp-rank tnum", r.rank <= 3 && r.value > 0 && "is-top")}>{r.rank}</span>
+                      <Avatar name={r.name} photo={r.photo} size={44} />
+                      <span className="tmp-body">
+                        <span className="tmp-name">{r.name}</span>
+                        <span className="tmp-sub tnum">
+                          {period !== "today" && r.today > 0
+                            ? t("+{n} today", { n: formatNumber(r.today) })
+                            : r.lastActive
+                              ? t("Active {when}", { when: relativeDay(r.lastActive) === t("Today") ? formatTime(r.lastActive) : formatDate(r.lastActive, { short: true }) })
+                              : t("No activity")}
                         </span>
-                        <span className="lb-val tnum">{r.value ? formatNumber(r.value) : "—"}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-                {b.hasMore ? (
-                  <div className="pad">
-                    <Button variant="secondary" block loading={board.loading} onClick={() => setLimit((l) => l + PAGE)}>
-                      Show more
-                    </Button>
-                  </div>
-                ) : null}
-                <p className="caption pad tnum">{b.items.length} of {b.total}</p>
-              </>
-            )
-          }
-        </Async>
-      </Section>
+                      </span>
+                      <span className={cx("tmp-val tnum", metric === "earned" && r.value > 0 && "is-earn")}>{r.value ? formatNumber(r.value) : "—"}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              {b.hasMore ? (
+                <div className="pad">
+                  <Button variant="secondary" block loading={board.loading} onClick={() => setLimit((l) => l + PAGE)}>
+                    {t("Show more")}
+                  </Button>
+                </div>
+              ) : null}
+              <p className="caption pad tnum">{t("{shown} of {total}", { shown: b.items.length, total: b.total })}</p>
+            </>
+          )
+        }
+      </Async>
     </div>
   );
 }
 
 export function MasonDetail({ params }) {
+  const t = useT();
   const [period, setPeriod] = useState("month");
   const state = useApi(() => api.mason(params.id, period), [params.id, period]);
   return (
-    <div className="screen">
+    <div className="screen tmp">
       <TopBar title="" fallback="/team" />
-      <Async state={state} skeleton={<div className="pad" style={{ display: "grid", gap: 12 }}><Skeleton h={72} /><Skeleton h={120} r={16} /></div>}>
+      <Async state={state} skeleton={<div className="pad" style={{ display: "grid", gap: 12 }}><Skeleton h={120} r={16} /><Skeleton h={120} r={16} /></div>}>
         {(m) => (
           <>
-            <div className="profile-head">
-              <Avatar name={m.name} size={64} />
-              <div>
-                <h1>{m.name}</h1>
-                <p>{m.city} · active {m.lastActive ? relativeDay(m.lastActive).toLowerCase() : "never"}</p>
-              </div>
-            </div>
-            <div className="stat-strip">
-              <div>
-                <span className="stat-value tnum">{formatNumber(m.lifetime.earned)}</span>
-                <span className="stat-label">Total earned</span>
-              </div>
-              <div>
-                <span className="stat-value tnum">{formatNumber(m.lifetime.redeemed)}</span>
-                <span className="stat-label">Total redeemed</span>
-              </div>
-            </div>
-            <Section title="Performance" id="mp">
-              <Segmented label="Period" size="sm" value={period} onChange={setPeriod} options={PERIODS} />
-              <div className="split-figures">
-                <div>
-                  <span className="split-label"><ArrowDownLeft size={16} aria-hidden /> Earned</span>
-                  <strong className="tnum">{formatNumber(m.period.earned)}</strong>
-                </div>
-                <div>
-                  <span className="split-label"><ArrowUpRight size={16} aria-hidden /> Redeemed</span>
-                  <strong className="tnum">{formatNumber(m.period.redeemed)}</strong>
-                </div>
-              </div>
+            <header className="tmd-head">
+              <Avatar name={m.name} photo={m.photo} size={96} />
+              <h1>{m.name}</h1>
+              <p>{t("{city} · active {when}", { city: t(m.city), when: m.lastActive ? relativeDay(m.lastActive).toLowerCase() : t("never") })}</p>
+            </header>
+
+            <dl className="tmp-stats">
+              <div><dt>{t("Total earned")}</dt><dd className="tnum is-earn">{formatNumber(m.lifetime.earned)}</dd></div>
+              <div><dt>{t("Total redeemed")}</dt><dd className="tnum">{formatNumber(m.lifetime.redeemed)}</dd></div>
+            </dl>
+
+            <Section title={t("Performance")} id="mp">
+              <Segmented label={t("Period")} size="sm" value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ ...p, label: t(p.label) }))} />
+              <dl className="rd-card tmd-card">
+                <div><dt>{t("Earned")}</dt><dd className="tnum is-earn">+{formatNumber(m.period.earned)}</dd></div>
+                <div><dt>{t("Redeemed")}</dt><dd className="tnum">{formatNumber(m.period.redeemed)}</dd></div>
+              </dl>
             </Section>
-            <Section title="Activity" id="ma">
+
+            <Section title={t("Activity")} id="ma">
               {m.activity.length ? (
-                <ul className="activity">
+                <ul className="tmd-activity">
                   {m.activity.map((a) => (
                     <li key={a.id}>
-                      <span className={cx("tx-icon", a.kind === "earn" ? "is-earn" : "is-spend")}>
-                        {a.kind === "earn" ? <ArrowDownLeft size={16} strokeWidth={2} aria-hidden /> : <ArrowUpRight size={16} strokeWidth={2} aria-hidden />}
+                      <span className="tmd-act-icon">
+                        {a.kind === "earn" ? <QrCode size={18} strokeWidth={1.75} aria-hidden /> : <Banknote size={18} strokeWidth={1.75} aria-hidden />}
                       </span>
-                      <span className="activity-body">
-                        <strong>{a.kind === "earn" ? "Earned" : "Redeemed"}</strong>
+                      <span className="tmd-act-body">
+                        <strong>{a.kind === "earn" ? t("Earned") : t("Redeemed")}</strong>
                         <span>{relativeDay(a.date)}</span>
                       </span>
-                      <span className={cx("activity-val tnum", a.kind === "earn" && "is-earn")}>{a.kind === "earn" ? "+" : "−"}{formatNumber(a.points)}</span>
+                      <span className={cx("tmd-act-val tnum", a.kind === "earn" && "is-earn")}>{a.kind === "earn" ? "+" : "−"}{formatNumber(a.points)}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="muted pad">No activity yet</p>
+                <p className="muted pad">{t("No activity yet")}</p>
               )}
             </Section>
           </>

@@ -1,0 +1,21 @@
+// Countdown on the tour page
+export default {
+  "Jaipur heritage weekend": "जयपुर विरासत वीकेंड",
+  "Udaipur lakeside": "उदयपुर झील किनारे",
+  "Time left to qualify": "पात्र बनने में बचा समय",
+  "Time left to claim": "क्लेम करने में बचा समय",
+  "{n} day": "{n} दिन",
+  "{n} days": "{n} दिन",
+  "{n} hour": "{n} घंटा",
+  "{n} hours": "{n} घंटे",
+  "{n} minute": "{n} मिनट",
+  "{n} minutes": "{n} मिनट",
+  "day": "दिन",
+  "days": "दिन",
+  "hour": "घंटा",
+  "hours": "घंटे",
+  "min": "मिनट",
+  "sec": "सेकंड",
+  "{n} second": "{n} सेकंड",
+  "{n} seconds": "{n} सेकंड",
+};

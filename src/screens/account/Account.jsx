@@ -33,7 +33,7 @@ import {
 import { api, MOCK } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
-import { LANGUAGES } from "../../lib/i18n.js";
+import { LANGUAGES, useT, tr, getLanguage } from "../../lib/i18n.js";
 import { Async, Avatar, Button, EmptyState, IconButton, Row, Section, Sheet, Skeleton, TopBar, Disclosure, KeyValue, cx } from "../../components/ui.jsx";
 import { formatDate, formatNumber, formatRupees, maskMobile, relativeDay, formatTime } from "../../lib/format.js";
 import { RmCard } from "../rewards/TourDetail.jsx";
@@ -60,10 +60,11 @@ const PREFS_BY_ROLE = {
 const OPEN_LEAD = ["new", "contacted", "in_progress"];
 
 function Stat({ value, label, loading }) {
+  const t = useT();
   return (
     <div>
       {loading ? <Skeleton h={24} w={56} r={6} /> : <span className="stat-value tnum">{value}</span>}
-      <span className="stat-label">{label}</span>
+      <span className="stat-label">{t(label)}</span>
     </div>
   );
 }
@@ -97,6 +98,7 @@ function ArchitectStats() {
 const STATS = { contractor: ContractorStats, architect: ArchitectStats };
 
 function PayoutCard() {
+  const t = useT();
   const { navigate } = useRouter();
   const methods = useApi(() => api.paymentMethods(), []);
   if (!methods.data) return <div className="pf-payout"><Skeleton h={20} w="60%" r={6} /></div>;
@@ -106,10 +108,10 @@ function PayoutCard() {
       <div className="pf-payout is-empty">
         <span className="pf-payout-icon"><Landmark size={20} strokeWidth={1.75} aria-hidden /></span>
         <span className="pf-payout-body">
-          <strong>Add a payout method</strong>
-          <span>Link a UPI ID or bank account to cash out your points.</span>
+          <strong>{t("Add a payout method")}</strong>
+          <span>{t("Link a UPI ID or bank account to cash out your points.")}</span>
         </span>
-        <Button size="sm" onClick={() => navigate("/payment-methods/upi")}>Add UPI</Button>
+        <Button size="sm" onClick={() => navigate("/payment-methods/upi")}>{t("Add UPI")}</Button>
       </div>
     );
   }
@@ -117,10 +119,10 @@ function PayoutCard() {
     <button className="pf-payout is-pressable" onClick={() => navigate("/payment-methods")}>
       <span className="pf-payout-icon"><Landmark size={20} strokeWidth={1.75} aria-hidden /></span>
       <span className="pf-payout-body">
-        <strong>{pm.title}</strong>
+        <strong>{t(pm.title)}</strong>
         <span className="tnum">{pm.subtitle}</span>
       </span>
-      {pm.verified ? <span className="pf-verified"><BadgeCheck size={16} aria-hidden /> Verified</span> : null}
+      {pm.verified ? <span className="pf-verified"><BadgeCheck size={16} aria-hidden /> {t("Verified")}</span> : null}
     </button>
   );
 }
@@ -141,66 +143,97 @@ function resizePhoto(file, max = 480) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("That file isn't a photo"));
+      reject(new Error(tr("That file isn't a photo")));
     };
     img.src = url;
   });
 }
 
-function MasonIdentity({ user, role, onPhoto, children }) {
+function PartnerStat() {
+  const t = useT();
+  const wallet = useApi(() => api.wallet(), []);
+  const leads = useApi(() => api.leads(), []);
+  const w = wallet.data;
+  const open = (leads.data || []).filter((l) => OPEN_LEAD.includes(l.status)).length;
+  return (
+    <div className="pf-cash is-points" role="group" aria-label={t("Points")}>
+      <span className="pf-cash-label">{t("Points balance")}</span>
+      {w ? (
+        <>
+          <strong className="pf-cash-amount tnum">{formatNumber(w.available)}</strong>
+          <span className="pf-cash-sub tnum">{t("Total points earned")} {formatNumber(w.lifetimeEarned || 0)}{leads.data ? ` · ${formatNumber(open)} ${t("Open leads").toLowerCase()}` : ""}</span>
+        </>
+      ) : (
+        <>
+          <Skeleton h={36} w={120} r={8} />
+          <Skeleton h={18} w={140} r={6} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function MasonIdentity({ user, role, onPhoto, children, partner }) {
+  const t = useT();
   const input = useRef(null);
   const wallet = useApi(() => api.wallet(), []);
   const w = wallet.data;
-  const rate = w?.cash?.rate || 0;
+  const cashPaid = w?.redeemedCash ?? (w?.redeemed || 0) * (w?.cash?.rate || 0);
   return (
-    <section className="pf-card" aria-label="Your profile">
+    <section className="pf-card" aria-label={t("Your profile")}>
       <div className="pf-photo">
         <Avatar name={user.name} photo={user.photo} size={104} />
-        <button className="pf-photo-edit" onClick={() => input.current?.click()} aria-label="Change profile photo">
+        <button className="pf-photo-edit" onClick={() => input.current?.click()} aria-label={t("Change profile photo")}>
           <Camera size={20} strokeWidth={1.75} aria-hidden />
         </button>
         <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPhoto(f); }} />
       </div>
       <h2 className="pf-name">{user.name}</h2>
       <p className="pf-sub">
-        <role.icon size={16} strokeWidth={1.75} aria-hidden /> {role.short}
-        {user.city ? <><span aria-hidden>·</span> <MapPin size={16} strokeWidth={1.75} aria-hidden /> {user.city}</> : null}
+        <role.icon size={16} strokeWidth={1.75} aria-hidden /> {t(role.short)}
+        {user.city ? <><span aria-hidden>·</span> <MapPin size={16} strokeWidth={1.75} aria-hidden /> {t(user.city)}</> : null}
       </p>
-      <div className="pf-cash" role="group" aria-label="Cash redeemed">
-        <span className="pf-cash-label">Cash redeemed</span>
-        {w ? (
-          <>
-            <strong className="pf-cash-amount tnum">{formatRupees((w.redeemed || 0) * rate)}</strong>
-            <span className="pf-cash-sub tnum">from {formatNumber(w.redeemed || 0)} points</span>
-          </>
-        ) : (
-          <>
-            <Skeleton h={36} w={120} r={8} />
-            <Skeleton h={18} w={96} r={6} />
-          </>
-        )}
-      </div>
+      {partner ? (
+        <PartnerStat />
+      ) : (
+        <div className="pf-cash" role="group" aria-label={t("Cash redeemed")}>
+          <span className="pf-cash-label">{t("Cash redeemed")}</span>
+          {w ? (
+            <>
+              <strong className="pf-cash-amount tnum">{formatRupees(cashPaid)}</strong>
+              <span className="pf-cash-sub tnum">{t("Total points earned")} {formatNumber(w.lifetimeEarned || 0)}</span>
+            </>
+          ) : (
+            <>
+              <Skeleton h={36} w={120} r={8} />
+              <Skeleton h={18} w={96} r={6} />
+            </>
+          )}
+        </div>
+      )}
       {children}
     </section>
   );
 }
 
 function PayoutRow() {
+  const t = useT();
   const { navigate } = useRouter();
   const methods = useApi(() => api.paymentMethods(), []);
   const pm = methods.data?.[0];
   return (
     <Row
       icon={Landmark}
-      title={pm ? pm.title : "Bank and UPI"}
-      subtitle={pm ? pm.subtitle : methods.data ? "Add a payout method" : undefined}
-      meta={pm?.verified ? <BadgeCheck size={20} strokeWidth={1.75} aria-label="Verified" /> : null}
+      title={pm ? t(pm.title) : t("Bank and UPI")}
+      subtitle={pm ? t(pm.subtitle) : methods.data ? t("Add a payout method") : undefined}
+      meta={pm?.verified ? <BadgeCheck size={20} strokeWidth={1.75} aria-label={t("Verified")} /> : null}
       onClick={() => navigate("/payment-methods")}
     />
   );
 }
 
 export function Profile() {
+  const t = useT();
   const { user, setUser, signOut, toast } = useApp();
   const { navigate } = useRouter();
   const [sheet, setSheet] = useState(null);
@@ -214,23 +247,23 @@ export function Profile() {
       setUser(u);
       if (msg) toast(msg);
     } catch (e) {
-      toast(e.message, "error");
+      toast(t(e.message), "error");
     }
   };
 
   const changePhoto = async (file) => {
-    if (file.size > 8 * 1024 * 1024) return toast("Choose a photo under 8 MB", "error");
+    if (file.size > 8 * 1024 * 1024) return toast(t("Choose a photo under 8 MB"), "error");
     try {
-      await update({ photo: await resizePhoto(file) }, "Photo updated");
+      await update({ photo: await resizePhoto(file) }, t("Photo updated"));
     } catch (e) {
-      toast(e.message, "error");
+      toast(t(e.message), "error");
     }
   };
   const isMason = user.role === "mason";
 
   const sheets = (
     <>
-      <Sheet open={sheet === "language"} onClose={() => setSheet(null)} title="Language">
+      <Sheet open={sheet === "language"} onClose={() => setSheet(null)} title={t("Language")}>
         <div className="option-list" role="radiogroup">
           {LANGUAGES.map((l) => (
             <button key={l.id} role="radio" aria-checked={user.language === l.id} className={cx("option", user.language === l.id && "is-selected")} onClick={() => { update({ language: l.id }); setSheet(null); }}>
@@ -238,75 +271,121 @@ export function Profile() {
             </button>
           ))}
         </div>
-        <p className="sheet-note">Hindi is partly translated</p>
       </Sheet>
-      <Sheet open={sheet === "appearance"} onClose={() => setSheet(null)} title="Appearance">
+      <Sheet open={sheet === "appearance"} onClose={() => setSheet(null)} title={t("Appearance")}>
         <div className="option-list" role="radiogroup">
           {[["light", "Light"], ["dark", "Dark"]].map(([id, label]) => (
             <button key={id} role="radio" aria-checked={(user.appearance === "dark" ? "dark" : "light") === id} className={cx("option", (user.appearance === "dark" ? "dark" : "light") === id && "is-selected")} onClick={() => { update({ appearance: id }); setSheet(null); }}>
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
       </Sheet>
-      <Sheet open={sheet === "notifications"} onClose={() => setSheet(null)} title="Notifications">
+      <Sheet open={sheet === "notifications"} onClose={() => setSheet(null)} title={t("Notifications")}>
         <div className="toggle-list">
           {PREFS_BY_ROLE[user.role].map((k) => (
             <label key={k} className="toggle-row">
-              <span>{PREF_LABELS[k]}</span>
+              <span>{t(PREF_LABELS[k])}</span>
               <input type="checkbox" role="switch" checked={user.prefs?.[k] !== false} onChange={(e) => update({ prefs: { ...user.prefs, [k]: e.target.checked } })} />
             </label>
           ))}
         </div>
-        <p className="sheet-note">Payment alerts are always on</p>
+        <p className="sheet-note">{t("Payment alerts are always on")}</p>
       </Sheet>
-      <Sheet open={sheet === "account"} onClose={() => setSheet(null)} title="Account">
-        <KeyValue items={[["Name", user.name], ["Mobile", maskMobile(user.mobile)], ["Profession", role.label], ["City", user.city || "—"], ["Member since", formatDate(user.memberSince)]]} />
-        <p className="sheet-note">To change these, contact support</p>
+      <Sheet open={sheet === "account"} onClose={() => setSheet(null)} title={t("Account")}>
+        <KeyValue items={[[t("Name"), user.name], [t("Mobile"), maskMobile(user.mobile)], [t("Profession"), t(role.label)], [t("City"), user.city ? t(user.city) : "—"], [t("Member since"), formatDate(user.memberSince)]]} />
+        <p className="sheet-note">{t("To change these, contact support")}</p>
       </Sheet>
-      <Sheet open={sheet === "legal"} onClose={() => setSheet(null)} title="Terms and privacy">
+      <Sheet open={sheet === "legal"} onClose={() => setSheet(null)} title={t("Terms and privacy")}>
         <div className="disclosures">
-          <Disclosure title="Terms of use"><p>Adhikar programme terms apply. Each reward lists its own rules.</p></Disclosure>
-          <Disclosure title="Privacy"><p>Your number signs you in. Bank details are used only for payouts and never shared.</p></Disclosure>
+          <Disclosure title={t("Terms of use")}><p>{t("Adhikar programme terms apply. Each reward lists its own rules.")}</p></Disclosure>
+          <Disclosure title={t("Privacy")}><p>{t("Your number signs you in. Bank details are used only for payouts and never shared.")}</p></Disclosure>
         </div>
       </Sheet>
       <Sheet
         open={confirmOut}
         onClose={() => setConfirmOut(false)}
-        title="Log out?"
-        footer={<div className="btn-row"><Button variant="secondary" onClick={() => setConfirmOut(false)}>Cancel</Button><Button variant="danger" onClick={signOut}>Log out</Button></div>}
+        title={t("Log out?")}
+        footer={<div className="btn-row"><Button variant="secondary" onClick={() => setConfirmOut(false)}>{t("Cancel")}</Button><Button variant="danger" onClick={signOut}>{t("Log out")}</Button></div>}
       >
       </Sheet>
     </>
   );
 
-  if (isMason) {
+  if (user.role === "architect") {
     return (
       <div className="screen pf-m">
         <header className="pf-m-hero">
-          <h1>Profile</h1>
+          <h1>{t("Profile")}</h1>
         </header>
         <div className="pf-m-body">
-          <MasonIdentity user={user} role={role} onPhoto={changePhoto}>
-            <div className="pf-group" role="group" aria-label="Money">
-              <PayoutRow />
+          <MasonIdentity user={user} role={role} onPhoto={changePhoto} partner>
+            {user.rm ? (
+              <div className="pf-group" role="group" aria-label={t("Your manager")}>
+                <RmCard rm={user.rm} />
+              </div>
+            ) : null}
+            <div className="pf-group" role="group" aria-labelledby="pf-work">
+              <h2 id="pf-work">{t("Work")}</h2>
+              <Row icon={Target} title={t("Leads")} onClick={() => navigate("/business/leads")} />
+              <Row icon={FolderOpen} title={t("Assets")} onClick={() => navigate("/assets")} />
+              <Row icon={Calculator} title={t("Coverage calculator")} onClick={() => navigate("/coverage")} />
+            </div>
+            <div className="pf-group" role="group" aria-labelledby="pf-rew">
+              <h2 id="pf-rew">{t("Rewards")}</h2>
+              <Row icon={Coins} title={t("Points history")} onClick={() => navigate("/wallet")} />
+              <Row icon={ReceiptText} title={t("My claims")} onClick={() => navigate("/claims")} />
             </div>
             <div className="pf-group" role="group" aria-labelledby="pf-set">
-              <h2 id="pf-set">Settings</h2>
-              <Row icon={UserRound} title="Account" onClick={() => setSheet("account")} />
-              <Row icon={Bell} title="Notifications" onClick={() => setSheet("notifications")} />
-              <Row icon={Languages} title="Language" meta={LANGUAGES.find((l) => l.id === user.language)?.label} onClick={() => setSheet("language")} />
-              <Row icon={SunMoon} title="Appearance" meta={user.appearance === "dark" ? "Dark" : "Light"} onClick={() => setSheet("appearance")} />
+              <h2 id="pf-set">{t("Settings")}</h2>
+              <Row icon={UserRound} title={t("Account")} onClick={() => setSheet("account")} />
+              <Row icon={Bell} title={t("Notifications")} onClick={() => setSheet("notifications")} />
+              <Row icon={Languages} title={t("Language")} meta={LANGUAGES.find((l) => l.id === user.language)?.label} onClick={() => setSheet("language")} />
+              <Row icon={SunMoon} title={t("Appearance")} meta={user.appearance === "dark" ? t("Dark") : t("Light")} onClick={() => setSheet("appearance")} />
             </div>
             <div className="pf-group" role="group" aria-labelledby="pf-help">
-              <h2 id="pf-help">Help</h2>
-              <Row icon={CircleHelp} title="Help" onClick={() => navigate("/support")} />
-              <Row icon={ScrollText} title="Terms and privacy" onClick={() => setSheet("legal")} />
+              <h2 id="pf-help">{t("Help")}</h2>
+              <Row icon={CircleHelp} title={t("Help")} onClick={() => navigate("/support")} />
+              <Row icon={ScrollText} title={t("Terms and privacy")} onClick={() => setSheet("legal")} />
               {MOCK ? <Row icon={Wrench} title="Developer console" onClick={() => navigate("/dev")} /> : null}
             </div>
           </MasonIdentity>
           <Button variant="secondary" block icon={LogOut} className="btn-logout" onClick={() => setConfirmOut(true)}>
-            Log out
+            {t("Log out")}
+          </Button>
+        </div>
+        {sheets}
+      </div>
+    );
+  }
+
+  if (isMason) {
+    return (
+      <div className="screen pf-m">
+        <header className="pf-m-hero">
+          <h1>{t("Profile")}</h1>
+        </header>
+        <div className="pf-m-body">
+          <MasonIdentity user={user} role={role} onPhoto={changePhoto}>
+            <div className="pf-group" role="group" aria-label={t("Money")}>
+              <PayoutRow />
+            </div>
+            <div className="pf-group" role="group" aria-labelledby="pf-set">
+              <h2 id="pf-set">{t("Settings")}</h2>
+              <Row icon={UserRound} title={t("Account")} onClick={() => setSheet("account")} />
+              <Row icon={Bell} title={t("Notifications")} onClick={() => setSheet("notifications")} />
+              <Row icon={Languages} title={t("Language")} meta={LANGUAGES.find((l) => l.id === user.language)?.label} onClick={() => setSheet("language")} />
+              <Row icon={SunMoon} title={t("Appearance")} meta={user.appearance === "dark" ? t("Dark") : t("Light")} onClick={() => setSheet("appearance")} />
+            </div>
+            <div className="pf-group" role="group" aria-labelledby="pf-help">
+              <h2 id="pf-help">{t("Help")}</h2>
+              <Row icon={CircleHelp} title={t("Help")} onClick={() => navigate("/support")} />
+              <Row icon={ScrollText} title={t("Terms and privacy")} onClick={() => setSheet("legal")} />
+              {MOCK ? <Row icon={Wrench} title="Developer console" onClick={() => navigate("/dev")} /> : null}
+            </div>
+          </MasonIdentity>
+          <Button variant="secondary" block icon={LogOut} className="btn-logout" onClick={() => setConfirmOut(true)}>
+            {t("Log out")}
           </Button>
         </div>
         {sheets}
@@ -323,9 +402,9 @@ export function Profile() {
         </div>
         <div className="pf-id">
           <h1>{user.name}</h1>
-          <span className="pf-role">{role.short}</span>
+          <span className="pf-role">{t(role.short)}</span>
           <p className="pf-meta">
-            {[user.city, user.memberSince ? `Member since ${new Date(user.memberSince).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}` : null].filter(Boolean).join(" · ")}
+            {[user.city ? t(user.city) : null, user.memberSince ? t("Member since {date}", { date: new Date(user.memberSince).toLocaleDateString(getLanguage() === "hi" ? "hi-IN" : "en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) }) : null].filter(Boolean).join(" · ")}
           </p>
         </div>
       </header>
@@ -335,46 +414,46 @@ export function Profile() {
       {(
         <>
           {user.rm ? (
-            <Section title="Your manager" id="p-rm">
+            <Section title={t("Your manager")} id="p-rm">
               <RmCard rm={user.rm} />
             </Section>
           ) : null}
-          <Section title={user.role === "contractor" ? "Business" : "Work"} id="p-biz">
+          <Section title={user.role === "contractor" ? t("Business") : t("Work")} id="p-biz">
             <div className="list-card is-flush">
-              {user.role === "contractor" ? <Row icon={Users} title="Team" onClick={() => navigate("/team")} /> : null}
-              <Row icon={Target} title="Leads" onClick={() => navigate("/business/leads")} />
-              <Row icon={FolderOpen} title="Assets" onClick={() => navigate("/assets")} />
-              {user.role === "architect" ? <Row icon={Calculator} title="Coverage calculator" onClick={() => navigate("/coverage")} /> : null}
+              {user.role === "contractor" ? <Row icon={Users} title={t("Team")} onClick={() => navigate("/team")} /> : null}
+              <Row icon={Target} title={t("Leads")} onClick={() => navigate("/business/leads")} />
+              <Row icon={FolderOpen} title={t("Assets")} onClick={() => navigate("/assets")} />
+              {user.role === "architect" ? <Row icon={Calculator} title={t("Coverage calculator")} onClick={() => navigate("/coverage")} /> : null}
             </div>
           </Section>
-          <Section title="Rewards" id="p-rew">
+          <Section title={t("Rewards")} id="p-rew">
             <div className="list-card is-flush">
-              <Row icon={Coins} title="Points history" onClick={() => navigate("/wallet")} />
-              <Row icon={ReceiptText} title="My claims" onClick={() => navigate("/claims")} />
+              <Row icon={Coins} title={t("Points history")} onClick={() => navigate("/wallet")} />
+              <Row icon={ReceiptText} title={t("My claims")} onClick={() => navigate("/claims")} />
             </div>
           </Section>
         </>
       )}
 
-      <Section title="Settings" id="p-set">
+      <Section title={t("Settings")} id="p-set">
         <div className="list-card is-flush">
-          <Row icon={Languages} title="Language" meta={LANGUAGES.find((l) => l.id === user.language)?.label} onClick={() => setSheet("language")} />
-          <Row icon={SunMoon} title="Appearance" meta={user.appearance === "dark" ? "Dark" : "Light"} onClick={() => setSheet("appearance")} />
-          <Row icon={Bell} title="Notifications" onClick={() => setSheet("notifications")} />
-          <Row icon={UserRound} title="Account" onClick={() => setSheet("account")} />
+          <Row icon={Languages} title={t("Language")} meta={LANGUAGES.find((l) => l.id === user.language)?.label} onClick={() => setSheet("language")} />
+          <Row icon={SunMoon} title={t("Appearance")} meta={user.appearance === "dark" ? t("Dark") : t("Light")} onClick={() => setSheet("appearance")} />
+          <Row icon={Bell} title={t("Notifications")} onClick={() => setSheet("notifications")} />
+          <Row icon={UserRound} title={t("Account")} onClick={() => setSheet("account")} />
         </div>
       </Section>
 
-      <Section title="Help" id="p-help">
+      <Section title={t("Help")} id="p-help">
         <div className="list-card is-flush">
-          <Row icon={CircleHelp} title="Help" onClick={() => navigate("/support")} />
-          <Row icon={ScrollText} title="Terms and privacy" onClick={() => setSheet("legal")} />
+          <Row icon={CircleHelp} title={t("Help")} onClick={() => navigate("/support")} />
+          <Row icon={ScrollText} title={t("Terms and privacy")} onClick={() => setSheet("legal")} />
           {MOCK ? <Row icon={Wrench} title="Developer console" onClick={() => navigate("/dev")} /> : null}
         </div>
       </Section>
 
       <div className="pad" style={{ marginTop: 8, marginBottom: 32 }}>
-        <Button variant="secondary" block icon={LogOut} onClick={() => setConfirmOut(true)}>Log out</Button>
+        <Button variant="secondary" block icon={LogOut} onClick={() => setConfirmOut(true)}>{t("Log out")}</Button>
       </div>
 
       {sheets}
@@ -403,6 +482,7 @@ function groupNotifications(items) {
 }
 
 export function Notifications() {
+  const t = useT();
   const { navigate } = useRouter();
   const { invalidate } = useApp();
   const state = useApi(() => api.notifications(), []);
@@ -416,8 +496,8 @@ export function Notifications() {
       <TopBar fallback="/" />
       <header className="notif-head">
         <div>
-          <h1>Notifications</h1>
-          {state.data ? <p>{unread ? `${unread} new` : "All caught up"}</p> : null}
+          <h1>{t("Notifications")}</h1>
+          {state.data ? <p>{unread ? t("{n} new", { n: unread }) : t("All caught up")}</p> : null}
         </div>
       </header>
       <Async state={state}>
@@ -434,14 +514,14 @@ export function Notifications() {
                     const amount = isPoints ? n.title.match(/^[+-]?[\d,]+/)[0] : null;
                     return (
                       <li key={n.id}>
-                        <button className={cx("notif", !n.read && "is-unread")} onClick={() => open(n)} aria-label={!n.read ? `Unread. ${isPoints ? n.body : n.title}` : undefined}>
+                        <button className={cx("notif", !n.read && "is-unread")} onClick={() => open(n)} aria-label={!n.read ? t("Unread. {text}", { text: t(isPoints ? n.body : n.title) }) : undefined}>
                           <span className={cx("notif-icon", `tone-${kind.tone}`)}>
                             <Icon size={20} strokeWidth={1.75} aria-hidden />
                             {!n.read ? <span className="notif-dot" aria-hidden /> : null}
                           </span>
                           <span className="notif-body">
-                            <strong>{isPoints ? n.body : n.title}</strong>
-                            {!isPoints && n.body ? <span className="notif-text">{n.body}</span> : null}
+                            <strong>{t(isPoints ? n.body : n.title)}</strong>
+                            {!isPoints && n.body ? <span className="notif-text">{t(n.body)}</span> : null}
                           </span>
                           <span className="notif-meta">
                             {amount ? <span className="notif-amount tnum">{amount}</span> : null}
@@ -455,7 +535,7 @@ export function Notifications() {
               </section>
             ))
           ) : (
-            <EmptyState icon={BellOff} title="All caught up" />
+            <EmptyState icon={BellOff} title={t("All caught up")} />
           )
         }
       </Async>
@@ -464,6 +544,7 @@ export function Notifications() {
 }
 
 export function Support() {
+  const t = useT();
   const { user } = useApp();
   const faqs =
     user.role === "mason"
@@ -479,24 +560,24 @@ export function Support() {
         ];
   return (
     <div className="screen">
-      <TopBar title="Help" fallback="/profile" />
+      <TopBar title={t("Help")} fallback="/profile" />
       {user.rm ? (
-        <Section title="Your manager" id="s-rm">
+        <Section title={t("Your manager")} id="s-rm">
           <RmCard rm={user.rm} />
-          <p className="caption"><Clock size={14} aria-hidden /> {user.rm.hours}</p>
+          <p className="caption"><Clock size={14} aria-hidden /> {t(user.rm.hours)}</p>
         </Section>
       ) : null}
-      <Section title="Contact" id="s-c">
+      <Section title={t("Contact")} id="s-c">
         <div className="list-card is-flush">
-          <Row icon={Phone} title="Call" subtitle="1800 202 4455" onClick={() => (window.location.href = "tel:18002024455")} />
-          <Row icon={MessageCircle} title="WhatsApp" onClick={() => window.open("https://wa.me/918000000000", "_blank")} />
-          <Row icon={Mail} title="Email" onClick={() => (window.location.href = "mailto:support@adhikar.example")} />
+          <Row icon={Phone} title={t("Call")} subtitle="1800 202 4455" onClick={() => (window.location.href = "tel:18002024455")} />
+          <Row icon={MessageCircle} title={t("WhatsApp")} onClick={() => window.open("https://wa.me/918000000000", "_blank")} />
+          <Row icon={Mail} title={t("Email")} onClick={() => (window.location.href = "mailto:support@adhikar.example")} />
         </div>
       </Section>
-      <Section title="FAQs" id="s-faq">
+      <Section title={t("FAQs")} id="s-faq">
         <div className="disclosures">
           {faqs.map(([q, a]) => (
-            <Disclosure key={q} title={q}><p>{a}</p></Disclosure>
+            <Disclosure key={q} title={t(q)}><p>{t(a)}</p></Disclosure>
           ))}
         </div>
       </Section>

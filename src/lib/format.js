@@ -1,3 +1,5 @@
+import { getLanguage, tr } from "./i18n.js";
+
 export const TIME_ZONE = "Asia/Kolkata";
 
 const intFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
@@ -9,7 +11,7 @@ export function formatNumber(value) {
 
 export function formatPoints(value, { unit = false } = {}) {
   const n = formatNumber(value);
-  return unit ? `${n} points` : n;
+  return unit ? tr("{n} points", { n }) : n;
 }
 
 export function formatRupees(value) {
@@ -22,30 +24,29 @@ export function formatSigned(value) {
   return `${sign}${formatNumber(Math.abs(value))}`;
 }
 
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: TIME_ZONE,
-});
-const shortDateFormat = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  timeZone: TIME_ZONE,
-});
-const timeFormat = new Intl.DateTimeFormat("en-IN", {
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: TIME_ZONE,
-});
+// Dates follow the app language. Numbers keep Latin digits and Indian grouping in both.
+const formatters = {};
+function dateFmt(kind) {
+  const locale = getLanguage() === "hi" ? "hi-IN" : "en-IN";
+  const key = `${locale}:${kind}`;
+  if (!formatters[key]) {
+    const options = {
+      date: { day: "numeric", month: "short", year: "numeric" },
+      short: { day: "numeric", month: "short" },
+      time: { hour: "numeric", minute: "2-digit" },
+    }[kind];
+    formatters[key] = new Intl.DateTimeFormat(locale, { ...options, timeZone: TIME_ZONE });
+  }
+  return formatters[key];
+}
 
 export function formatDate(iso, { short = false } = {}) {
   if (!iso) return "—";
-  return (short ? shortDateFormat : dateFormat).format(new Date(iso));
+  return dateFmt(short ? "short" : "date").format(new Date(iso));
 }
 
 export function formatTime(iso) {
-  return iso ? timeFormat.format(new Date(iso)) : "";
+  return iso ? dateFmt("time").format(new Date(iso)) : "";
 }
 
 export function formatDateTime(iso) {
@@ -53,7 +54,7 @@ export function formatDateTime(iso) {
 }
 
 export function formatDateRange(start, end) {
-  if (!start || !end) return "To be announced";
+  if (!start || !end) return tr("To be announced");
   return `${formatDate(start, { short: true })} – ${formatDate(end)}`;
 }
 
@@ -65,9 +66,9 @@ export function istDayKey(date) {
 export function relativeDay(iso, now = Date.now()) {
   const a = istDayKey(iso);
   const b = istDayKey(now);
-  if (a === b) return "Today";
+  if (a === b) return tr("Today");
   const y = istDayKey(now - 86400000);
-  if (a === y) return "Yesterday";
+  if (a === y) return tr("Yesterday");
   return formatDate(iso);
 }
 
@@ -101,7 +102,13 @@ export function greetingFor(date = new Date()) {
   const hour = Number(
     new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: TIME_ZONE }).format(date),
   );
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return tr("Good morning");
+  if (hour < 17) return tr("Good afternoon");
+  return tr("Good evening");
+}
+
+/** Indian-grouped number with a fixed number of decimals, e.g. formatDecimal(13.981, 2) → "13.98" */
+export function formatDecimal(value, dp = 2) {
+  if (value == null || Number.isNaN(value)) return "—";
+  return new Intl.NumberFormat("en-IN", { minimumFractionDigits: dp, maximumFractionDigits: dp }).format(value);
 }

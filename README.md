@@ -51,3 +51,13 @@ docs/          DESIGN_RULES.md (the UI consistency rules every screen follows), 
 ```
 
 All seed content, including campaigns, hotels, leads, products' coverage rates, RM contact details and support numbers, is illustrative and has to be replaced with real data. Photos in `public/assets/media` are illustrative Unsplash images. The other images came from the original design file.
+
+## Grout calculator
+
+Open **Material calculator** (`/calculator`) and choose **Grout** (`/calculator/grout`). Tile adhesive stays at `/calculator/adhesive`.
+
+- Maths: `src/lib/calculators/grout.js`, pure functions with no React. It follows `MYKL-GROUTS-SPREAD-CALCULATOR-June16.xlsx` cell for cell (F, I and L columns), including the 10.764 and 3.28 factors.
+- Wastage reduces coverage (material = theoretical ÷ (1 − w)). It is not added on (× 1.1).
+- Products: `groutProducts.js`. Kamdhenu Tile Grout and INFINIA Epoxy Grout are **pending**: no density or pack size is set, so they cannot be calculated. Fill `PRODUCTION_CONFIG` only from approved technical data. The five workbook products are reference fixtures, shown in development builds only.
+- Tests: `src/lib/calculators/__tests__/grout.test.js` (workbook regression, invariants, edge cases). Run `npm test`.
+- Saved estimates are stored on the device with the density and formula version used, so they stay reproducible.

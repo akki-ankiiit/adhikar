@@ -4,14 +4,14 @@ import { api, session, onUnauthenticated, MOCK } from "../api/client.js";
 import { AppContext } from "./context.js";
 import { RouterContext, useRouterState, matchRoute } from "./router.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { LangContext, translate } from "../lib/i18n.js";
+import { LangContext, translate, setLanguage, useT } from "../lib/i18n.js";
 import { cx, EmptyState, Button } from "../components/ui.jsx";
 
 import Splash from "../screens/auth/Splash.jsx";
 import AuthFlow from "../screens/auth/AuthFlow.jsx";
 import Home from "../screens/home/Home.jsx";
 import { RewardsHub, TourDetail, GiftDetail, Claims, ClaimDetail, Memories, MemoryDetail } from "../screens/rewards/index.js";
-import { BusinessHub, Leads, LeadDetail, Assets, Products, ProductDetail, Calculator } from "../screens/business/index.js";
+import { BusinessHub, Leads, LeadDetail, Assets, Products, ProductDetail, Calculator, MaterialCalculatorHome, GroutCalculator } from "../screens/business/index.js";
 import { Team, MasonDetail } from "../screens/team/index.js";
 import { Wallet, TransactionDetail, Scan, Redeem, PaymentMethods, AddBank, AddUpi } from "../screens/mason/index.js";
 import { Profile, Notifications, Support } from "../screens/account/index.js";
@@ -33,6 +33,8 @@ const SCREENS = {
   products: Products,
   product: ProductDetail,
   calculator: Calculator,
+  calculatorHome: MaterialCalculatorHome,
+  groutCalculator: GroutCalculator,
   team: Team,
   mason: MasonDetail,
   wallet: Wallet,
@@ -57,11 +59,12 @@ function useTheme(appearance = "light") {
 }
 
 function Toasts({ items }) {
+  const t = useT();
   return (
     <div className="toasts" aria-live="polite">
-      {items.map((t) => (
-        <div key={t.id} className={cx("toast", t.tone && `toast-${t.tone}`)}>
-          {t.message}
+      {items.map((item) => (
+        <div key={item.id} className={cx("toast", item.tone && `toast-${item.tone}`)}>
+          {t(item.message)}
         </div>
       ))}
     </div>
@@ -119,7 +122,11 @@ export default function App() {
 
   useTheme(user?.appearance);
   const lang = user?.language || "en";
+  setLanguage(lang);
   const t = useCallback((k, f) => translate(lang, k, f), [lang]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const match = useMemo(() => matchRoute(router.pathname), [router.pathname]);
 
@@ -149,7 +156,7 @@ export default function App() {
   } else if (!match || (route.dev && !MOCK)) {
     content = (
       <div className="screen">
-        <EmptyState icon={Compass} title="Page not found" body="This link doesn't lead anywhere." action={<Button variant="secondary" onClick={() => router.navigate("/")}>Go home</Button>} />
+        <EmptyState icon={Compass} title={t("Page not found")} body={t("This link doesn't lead anywhere.")} action={<Button variant="secondary" onClick={() => router.navigate("/")}>{t("Go home")}</Button>} />
       </div>
     );
   } else if (!route.roles.includes(user.role)) {
@@ -158,9 +165,9 @@ export default function App() {
       <div className="screen">
         <EmptyState
           icon={Lock}
-          title="Not available for your account"
-          body="This section is for a different profession. If you think this is wrong, contact support."
-          action={<Button variant="secondary" onClick={() => router.navigate("/")}>Go home</Button>}
+          title={t("Not available for your account")}
+          body={t("This section is for a different profession. If you think this is wrong, contact support.")}
+          action={<Button variant="secondary" onClick={() => router.navigate("/")}>{t("Go home")}</Button>}
         />
       </div>
     );

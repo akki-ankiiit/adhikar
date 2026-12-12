@@ -65,9 +65,20 @@ function load() {
         const m = memory.users?.["u-mason"];
         if (m && m.city === "Pune") m.city = "Raipur";
         if (m && !m.photo) m.photo = "mason";
+        const c = memory.users?.["u-contractor"];
+        if (c && c.name === "Atul Yadav") c.name = "Manish Prajapati";
+        const a = memory.users?.["u-architect"];
+        if (a && a.name === "Kabir Malhotra") {
+          a.name = "Swapnil Jaggi";
+          a.city = "Raipur";
+        }
         if (m && !memory.ledger?.some((t) => t.id === "t-mason-bonus-4000")) {
           memory.ledger.push({ id: "t-mason-bonus-4000", userId: "u-mason", kind: "earn", points: 4000, status: "completed", title: "Bonus points", date: new Date(clock() - 86400000).toISOString() });
         }
+        // Demo tours added later: bring saved data up to date
+        const fresh = buildDatabase(clock());
+        for (const c of fresh.campaigns) if (!memory.campaigns.some((x) => x.id === c.id)) memory.campaigns.push(c);
+        for (const c of fresh.claims) if (!memory.claims.some((x) => x.id === c.id)) memory.claims.push(c);
         // No pending stage for now: saved payments that were waiting are treated as paid
         for (const r of memory.redemptions || []) if (WAITING.includes(r.status)) r.status = "completed";
         for (const t of memory.ledger || []) if (WAITING.includes(t.status)) t.status = "completed";
@@ -157,6 +168,7 @@ function balances(db, userId) {
   let available = 0;
   let redeemed = 0;
   let redeemedTotal = 0;
+  let redeemedCash = 0;
   let earned = 0;
   for (const t of db.ledger) {
     if (t.userId !== userId) continue;
@@ -167,10 +179,13 @@ function balances(db, userId) {
     } else {
       available += t.points;
       redeemedTotal += -t.points;
-      if (t.status === "completed") redeemed += -t.points;
+      if (t.status === "completed") {
+        redeemed += -t.points;
+        redeemedCash += t.cash ?? -t.points * CASH_RULES.rate;
+      }
     }
   }
-  return { available, redeemed, redeemedTotal, lifetimeEarned: earned };
+  return { available, redeemed, redeemedCash, redeemedTotal, lifetimeEarned: earned };
 }
 
 function qualifyingFor(db, userId, campaign) {
@@ -381,8 +396,8 @@ const handlers = {
       const qualifying = qualifyingFor(db, user.id, c);
       const status = rewardStatus(c, qualifying, null, now());
       if (status === "unavailable") throw new ApiError("unavailable", "This reward is currently unavailable.");
-      if (status === "expired") throw new ApiError("expired", "The qualification period for this reward has ended.");
-      if (status === "upcoming") throw new ApiError("not_started", "Qualification for this reward hasn't started yet.");
+      if (status === "expired") throw new ApiError("expired", "The eligibility period for this reward has ended.");
+      if (status === "upcoming") throw new ApiError("not_started", "Eligibility for this reward hasn't started yet.");
       if (status !== "eligible") {
         const { remaining } = rewardProgress(c.requiredPoints, qualifying);
         throw new ApiError("not_eligible", `You need ${remaining.toLocaleString("en-IN")} more points to claim this reward.`);

@@ -1,18 +1,21 @@
 import React, { useState } from "react";
-import { ArrowLeft, CalendarDays, Hash, Banknote, Coins, Gift, QrCode, Landmark, ReceiptText, CircleCheck, CircleX, Undo2, Wallet as WalletIcon } from "lucide-react";
+import { ArrowLeft, Check, Download, CalendarDays, Hash, Banknote, Coins, Gift, QrCode, Landmark, ReceiptText, CircleCheck, CircleX, Undo2, Wallet as WalletIcon } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
-import { Async, Button, IconButton, EmptyState, KeyValue, PageTitle, Row, Section, Segmented, TopBar, Skeleton, ErrorState, Notice, cx } from "../../components/ui.jsx";
+import { Async, Button, IconButton, StickyBar, EmptyState, KeyValue, PageTitle, Row, Section, Segmented, TopBar, Skeleton, ErrorState, Notice, cx } from "../../components/ui.jsx";
 import { TxRow } from "../home/Home.jsx";
 import GoldCoin from "../../components/GoldCoin.jsx";
 import { Rupees } from "../../components/Rupees.jsx";
 import { Logo } from "../../components/Logo.jsx";
 import ReceiptPrinter from "../../components/kokonutui/receipt-printer.tsx";
 import { MACHINE_AT_BOTTOM } from "../../components/kokonutui/machine.ts";
+import { useT } from "../../lib/i18n.js";
+import { saveReceipt } from "../../lib/receipt.js";
 import { formatDateTime, formatNumber, formatRupees, formatSigned, relativeDay } from "../../lib/format.js";
 
 export function Wallet() {
+  const t = useT();
   const { user } = useApp();
   const { navigate, back } = useRouter();
   const mason = user.role === "mason";
@@ -23,72 +26,72 @@ export function Wallet() {
 
   // Group by day for scanning
   const groups = [];
-  (ledger.data || []).forEach((t) => {
-    const k = relativeDay(t.date);
+  (ledger.data || []).forEach((tx) => {
+    const k = relativeDay(tx.date);
     const g = groups[groups.length - 1];
-    if (g && g.k === k) g.items.push(t);
-    else groups.push({ k, items: [t] });
+    if (g && g.k === k) g.items.push(tx);
+    else groups.push({ k, items: [tx] });
   });
 
   const canRedeem = !w || w.available >= (w.cash?.min || 0);
 
   return (
     <div className="screen wallet">
-      <section className="hero hero-mason hero-sheet" aria-label="Balance">
+      <section className="hero hero-mason hero-sheet" aria-label={t("Balance")}>
         <header className="wallet-bar">
-          {mason ? null : <IconButton icon={ArrowLeft} label="Back" className="on-hero" onClick={() => back("/")} />}
-          <h1>{mason ? "Wallet" : "Points"}</h1>
+          {mason ? null : <IconButton icon={ArrowLeft} label={t("Back")} className="on-hero" onClick={() => back("/")} />}
+          <h1>{mason ? t("Wallet") : t("Points")}</h1>
         </header>
         {wallet.error && !w ? (
           <ErrorState error={wallet.error} onRetry={wallet.reload} compact />
         ) : (
           <div className="hero-points">
             {w ? <p className="hero-balance has-coin tnum" aria-live="polite"><GoldCoin size={104} /><span className="coin-digits">{formatNumber(w.available)}</span></p> : <Skeleton h={56} w={180} r={12} className="on-hero" />}
-            {w ? <p className="hero-sub is-label">Available points</p> : null}
+            {w ? <p className="hero-sub is-label">{t("Available points")}</p> : null}
           </div>
         )}
         {mason ? (
           <div className="hero-actions">
             <button className="hero-action is-primary" onClick={() => navigate("/redeem")} disabled={!canRedeem}>
               <Banknote size={20} strokeWidth={1.75} aria-hidden />
-              <span>Redeem cash</span>
+              <span>{t("Redeem cash")}</span>
             </button>
             <button className="hero-action" onClick={() => navigate("/payment-methods")}>
               <Landmark size={20} strokeWidth={1.75} aria-hidden />
-              <span>Accounts</span>
+              <span>{t("Accounts")}</span>
             </button>
           </div>
         ) : null}
-        {mason && !canRedeem ? <p className="wallet-hint">Redeem from {formatNumber(w.cash.min)} points</p> : null}
+        {mason && !canRedeem ? <p className="wallet-hint">{t("Redeem from {n} points", { n: formatNumber(w.cash.min) })}</p> : null}
       </section>
 
       <div className="home-sheet">
-      <dl className="wallet-split" aria-label="Points summary">
+      <dl className="wallet-split" aria-label={t("Points summary")}>
         <div className="is-earned">
-          <dt>Total points earned</dt>
+          <dt>{t("Total points earned")}</dt>
           <dd className="tnum">{w ? formatNumber(w.lifetimeEarned) : "—"}</dd>
         </div>
         <div>
-          <dt>Total redeemed</dt>
+          <dt>{t("Total redeemed")}</dt>
           <dd className="tnum">{w ? formatNumber(w.redeemed) : "—"}</dd>
         </div>
       </dl>
 
       {!mason ? (
         <div className="wallet-links">
-          <Row icon={ReceiptText} title="My claims" onClick={() => navigate("/claims")} />
+          <Row icon={ReceiptText} title={t("My claims")} onClick={() => navigate("/claims")} />
         </div>
       ) : null}
 
-      <Section title="History" id="history-h">
+      <Section title={t("History")} id="history-h">
         <Segmented
-          label="Transaction type"
+          label={t("Transaction type")}
           value={filter}
           onChange={setFilter}
           options={[
-            { value: "all", label: "All" },
-            { value: "earned", label: "Earned" },
-            { value: "redemption", label: mason ? "Redeemed" : "Used" },
+            { value: "all", label: t("All") },
+            { value: "earned", label: t("Earned") },
+            { value: "redemption", label: mason ? t("Redeemed") : t("Used") },
           ]}
         />
         <div className="wallet-history">
@@ -98,11 +101,13 @@ export function Wallet() {
                 groups.map((g) => (
                   <div key={g.k + g.items[0].id} className="tx-group">
                     <p className="tx-day">{g.k}</p>
-                    {g.items.map((t) => <TxRow key={t.id} tx={t} showTime onOpen={() => navigate(`/wallet/transactions/${t.id}`)} />)}
+                    <div className="tx-card">
+                      {g.items.map((tx) => <TxRow key={tx.id} tx={tx} showTime onOpen={() => navigate(`/wallet/transactions/${tx.id}`)} />)}
+                    </div>
                   </div>
                 ))
               ) : (
-                <EmptyState icon={WalletIcon} title="Nothing yet" />
+                <EmptyState icon={WalletIcon} title={t("Nothing yet")} />
               )
             }
           </Async>
@@ -123,105 +128,146 @@ const TX_STATUS = {
 };
 
 export function TxStatus({ status }) {
+  const t = useT();
   const s = TX_STATUS[status] || TX_STATUS.completed;
   return (
     <span className={cx("status", `tone-${s.tone}`)}>
       <s.icon size={16} strokeWidth={1.75} aria-hidden />
-      {s.label}
+      {t(s.label)}
     </span>
   );
 }
 
 export function TransactionDetail({ params }) {
+  const t = useT();
   const { back, navigate } = useRouter();
+  const { toast } = useApp();
   const state = useApi(() => api.transaction(params.id), [params.id]);
+  const [landed, setLanded] = useState(false);
   return (
     <div className="screen txd">
       <Async state={state}>
-        {(t) => {
-          const earn = t.points > 0;
-          const Icon = t.cash ? Banknote : !earn ? Gift : /scan/i.test(t.title || "") ? QrCode : Coins;
-          const bad = ["failed", "reversed"].includes(t.status);
-          const tone = bad ? "bad" : t.cash ? "cash" : earn ? "earn" : "gift";
-          const kind = t.cash ? "Cash redemption" : earn ? "Points earned" : "Points redeemed";
+        {(tx) => {
+          const earn = tx.points > 0;
+          const Icon = tx.cash ? Banknote : !earn ? Gift : /scan/i.test(tx.title || "") ? QrCode : Coins;
+          const bad = ["failed", "reversed"].includes(tx.status);
+          const tone = bad ? "bad" : "ok";
+          const kind = tx.cash ? "Cash redemption" : earn ? "Points earned" : "Points redeemed";
           const receipt = {
-            items: [{ name: t.title, quantity: 1, price: t.cash ?? Math.abs(t.points) }],
+            items: [{ name: t(tx.title), quantity: 1, price: tx.cash ?? Math.abs(tx.points) }],
             details: [
-              ["Type", kind],
-              t.cash ? ["Points used", formatNumber(-t.points)] : null,
-              t.destination ? ["Paid to", t.destination.title] : null,
-              ["Status", { completed: "Completed", pending: "Pending", processing: "Processing", failed: "Failed", reversed: "Reversed" }[t.status] || "Completed"],
+              [t("Type"), t(kind)],
+              tx.cash ? [t("Points used"), formatNumber(-tx.points)] : null,
+              tx.destination ? [t("Paid to"), tx.destination.title] : null,
+              [t("Status"), t({ completed: "Completed", pending: "Pending", processing: "Processing", failed: "Failed", reversed: "Reversed" }[tx.status] || "Completed"), bad ? "error" : tx.status === "completed" ? "success" : undefined],
             ].filter(Boolean),
+          };
+          const file = {
+            merchant: "Adhikar",
+            order: tx.reference || tx.id,
+            date: formatDateTime(tx.date),
+            items: receipt.items,
+            details: receipt.details,
+            tone: bad ? "error" : undefined,
+            total: tx.cash ?? Math.abs(tx.points),
+            currency: tx.cash ? "₹" : "",
+            footer: bad ? "Points returned to your wallet" : tx.cash ? "Paid successfully" : "Points added to your wallet",
+            formatMoney: formatNumber,
+          };
+          const save = async () => {
+            try {
+              await saveReceipt(file, `Adhikar-receipt-${tx.reference || tx.id}.png`);
+              toast(t("Receipt saved"));
+            } catch (e) {
+              toast(e.message, "error");
+            }
           };
           return (
             <>
-              <section className={cx("txd-top", `is-${tone}`)}>
-                <Icon className="txd-mark" size={220} strokeWidth={1} aria-hidden />
-                <header className="txd-bar">
-                  <IconButton icon={ArrowLeft} label="Back" onClick={() => back("/wallet")} />
-                  <h1>{kind}</h1>
-                </header>
-                <div className="txd-sum">
-                  <span className="txd-tile"><Icon size={28} strokeWidth={1.75} aria-hidden /></span>
-                  {t.title !== kind ? <p className="txd-kind">{t.title}</p> : null}
-                  <p className={cx("txd-amount tnum", bad && "is-void")}>
-                    {t.cash ? <Rupees value={t.cash} /> : formatSigned(t.points)}
-                  </p>
-                  {t.cash ? <p className="txd-points tnum">{formatNumber(-t.points)} points</p> : null}
-                  <TxStatus status={t.status} />
+              <header className={cx("hero hero-mason hero-sheet sr-hero txd-hero", bad && "is-bad")}>
+                <div className="sr-bar">
+                  <IconButton icon={ArrowLeft} label={t("Back")} className="on-hero" onClick={() => back("/wallet")} />
                 </div>
-              </section>
-              <div className="txd-body">
-                {t.status === "failed" ? (
-                  <Notice tone="error" title="Payment failed">{formatNumber(-t.points)} points are back in your balance.</Notice>
-                ) : t.status === "reversed" ? (
-                  <Notice tone="error" title="Payment reversed">Your points are back.</Notice>
+                <div className="hero-points sr-points">
+                  <p className="hero-balance has-coin tnum" aria-live="polite">
+                    <span className="sr-coin">
+                      <GoldCoin size={96} motion="settle" onSettled={() => setLanded(true)} />
+                      <span className={cx("rd-badge", landed && "is-in", bad && "is-failed")} aria-hidden="true">
+                        {bad ? <CircleX size={18} strokeWidth={2.5} /> : <Check size={18} strokeWidth={3} />}
+                      </span>
+                    </span>
+                    <span className="coin-label">{t(kind)}</span>
+                    <span className="coin-digits">{tx.cash ? <Rupees value={tx.cash} /> : formatSigned(tx.points)}</span>
+                  </p>
+                  {tx.cash ? <p className="hero-chip tnum">{t("{n} points", { n: formatNumber(-tx.points) })}</p> : null}
+                </div>
+              </header>
+              <div className="home-sheet txd-sheet">
+                {tx.status === "failed" ? (
+                  <Notice tone="error" title={t("Payment failed")}>{t("{n} points are back in your balance.", { n: formatNumber(-tx.points) })}</Notice>
+                ) : tx.status === "reversed" ? (
+                  <Notice tone="error" title={t("Payment reversed")}>{t("Your points are back.")}</Notice>
                 ) : null}
-                <dl className="txd-card" aria-label="Details">
+                <dl className="txd-card" aria-label={t("Details")}>
                   <div>
-                    <dt><CalendarDays size={18} strokeWidth={1.75} aria-hidden />Date</dt>
-                    <dd>{formatDateTime(t.date)}</dd>
+                    <dt>{t("Status")}</dt>
+                    <dd><TxStatus status={tx.status} /></dd>
                   </div>
-                  {t.reference ? (
+                  {tx.title !== kind ? (
                     <div>
-                      <dt><Hash size={18} strokeWidth={1.75} aria-hidden />Reference</dt>
-                      <dd className="tnum">{t.reference}</dd>
+                      <dt>{t("For")}</dt>
+                      <dd>{t(tx.title)}</dd>
                     </div>
                   ) : null}
-                  {t.destination ? (
+                  <div>
+                    <dt>{t("Date")}</dt>
+                    <dd>{formatDateTime(tx.date)}</dd>
+                  </div>
+                  {tx.reference ? (
                     <div>
-                      <dt><Landmark size={18} strokeWidth={1.75} aria-hidden />Paid to</dt>
-                      <dd>{t.destination.title}<span className="tnum">{t.destination.subtitle}</span></dd>
+                      <dt>{t("Reference")}</dt>
+                      <dd className="tnum">{tx.reference}</dd>
                     </div>
                   ) : null}
-                  {t.redemption ? (
+                  {tx.destination ? (
                     <div>
-                      <dt><CircleCheck size={18} strokeWidth={1.75} aria-hidden />Updated</dt>
-                      <dd>{formatDateTime(t.redemption.updatedAt)}</dd>
+                      <dt>{t("Paid to")}</dt>
+                      <dd>{tx.destination.title}<span className="tnum">{t(tx.destination.subtitle)}</span></dd>
+                    </div>
+                  ) : null}
+                  {tx.redemption ? (
+                    <div>
+                      <dt>{t("Updated")}</dt>
+                      <dd>{formatDateTime(tx.redemption.updatedAt)}</dd>
                     </div>
                   ) : null}
                 </dl>
-                {t.cash || bad ? <Button variant="secondary" block onClick={() => navigate("/support")}>Need help with this?</Button> : null}
-              </div>
-              <section className={cx("txd-panel", `is-${tone}`)} aria-label="Receipt">
-                <h2>Receipt</h2>
+                {tx.cash || bad ? <Button variant="secondary" block onClick={() => navigate("/support")}>{t("Need help with this?")}</Button> : null}
+              <section className={cx("txd-panel", `is-${tone}`)} aria-label={t("Receipt")} hidden={false}>
+                <h2>{t("Receipt")}</h2>
               <div className="txd-machine">
                 <ReceiptPrinter
                   className={MACHINE_AT_BOTTOM}
                   merchant="Adhikar"
                   logo={<Logo size={22} fixed />}
-                  order={t.reference || t.id}
-                  date={formatDateTime(t.date)}
+                  order={tx.reference || tx.id}
+                  date={formatDateTime(tx.date)}
                   items={receipt.items}
                   details={receipt.details}
-                  footer={bad ? "Points returned to your wallet" : t.cash ? "Paid successfully" : "Points added to your wallet"}
+                  footer={t(bad ? "Points returned to your wallet" : tx.cash ? "Paid successfully" : "Points added to your wallet")}
                   formatMoney={formatNumber}
-                  currency={t.cash ? "₹" : ""}
+                  currency={tx.cash ? "₹" : ""}
                   tax={0}
                   showSubtotal={false}
+                  tone={bad ? "error" : undefined}
                 />
               </div>
               </section>
+              </div>
+              <StickyBar>
+                <Button variant="secondary" icon={Download} onClick={save}>{t("Save")}</Button>
+                <Button block onClick={() => back("/wallet")}>{t("Done")}</Button>
+              </StickyBar>
             </>
           );
         }}

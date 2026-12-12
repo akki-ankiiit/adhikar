@@ -19,6 +19,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/lib/utils";
+import { tr } from "../../lib/i18n.js";
 
 // Where the paper comes out, from the top of the card.
 const SLOT_Y = 64;
@@ -62,7 +63,9 @@ export interface ReceiptPrinterProps {
   tax?: number;
   currency?: string;
   /** Extra label/value lines under the items, such as a reference or status. */
-  details?: [string, string][];
+  details?: [string, string, ("error" | "success")?][];
+  /** "error" marks the whole receipt as failed: a red stamp, red total and footer. */
+  tone?: "error";
   /** Closing line. */
   footer?: string;
   /** Formats amounts; defaults to two decimals. */
@@ -118,13 +121,14 @@ function Receipt({
   footer = "Thank you, come again",
   formatMoney,
   showSubtotal = true,
+  tone,
 }: Required<
   Pick<
     ReceiptPrinterProps,
     "merchant" | "order" | "date" | "items" | "tax" | "currency"
   >
 > &
-  Pick<ReceiptPrinterProps, "details" | "footer" | "formatMoney" | "logo" | "showSubtotal">) {
+  Pick<ReceiptPrinterProps, "details" | "footer" | "formatMoney" | "logo" | "showSubtotal" | "tone">) {
   const money = formatMoney ?? ((n: number) => n.toFixed(2));
   const subtotal = items.reduce((sum, i) => sum + i.quantity * i.price, 0);
   const taxAmount = subtotal * tax;
@@ -134,7 +138,14 @@ function Receipt({
         {logo ?? merchant.toUpperCase()}
       </p>
       <p className="text-center text-zinc-500">{date}</p>
-      <p className="text-center text-zinc-500">Order {order}</p>
+      <p className="text-center text-zinc-500">{tr("Order {order}", { order })}</p>
+      {tone === "error" ? (
+        <p className="mt-2 flex justify-center">
+          <span className="rounded-sm border-2 border-red-600 px-2 py-0.5 font-bold text-[11px] text-red-600 uppercase tracking-[0.2em]">
+            {tr("Failed")}
+          </span>
+        </p>
+      ) : null}
       <p
         aria-hidden="true"
         className="my-[7px] overflow-hidden whitespace-nowrap text-zinc-400"
@@ -157,10 +168,20 @@ function Receipt({
       >
         {"- ".repeat(40)}
       </p>
-      {details.map(([label, value]) => (
+      {details.map(([label, value, rowTone]) => (
         <p className="flex justify-between gap-3 text-zinc-500" key={label}>
           <span className="shrink-0">{label}</span>
-          <span className="truncate text-zinc-800 tabular-nums">{value}</span>
+          <span
+            className={
+              rowTone === "error"
+                ? "truncate font-semibold text-red-600 tabular-nums"
+                : rowTone === "success"
+                  ? "truncate font-semibold text-green-700 tabular-nums"
+                  : "truncate text-zinc-800 tabular-nums"
+            }
+          >
+            {value}
+          </span>
         </p>
       ))}
       {details.length ? (
@@ -174,17 +195,19 @@ function Receipt({
       {showSubtotal ? (
         <>
           <p className="flex justify-between text-zinc-500">
-            <span>Subtotal</span>
+            <span>{tr("Subtotal")}</span>
             <span className="tabular-nums">{money(subtotal)}</span>
           </p>
           <p className="flex justify-between text-zinc-500">
-            <span>Tax {Math.round(tax * 100)}%</span>
+            <span>{tr("Tax {rate}%", { rate: Math.round(tax * 100) })}</span>
             <span className="tabular-nums">{money(taxAmount)}</span>
           </p>
         </>
       ) : null}
-      <p className="mt-1 flex justify-between font-semibold text-[13px]">
-        <span>Total</span>
+      <p
+        className={`mt-1 flex justify-between font-semibold text-[13px] ${tone === "error" ? "text-red-600" : ""}`}
+      >
+        <span>{tr("Total")}</span>
         <span className="tabular-nums">
           {currency}
           {money(subtotal + taxAmount)}
@@ -199,7 +222,11 @@ function Receipt({
           />
         ))}
       </div>
-      <p className="mt-3 text-center text-zinc-500">{footer}</p>
+      <p
+        className={`mt-3 text-center ${tone === "error" ? "font-semibold text-red-600" : "text-zinc-500"}`}
+      >
+        {tr(footer ?? "")}
+      </p>
     </div>
   );
 }
@@ -226,6 +253,7 @@ export default function ReceiptPrinter({
   footer,
   formatMoney,
   showSubtotal,
+  tone,
   autoPrint = true,
   onPrint,
   onTear,
@@ -714,11 +742,11 @@ export default function ReceiptPrinter({
   };
 
   const busy = phase === "printing";
-  let status = "Ready";
+  let status = tr("Ready");
   if (busy) {
-    status = "Printing…";
+    status = tr("Printing…");
   } else if (phase === "hanging") {
-    status = "Pull down to tear";
+    status = tr("Receipt ready");
   }
 
   return (
@@ -738,18 +766,11 @@ export default function ReceiptPrinter({
         style={{ top: SLOT_Y }}
       >
         <div
-          aria-label={`Receipt from ${merchant}, order ${order}`}
+          aria-label={tr("Receipt from {merchant}, order {order}", { merchant, order })}
           className={cn(
             "absolute top-0 w-56 bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_-12px_rgb(0_0_0/0.25)] dark:bg-zinc-100",
-            phase === "hanging" && "cursor-grab active:cursor-grabbing",
-            phase === "held" && "cursor-grabbing",
             phase === "idle" && torn && "invisible"
           )}
-          onLostPointerCapture={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
           ref={paperRef}
           role="document"
           style={{
@@ -761,7 +782,6 @@ export default function ReceiptPrinter({
             transform: "translate3d(0,-100%,0)",
             mask: torn ? MASK_TORN : MASK_RESTING,
             WebkitMask: torn ? MASK_TORN : MASK_RESTING,
-            touchAction: "none",
           }}
         >
           {/* Perforation along the slot, where the sheet tears off. */}
@@ -783,6 +803,7 @@ export default function ReceiptPrinter({
             order={order}
             showSubtotal={showSubtotal}
             tax={tax}
+            tone={tone}
           />
         </div>
       </div>
@@ -792,25 +813,11 @@ export default function ReceiptPrinter({
         className="absolute inset-x-0 top-0 h-16 border-zinc-200 border-b bg-white dark:border-zinc-800 dark:bg-zinc-900"
         ref={printerRef}
       >
-        <div className="flex items-center justify-between px-5 pt-4 text-xs">
-          <span className="font-medium">{printerLogo ?? merchant}</span>
-          <span aria-live="polite" className="text-zinc-500 dark:text-zinc-400">
-            {status}
-          </span>
-        </div>
+        <span className="sr-only" aria-live="polite">
+          {status}
+        </span>
         <div className="absolute inset-x-8 bottom-2 h-1 rounded-full bg-zinc-900 dark:bg-black" />
       </div>
-
-      {phase === "hanging" && (
-        <button
-          className="sr-only focus:not-sr-only focus:absolute focus:right-4 focus:bottom-4 focus:rounded-full focus:bg-zinc-900 focus:px-3 focus:py-1.5 focus:text-white focus:text-xs dark:focus:bg-zinc-100 dark:focus:text-zinc-900"
-          onClick={handleTearKey}
-          ref={tearButtonRef}
-          type="button"
-        >
-          Tear off receipt
-        </button>
-      )}
 
       <div
         className={cn(
@@ -830,7 +837,7 @@ export default function ReceiptPrinter({
           tabIndex={phase === "idle" ? 0 : -1}
           type="button"
         >
-          {torn ? "Print another" : "Print receipt"}
+          {torn ? tr("Print another") : tr("Print receipt")}
         </button>
       </div>
     </div>

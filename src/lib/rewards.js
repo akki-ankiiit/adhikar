@@ -1,3 +1,5 @@
+import { tr } from "./i18n.js";
+
 /**
  * Pure reward qualification logic shared by tours and gifts.
  * The server is the source of truth; these helpers only present its data.
@@ -51,7 +53,7 @@ export function rewardStatus(campaign, qualifying, claim, now = Date.now()) {
   return "in_progress";
 }
 
-export const STATUS_LABEL = {
+const STATUS_TEXT = {
   upcoming: "Starts soon",
   in_progress: "In progress",
   eligible: "Eligible",
@@ -62,6 +64,12 @@ export const STATUS_LABEL = {
   unavailable: "Unavailable",
   closed: "Closed",
 };
+
+/** Labels are translated when read, so they follow the current language */
+export const STATUS_LABEL = Object.defineProperties(
+  {},
+  Object.fromEntries(Object.entries(STATUS_TEXT).map(([k, v]) => [k, { enumerable: true, get: () => tr(v) }])),
+);
 
 /** Filter bucket used by the tours and gifts filters */
 export function statusBucket(status) {
@@ -79,18 +87,18 @@ export function statusBucket(status) {
 export function countdown(deadlineIso, now = Date.now(), { verb = "" } = {}) {
   if (!deadlineIso) return null;
   const ms = Date.parse(deadlineIso) - now;
-  if (ms <= 0) return { state: "closed", label: "Closed", ms: 0 };
+  if (ms <= 0) return { state: "closed", label: tr("Closed"), ms: 0 };
   const days = Math.floor(ms / DAY);
   const hours = Math.floor(ms / 3600000);
   if (hours < 24) {
     const h = Math.max(1, hours);
-    return { state: "urgent", label: `${h}h left${verb ? ` ${verb}` : ""}`, ms };
+    return { state: "urgent", label: tr(`${h}h left${verb ? ` ${verb}` : ""}`), ms };
   }
   if (days <= 7) {
     const d = Math.ceil(ms / DAY);
-    return { state: "near", label: `${d} ${d === 1 ? "day" : "days"} left${verb ? ` ${verb}` : ""}`, ms };
+    return { state: "near", label: tr(`${d} ${d === 1 ? "day" : "days"} left${verb ? ` ${verb}` : ""}`), ms };
   }
-  return { state: "active", label: `${days} days left${verb ? ` ${verb}` : ""}`, ms };
+  return { state: "active", label: tr(`${days} days left${verb ? ` ${verb}` : ""}`), ms };
 }
 
 /** Sort so the reward closest to unlocking leads */

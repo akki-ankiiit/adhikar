@@ -4,6 +4,7 @@
  * for fetch() against the real Adhikar API without touching screens.
  */
 import { handle, ApiError } from "./server.js";
+import { tr } from "../lib/i18n.js";
 
 const TOKEN_KEY = "adhikar.v2.token";
 
@@ -36,12 +37,13 @@ export const MOCK = import.meta.env.DEV || import.meta.env.VITE_USE_MOCK_API ===
 
 async function transport(method, payload) {
   if (!MOCK) {
-    throw new ApiError("not_configured", "The Adhikar service isn't connected in this build yet.");
+    throw new ApiError("not_configured", tr("The Adhikar service isn't connected in this build yet."));
   }
   try {
     return await handle(method, payload, session.token);
   } catch (e) {
     if (e instanceof ApiError && e.code === "unauthenticated") listeners.forEach((fn) => fn());
+    if (e instanceof ApiError) e.message = tr(e.message);
     throw e;
   }
 }

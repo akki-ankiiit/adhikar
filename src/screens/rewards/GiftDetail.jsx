@@ -5,10 +5,12 @@ import { useApi, useApp } from "../../app/context.js";
 import { Async, KeyValue, Section, Skeleton } from "../../components/ui.jsx";
 import { RewardProgress, RewardStatus, RewardTiming } from "../../components/rewards.jsx";
 import { formatDate, formatNumber } from "../../lib/format.js";
+import { useT } from "../../lib/i18n.js";
 import ClaimFlow from "./ClaimFlow.jsx";
 import { DetailHero, RewardAction, EarnSheet, RmCard, share } from "./TourDetail.jsx";
 
 export default function GiftDetail({ params }) {
+  const t = useT();
   const state = useApi(() => api.reward(params.id), [params.id]);
   const wallet = useApi(() => api.wallet(), []);
   const { user, toast } = useApp();
@@ -18,46 +20,46 @@ export default function GiftDetail({ params }) {
     <Async state={state} skeleton={<div aria-busy><Skeleton h={340} r={0} /><div className="pad" style={{ marginTop: 20, display: "grid", gap: 12 }}><Skeleton h={28} w="70%" /><Skeleton h={120} r={16} /></div></div>}>
       {(g) => (
         <div className="screen detail has-sticky">
-          <DetailHero image={g.image} label={g.name} onShare={() => share(g.name, toast)} />
+          <DetailHero image={g.image} label={t(g.name)} onShare={() => share(t(g.name), toast)} />
           <div className="detail-head">
-            <p className="eyebrow">{g.category}</p>
-            <h1>{g.name}</h1>
-            <p className="detail-points tnum">{formatNumber(g.requiredPoints)} points</p>
+            <p className="eyebrow">{t(g.category)}</p>
+            <h1>{t(g.name)}</h1>
+            <p className="detail-points tnum">{t("{n} points", { n: formatNumber(g.requiredPoints) })}</p>
           </div>
-          <Section title="Progress" id="gp-h" className="detail-section">
+          <Section title={t("Progress")} id="gp-h" className="detail-section">
             <div className="qual-card">
               <div className="qual-top">
                 <RewardStatus status={g.status} />
                 <RewardTiming reward={g} />
               </div>
-              <RewardProgress progress={g.progress} status={g.status} label="Your points" />
+              <RewardProgress progress={g.progress} status={g.status} label={t("Your points")} />
               <KeyValue
                 items={[
-                  ["Stock", g.availableQuantity === 0 ? "Out of stock" : "In stock"],
-                  g.qualificationDeadline ? ["Ends", formatDate(g.qualificationDeadline)] : null,
-                  ["Deducted on claim", <span className="tnum">{formatNumber(g.requiredPoints)}</span>],
+                  [t("Stock"), t(g.availableQuantity === 0 ? "Out of stock" : "In stock")],
+                  g.qualificationDeadline ? [t("Ends"), formatDate(g.qualificationDeadline)] : null,
+                  [t("Deducted on claim"), <span className="tnum">{formatNumber(g.requiredPoints)}</span>],
                 ]}
               />
             </div>
           </Section>
-          <Section title="About" id="ga-h" className="detail-section">
-            <p className="prose">{g.description}</p>
+          <Section title={t("About")} id="ga-h" className="detail-section">
+            <p className="prose">{t(g.description)}</p>
             <KeyValue
               items={[
-                ["Model", g.brand ? `${g.brand} ${g.model || ""}` : "Confirmed on approval"],
-                g.variants?.length ? ["Colours", g.variants.join(", ")] : null,
-                ...(g.specs || []).map((s) => [s.label, s.value]),
+                [t("Model"), g.brand ? `${g.brand} ${g.model || ""}` : t("Confirmed on approval")],
+                g.variants?.length ? [t("Colours"), g.variants.map((v) => t(v)).join(", ")] : null,
+                ...(g.specs || []).map((s) => [t(s.label), t(s.value)]),
               ]}
             />
           </Section>
-          <Section title="Delivery" id="gd-h" className="detail-section">
+          <Section title={t("Delivery")} id="gd-h" className="detail-section">
             <ul className="inclusions is-stacked">
-              <li><PackageOpen size={20} strokeWidth={1.6} aria-hidden /><span><strong>In the box</strong>{g.included.join(", ")}</span></li>
-              {g.warranty ? <li><ShieldCheck size={20} strokeWidth={1.6} aria-hidden /><span><strong>Warranty</strong>{g.warranty}</span></li> : null}
-              <li><Truck size={20} strokeWidth={1.6} aria-hidden /><span><strong>Delivery</strong>{g.fulfilment}</span></li>
+              <li><PackageOpen size={20} strokeWidth={1.6} aria-hidden /><span><strong>{t("In the box")}</strong>{g.included.map((x) => t(x)).join(", ")}</span></li>
+              {g.warranty ? <li><ShieldCheck size={20} strokeWidth={1.6} aria-hidden /><span><strong>{t("Warranty")}</strong>{t(g.warranty)}</span></li> : null}
+              <li><Truck size={20} strokeWidth={1.6} aria-hidden /><span><strong>{t("Delivery")}</strong>{t(g.fulfilment)}</span></li>
             </ul>
           </Section>
-          <Section title="Need help?" id="grm-h" className="detail-section">
+          <Section title={t("Need help?")} id="grm-h" className="detail-section">
             <RmCard rm={user.rm} />
           </Section>
           <RewardAction reward={g} kind="gift" onClaim={() => setClaimOpen(true)} onEarn={() => setEarnOpen(true)} />

@@ -42,7 +42,7 @@ const mediaAssets = [
 ];
 
 // Product packs, trimmed and centred on one canvas so every pack renders at the same scale
-const productAssets = ["k50", "k60", "k80", "k90", "grout", "bucket"];
+const productAssets = ["k50", "k60", "k80", "k90", "grout", "bucket", "grout1kg"];
 
 export function img(key) {
   if (!key) return "";
@@ -52,3 +52,12 @@ export function img(key) {
   if (mediaAssets.includes(key)) return `/assets/media/${key}.jpg`;
   return "";
 }
+
+// 3D pack model for each product (file name in /assets/products3d). Products without one show a flat photo.
+export const PRODUCT_MODELS = {
+  k50: "k50",
+  k60: "k60_white",
+  k80: "k80_white",
+  k90: "k90_white",
+  infinity: "infinia",
+};

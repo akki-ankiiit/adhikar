@@ -1,63 +1,28 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Check, Info } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
-import { Async, Button, Field, IconButton, Img, Segmented, Skeleton, StickyBar, TextLink, cx } from "../../components/ui.jsx";
-import { BED_OPTIONS, TILE_SIZES, WASTAGE_OPTIONS, estimateBags, isValidArea } from "../../lib/calc.js";
+import { Async, Button, Disclosure, Field, Segmented, Skeleton, StickyBar, cx } from "../../components/ui.jsx";
+import { BED_OPTIONS, TILE_SIZES, estimateBags, isValidArea } from "../../lib/calc.js";
 import { formatNumber } from "../../lib/format.js";
-
-const STEPS = [
-  ["product", "Product"],
-  ["size", "Measurements"],
-  ["result", "Bags"],
-];
+import { useT } from "../../lib/i18n.js";
+import { Chips } from "./Chips.jsx";
+import CalcHero from "./CalcHero.jsx";
+import { Package, Share2 } from "lucide-react";
+import { CalcField, ProductGrid, ProductStage, ResultActionRow } from "./calc/CalcKit.jsx";
 
 const fmtArea = (n) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n);
-
-function CalcHero({ step, onBack, children }) {
-  const at = STEPS.findIndex(([k]) => k === step);
-  return (
-    <section className={cx("rd-hero", `is-${step}`)}>
-      <header className="rd-bar">
-        <IconButton icon={ArrowLeft} label="Back" onClick={onBack} />
-        <h1>Calculator</h1>
-        <ol className="rd-dots" aria-label={`Step ${at + 1} of ${STEPS.length}: ${STEPS[at][1]}`}>
-          {STEPS.map(([k, label], i) => (
-            <li key={k} className={cx(i === at && "is-current", i < at && "is-done")} aria-current={i === at ? "step" : undefined}>
-              <span className="sr-only">{label}</span>
-            </li>
-          ))}
-        </ol>
-      </header>
-      {children}
-    </section>
-  );
-}
-
-function Chips({ label, options, value, onChange }) {
-  return (
-    <div className="cl-group" role="group" aria-label={label}>
-      <p className="cl-group-label">{label}</p>
-      <div className="cl-chips">
-        {options.map((o) => (
-          <button key={o.value} type="button" aria-pressed={value === o.value} className={cx("cl-chip", value === o.value && "is-selected")} onClick={() => onChange(o.value)}>
-            {o.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+const fresh = (product = null) => ({ product, area: "", unit: "sqft", tile: "600x600", bed: 4 });
 
 export default function Calculator({ query }) {
-  const { navigate, back } = useRouter();
-  const { user } = useApp();
+  const t = useT();
+  const { back, navigate } = useRouter();
+  const { user, toast } = useApp();
   const state = useApi(() => api.products(), []);
   const home = user.role === "mason" ? "/" : "/business";
   // Arriving from a product page means the product is already chosen
   const [step, setStep] = useState(query.product ? "size" : "product");
-  const [f, setF] = useState({ product: query.product || null, area: "", unit: "sqft", tile: "600x600", bed: 4, wastage: 5 });
+  const [f, setF] = useState(() => fresh(query.product || null));
   const [touched, setTouched] = useState(false);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
 
@@ -69,7 +34,7 @@ export default function Calculator({ query }) {
     <Async
       state={state}
       skeleton={
-        <div className="screen rd">
+        <div className="screen rd ck">
           <section className="rd-hero"><Skeleton h={120} r={16} /></section>
         </div>
       }
@@ -80,16 +45,32 @@ export default function Calculator({ query }) {
         const at = product ? step : "product";
         const bagKg = product ? parseInt(product.packSizes[0], 10) || 20 : 20;
         const areaOk = isValidArea(f.area);
-        const est = product ? estimateBags({ area: f.area, unit: f.unit, bedMm: f.bed, wastagePct: f.wastage, kgPerSqmPerMm: product.coverage.kgPerSqmPerMm, bagKg }) : null;
-        const areaError = touched && !areaOk ? (Number(f.area) > 0 ? "That's too large" : "Enter an area") : null;
-        const tile = TILE_SIZES.find((t) => t.value === f.tile);
+        const est = product ? estimateBags({ area: f.area, unit: f.unit, bedMm: f.bed, wastagePct: 0, kgPerSqmPerMm: product.coverage.kgPerSqmPerMm, bagKg }) : null;
+        const areaError = touched && !areaOk ? (Number(f.area) > 0 ? t("That's too large") : t("Enter an area")) : null;
+        const tile = TILE_SIZES.find((x) => x.value === f.tile);
+        const unitLabel = f.unit === "sqft" ? t("sq ft") : t("sq m");
+
+        const share = async () => {
+          const text = [
+            t("Tile adhesive estimate (Adhikar)"),
+            `${t(product.name)}: ${est.bags} ${est.bags === 1 ? t("bag") : t("bags")}, ${bagKg} kg each`,
+            `${t("Area")}: ${fmtArea(Number(f.area))} ${unitLabel}, ${tile.label} mm, ${f.bed} mm`,
+          ].join("\n");
+          if (navigator.share) return navigator.share({ title: t("Tile adhesive"), text }).catch(() => {});
+          try {
+            await navigator.clipboard.writeText(text);
+            toast(t("Copied"));
+          } catch {
+            toast(t("Couldn't copy"), "error");
+          }
+        };
 
         const goBack = () => {
           if (at === "product") back(home);
           else setStep(at === "result" ? "size" : "product");
         };
         const startOver = () => {
-          setF({ product: null, area: "", unit: "sqft", tile: "600x600", bed: 4, wastage: 5 });
+          setF(fresh());
           setTouched(false);
           setStep("product");
         };
@@ -99,116 +80,101 @@ export default function Calculator({ query }) {
         };
 
         return (
-          <div className="screen has-sticky rd">
-            <CalcHero step={at} onBack={goBack}>
+          <div className="screen has-sticky rd ck">
+            <CalcHero title={t("Tile adhesive")} step={at} onBack={goBack}>
               {at === "product" ? (
                 <div className="cl-head">
-                  <h2>Choose a product</h2>
-                  <p>Which adhesive are you using?</p>
+                  <h2>{t("Choose a product")}</h2>
                 </div>
               ) : null}
-              {at === "size" ? (
-                <div className="cl-head">
-                  <h2>Add measurements</h2>
-                  <button type="button" className="cl-picked" onClick={() => setStep("product")} aria-label={`${product.name} selected. Change product`}>
-                    <Img src={product.image} className="cl-thumb is-small" />
-                    <span className="cl-picked-name">{product.name}</span>
-                    <span className="cl-picked-change">Change</span>
-                  </button>
-                </div>
-              ) : null}
+              {at === "size" ? <ProductStage product={product} onChange={() => setStep("product")} /> : null}
               {at === "result" ? (
-                <div className="rd-sum" aria-live="polite">
-                  <p className="rd-sum-label">You need</p>
-                  <p className="rd-sum-value cl-bags tnum">{formatNumber(est.bags)} {est.bags === 1 ? "bag" : "bags"}</p>
-                  <p className="rd-sum-sub tnum">of {product.name}, {bagKg} kg each</p>
+                <div className="ck-answer" aria-live="polite">
+                  <ProductStage product={product} compact />
+                  <p className="ck-answer-count tnum">
+                    <strong>{formatNumber(est.bags)}</strong>
+                    <span>{est.bags === 1 ? t("bag") : t("bags")}</span>
+                  </p>
+                  <p className="ck-answer-sub tnum">{t("of {name}, {kg} kg each", { name: t(product.name), kg: bagKg })}</p>
                 </div>
               ) : null}
             </CalcHero>
 
-            <div className="rd-body cl-step" key={at}>
+            <div className={cx("rd-body ck-body cl-step", at === "result" && "is-result")} key={at}>
               {at === "product" ? (
-                <div className="rd-list" role="radiogroup" aria-label="Product">
-                  {usable.map((p) => {
-                    const on = f.product === p.id;
-                    return (
-                      <button key={p.id} type="button" role="radio" aria-checked={on} className={cx("rd-opt", on && "is-selected")} onClick={() => set("product")(p.id)}>
-                        <Img src={p.image} className="cl-thumb" />
-                        <span className="rd-opt-body">
-                          <strong>{p.name}</strong>
-                          <span>{p.short}</span>
-                        </span>
-                        <span className="rd-radio" aria-hidden="true">{on ? <Check size={14} strokeWidth={3} /> : null}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <ProductGrid products={usable} value={f.product} onChange={set("product")} sub={(p) => t(p.short)} label={t("Product")} />
               ) : null}
 
               {at === "size" ? (
                 <>
-                  <div className="cl-area">
-                    <Field
-                      label="Area"
-                      type="text"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      placeholder="0"
-                      value={f.area}
-                      maxLength={9}
-                      error={areaError}
-                      onChange={(e) => {
-                        const v = e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
-                        set("area")(v);
-                      }}
-                      onBlur={() => f.area && setTouched(true)}
-                    />
-                    <div className="field">
-                      <span className="field-label">Unit</span>
-                      <Segmented label="Unit" value={f.unit} onChange={set("unit")} options={[{ value: "sqft", label: "sq ft" }, { value: "sqm", label: "sq m" }]} />
+                  <CalcField label={t("Area")} id="ck-area">
+                    <div className="ck-area">
+                      <Field
+                        label={t("Area")}
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="0"
+                        value={f.area}
+                        maxLength={9}
+                        error={areaError}
+                        onChange={(e) => set("area")(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"))}
+                        onBlur={() => f.area && setTouched(true)}
+                      />
+                      <Segmented label={t("Unit")} value={f.unit} onChange={set("unit")} options={[{ value: "sqft", label: t("sq ft") }, { value: "sqm", label: t("sq m") }]} />
                     </div>
-                  </div>
-                  <Chips
-                    label="Tile size (mm)"
-                    options={TILE_SIZES}
-                    value={f.tile}
-                    onChange={(v) => setF((x) => ({ ...x, tile: v, bed: TILE_SIZES.find((t) => t.value === v).bed }))}
-                  />
-                  <Chips label="Adhesive bed" options={BED_OPTIONS.map((n) => ({ value: n, label: `${n} mm` }))} value={f.bed} onChange={set("bed")} />
-                  <Chips label="Wastage" options={WASTAGE_OPTIONS.map((n) => ({ value: n, label: `${n}%` }))} value={f.wastage} onChange={set("wastage")} />
+                  </CalcField>
+                  <CalcField label={t("Tile size (mm)")} id="ck-tile">
+                    <Chips
+                      label={t("Tile size (mm)")}
+                      hideLabel
+                      className="gr-presets"
+                      options={TILE_SIZES}
+                      value={f.tile}
+                      onChange={(v) => setF((x) => ({ ...x, tile: v, bed: TILE_SIZES.find((s) => s.value === v).bed }))}
+                    />
+                  </CalcField>
+                  <CalcField label={t("Adhesive bed (mm)")} id="ck-bed">
+                    <Segmented label={t("Adhesive bed (mm)")} value={f.bed} onChange={set("bed")} options={BED_OPTIONS.map((n) => ({ value: n, label: String(n) }))} />
+                  </CalcField>
                 </>
               ) : null}
 
               {at === "result" ? (
                 <>
-                  <dl className="rd-card">
-                    <div><dt>Product</dt><dd>{product.name}</dd></div>
-                    <div><dt>Area</dt><dd className="tnum">{fmtArea(Number(f.area))} {f.unit === "sqft" ? "sq ft" : "sq m"}</dd></div>
-                    <div><dt>Tile size</dt><dd className="tnum">{tile.label} mm</dd></div>
-                    <div><dt>Adhesive bed</dt><dd className="tnum">{f.bed} mm</dd></div>
-                    <div><dt>Wastage</dt><dd className="tnum">{f.wastage}%</dd></div>
-                    <div><dt>Material</dt><dd className="tnum">≈ {formatNumber(est.kg)} kg</dd></div>
+                  <ResultActionRow
+                    items={[
+                      { key: "share", label: t("Share"), icon: Share2, onClick: share },
+                      { key: "product", label: t("Product"), icon: Package, onClick: () => navigate(`/products/${product.id}`) },
+                    ]}
+                  />
+                  <dl className="ck-rows">
+                    <div><dt>{t("Area")}</dt><dd className="tnum">{fmtArea(Number(f.area))} {unitLabel}</dd></div>
+                    <div><dt>{t("Tile size")}</dt><dd className="tnum">{tile.label} mm</dd></div>
+                    <div><dt>{t("Material")}</dt><dd className="tnum">≈ {formatNumber(est.kg)} kg</dd></div>
                   </dl>
-                  <p className="cl-note">
-                    <Info size={16} strokeWidth={1.75} aria-hidden />
-                    <span>
-                      Estimate at {product.coverage.kgPerSqmPerMm} kg/m²/mm{product.coverage.verified ? "" : " (placeholder rate)"}
-                    </span>
-                  </p>
-                  <TextLink to={`/products/${product.id}`}>View {product.name}</TextLink>
+                  <Disclosure title={t("Details")}>
+                    <dl className="ck-rows is-quiet">
+                      <div><dt>{t("Adhesive bed")}</dt><dd className="tnum">{f.bed} mm</dd></div>
+                      <div>
+                        <dt>{t("Rate")}</dt>
+                        <dd className="tnum">{product.coverage.kgPerSqmPerMm} kg/m²/mm{product.coverage.verified ? "" : ` · ${t("placeholder")}`}</dd>
+                      </div>
+                    </dl>
+                  </Disclosure>
                 </>
               ) : null}
             </div>
 
             <StickyBar className={cx(at === "result" && "cl-bar")}>
               {at === "product" ? (
-                <Button block disabled={!product} onClick={() => setStep("size")}>Continue</Button>
+                <Button block disabled={!product} onClick={() => setStep("size")}>{t("Continue")}</Button>
               ) : at === "size" ? (
-                <Button block onClick={calculate}>Calculate bags</Button>
+                <Button block onClick={calculate}>{t("Calculate bags")}</Button>
               ) : (
                 <>
-                  <Button variant="secondary" onClick={() => setStep("size")}>Edit</Button>
-                  <Button onClick={startOver}>New calculation</Button>
+                  <Button variant="secondary" onClick={() => setStep("size")}>{t("Edit")}</Button>
+                  <Button onClick={startOver}>{t("New calculation")}</Button>
                 </>
               )}
             </StickyBar>

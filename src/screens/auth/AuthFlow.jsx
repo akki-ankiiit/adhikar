@@ -5,7 +5,7 @@ import { Button, Field, IconButton, cx, Notice } from "../../components/ui.jsx";
 import { Logo } from "../../components/Logo.jsx";
 import { normaliseMobile, validateMobile, validateOtp } from "../../lib/validation.js";
 import { maskMobile } from "../../lib/format.js";
-import { translate, LANGUAGES } from "../../lib/i18n.js";
+import { translate, LANGUAGES, LangContext, setLanguage } from "../../lib/i18n.js";
 import { DEMO_ACCOUNTS } from "../../data/seed.js";
 
 const LANG_KEY = "adhikar.v2.lang";
@@ -13,6 +13,11 @@ const LANG_KEY = "adhikar.v2.lang";
 export default function AuthFlow({ user, onSignedIn }) {
   const [lang, setLang] = useState(() => localStorage.getItem(LANG_KEY) || "en");
   const t = (k, f) => translate(lang, k, f);
+  // Before sign-in the app's own language isn't known yet, so this flow sets it for everything below it
+  setLanguage(lang);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   const initial = user && !user.role ? "role" : user?.needsProfile ? "setup" : "login";
   const [step, setStep] = useState(initial);
   const [mobile, setMobile] = useState("");
@@ -34,6 +39,7 @@ export default function AuthFlow({ user, onSignedIn }) {
   };
 
   return (
+    <LangContext.Provider value={lang}>
     <div className="auth">
       {step === "login" && (
         <Login
@@ -64,8 +70,9 @@ export default function AuthFlow({ user, onSignedIn }) {
         />
       )}
       {step === "role" && <RoleSelect t={t} onDone={next} />}
-      {step === "setup" && <ProfileSetup user={current} onDone={next} />}
+      {step === "setup" && <ProfileSetup t={t} user={current} onDone={next} />}
     </div>
+    </LangContext.Provider>
   );
 }
 
@@ -89,7 +96,7 @@ function Login({ t, lang, setLang, initial, onSent }) {
       onSent(digits, info);
     } catch (ex) {
       if (ex.code === "resend_too_soon") onSent(digits, { length: 6, resendIn: ex.wait, devCode: "123456" });
-      else setError(ex.message);
+      else setError(t(ex.message));
     } finally {
       setLoading(false);
     }
@@ -101,7 +108,7 @@ function Login({ t, lang, setLang, initial, onSent }) {
         <Logo size={36} />
         <label className="lang-select">
           <Languages size={18} aria-hidden />
-          <span className="sr-only">Language</span>
+          <span className="sr-only">{t("Language")}</span>
           <select value={lang} onChange={(e) => setLang(e.target.value)}>
             {LANGUAGES.map((l) => (
               <option key={l.id} value={l.id}>{l.label}</option>
@@ -133,11 +140,11 @@ function Login({ t, lang, setLang, initial, onSent }) {
         />
         {MOCK ? (
           <div className="demo-accounts">
-            <p>Demo accounts</p>
+            <p>{t("Demo accounts")}</p>
             <div>
               {DEMO_ACCOUNTS.map((a) => (
                 <button type="button" key={a.mobile} onClick={() => { setValue(`${a.mobile.slice(0, 5)} ${a.mobile.slice(5)}`); setError(null); }}>
-                  <span>{a.label}</span>
+                  <span>{t(a.label)}</span>
                   <span className="tnum">{a.mobile.slice(0, 5)} {a.mobile.slice(5)}</span>
                 </button>
               ))}
@@ -150,7 +157,17 @@ function Login({ t, lang, setLang, initial, onSent }) {
           {t("auth.continue")}
         </Button>
         <p className="auth-legal">
-          You agree to the <a href="#/legal/terms" onClick={(e) => e.preventDefault()}>Terms</a> and <a href="#/legal/privacy" onClick={(e) => e.preventDefault()}>Privacy policy</a>.
+          {t("You agree to the {terms} and {privacy}.", { terms: "\u0001", privacy: "\u0002" })
+            .split(/(\u0001|\u0002)/)
+            .map((part, i) =>
+              part === "\u0001" ? (
+                <a key={i} href="#/legal/terms" onClick={(e) => e.preventDefault()}>{t("Terms")}</a>
+              ) : part === "\u0002" ? (
+                <a key={i} href="#/legal/privacy" onClick={(e) => e.preventDefault()}>{t("Privacy policy")}</a>
+              ) : (
+                part
+              )
+            )}
         </p>
       </div>
     </form>
@@ -197,7 +214,7 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
       const { token, user } = await api.verifyOtp(mobile, value);
       onVerified(token, user);
     } catch (ex) {
-      setError(ex.message);
+      setError(t(ex.message));
       if (ex.code === "too_many_attempts") setLocked(true);
       if (ex.code === "otp_incorrect" || ex.code === "otp_expired") {
         setCode("");
@@ -220,10 +237,10 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
       setResendIn(r.resendIn);
       setLocked(false);
       setCode("");
-      setNotice("New code sent");
+      setNotice(t("New code sent"));
     } catch (ex) {
       if (ex.wait) setResendIn(ex.wait);
-      setError(ex.message);
+      setError(t(ex.message));
     } finally {
       setResending(false);
     }
@@ -232,16 +249,18 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
   return (
     <form className="auth-screen" onSubmit={(e) => { e.preventDefault(); verify(); }} noValidate>
       <div className="auth-top">
-        <IconButton icon={ArrowLeft} label="Back" type="button" onClick={onBack} />
+        <IconButton icon={ArrowLeft} label={t("Back")} type="button" onClick={onBack} />
       </div>
       <div className="auth-body">
         <h1 className="auth-title">{t("auth.verify")}</h1>
         <p className="auth-sub">
-          Sent to <span className="tnum nowrap">{maskMobile(mobile)}</span>.{" "}
+          {t("Sent to {mobile}.", { mobile: "\u0001" })
+            .split("\u0001")
+            .flatMap((part, i) => (i ? [<span key={i} className="tnum nowrap">{maskMobile(mobile)}</span>, part] : [part]))}{" "}
           <button type="button" className="text-link" onClick={onBack}>{t("auth.change")}</button>
         </p>
         <label className={cx("otp", error && "has-error")} onClick={() => input.current?.focus()}>
-          <span className="sr-only">One-time code</span>
+          <span className="sr-only">{t("One-time code")}</span>
           <input
             ref={input}
             value={code}
@@ -268,15 +287,15 @@ function Otp({ t, mobile, info, onBack, onVerified }) {
         {notice ? <p className="field-msg" role="status">{notice}</p> : null}
         <div className="otp-resend">
           {resendIn > 0 ? (
-            <span className="tnum">Resend in 0:{String(resendIn).padStart(2, "0")}</span>
+            <span className="tnum">{t("Resend in {time}", { time: `0:${String(resendIn).padStart(2, "0")}` })}</span>
           ) : (
             <button type="button" className="text-link" onClick={resend} disabled={resending}>
-              {resending ? "Sending…" : t("auth.resend")}
+              {resending ? t("Sending…") : t("auth.resend")}
             </button>
           )}
         </div>
         {MOCK && info?.devCode ? (
-          <Notice tone="neutral" title={`Dev mode: use ${info.devCode}`} />
+          <Notice tone="neutral" title={t("Dev mode: use {code}", { code: info.devCode })} />
         ) : null}
       </div>
       <div className="auth-foot">
@@ -304,7 +323,7 @@ function RoleSelect({ t, onDone }) {
     try {
       onDone(await api.setRole(role));
     } catch (ex) {
-      setError(ex.message);
+      setError(t(ex.message));
       setLoading(false);
     }
   };
@@ -314,7 +333,7 @@ function RoleSelect({ t, onDone }) {
       <div className="auth-body">
         <h1 className="auth-title">{t("auth.roleTitle")}</h1>
         <p className="auth-sub">{t("auth.roleSub")}</p>
-        <div className="role-list" role="radiogroup" aria-label="Profession">
+        <div className="role-list" role="radiogroup" aria-label={t("Profession")}>
           {ROLES.map((r) => {
             const on = role === r.id;
             return (
@@ -322,14 +341,14 @@ function RoleSelect({ t, onDone }) {
                 <span className="role-icon"><r.icon size={24} strokeWidth={1.6} aria-hidden /></span>
                 <span className="role-text">
                   <strong>{t(r.title)}</strong>
-                  <span>{r.body}</span>
+                  <span>{t(r.body)}</span>
                 </span>
                 <span className="role-check" aria-hidden>{on ? <Check size={14} strokeWidth={3} /> : null}</span>
               </button>
             );
           })}
         </div>
-        <p className="auth-note">You can't change this later.</p>
+        <p className="auth-note">{t("You can't change this later.")}</p>
         {error ? <p className="field-msg is-error" role="alert">{error}</p> : null}
       </div>
       <div className="auth-foot">
@@ -339,19 +358,19 @@ function RoleSelect({ t, onDone }) {
   );
 }
 
-function ProfileSetup({ user, onDone }) {
+function ProfileSetup({ t, user, onDone }) {
   const [name, setName] = useState(user?.name || "");
   const [city, setCity] = useState(user?.city || "");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
-    if (name.trim().length < 2) return setError("Enter your full name");
+    if (name.trim().length < 2) return setError(t("Enter your full name"));
     setLoading(true);
     try {
       onDone(await api.updateProfile({ name, city }));
     } catch (ex) {
-      setError(ex.message);
+      setError(t(ex.message));
       setLoading(false);
     }
   };
@@ -359,13 +378,13 @@ function ProfileSetup({ user, onDone }) {
     <form className="auth-screen" onSubmit={submit} noValidate>
       <div className="auth-top"><span /></div>
       <div className="auth-body">
-        <h1 className="auth-title">Your name</h1>
+        <h1 className="auth-title">{t("Your name")}</h1>
         <p className="auth-sub">&nbsp;</p>
-        <Field label="Name" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} error={error} autoFocus />
-        <Field label="City" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} hint="Optional" />
+        <Field label={t("Name")} autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} error={error} autoFocus />
+        <Field label={t("City")} autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} hint={t("Optional")} />
       </div>
       <div className="auth-foot">
-        <Button type="submit" block loading={loading}>Continue</Button>
+        <Button type="submit" block loading={loading}>{t("Continue")}</Button>
       </div>
     </form>
   );

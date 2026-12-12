@@ -2,6 +2,7 @@
  * Draws a receipt to a canvas and saves it as a PNG. No dependencies:
  * the same data the on-screen receipt uses, so the file matches what the user saw.
  */
+import { tr } from "./i18n.js";
 import { LOGO_FIXED, LOGO_PATHS, LOGO_VIEWBOX } from "../components/Logo.jsx";
 
 const W = 560;
@@ -9,21 +10,22 @@ const PAD = 40;
 const LINE = 30;
 const FONT = '"SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace';
 
-export function drawReceipt({ merchant, order, date, items, details = [], total, currency = "₹", footer, formatMoney, logo = true }) {
+export function drawReceipt({ merchant, order, date, items, details = [], total, currency = "₹", footer, formatMoney, logo = true, tone }) {
   const money = formatMoney || ((n) => n.toFixed(2));
   const rows = [];
   const add = (type, a, b) => rows.push({ type, a, b });
   if (logo) add("logo");
   else add("title", merchant.toUpperCase());
   add("muted-center", date);
-  add("muted-center", `Order ${order}`);
+  add("muted-center", tr("Order {order}", { order }));
+  if (tone === "error") add("stamp", tr("Failed"));
   add("rule");
   items.forEach((i) => add("pair", `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.name}`, money(i.quantity * i.price)));
   add("rule");
-  details.forEach(([k, v]) => add("detail", k, v));
+  details.forEach(([k, v, t]) => rows.push({ type: "detail", a: tr(k), b: v, tone: t }));
   if (details.length) add("rule");
-  add("total", "Total", `${currency}${money(total)}`);
-  if (footer) add("gap"), add("muted-center", footer);
+  rows.push({ type: "total", a: tr("Total"), b: `${currency}${money(total)}`, tone });
+  if (footer) add("gap"), rows.push({ type: "muted-center", a: tr(footer), tone });
 
   const rowH = (row) => (row.type === "logo" ? 52 : LINE);
   const height = PAD * 2 + rows.reduce((n, row) => n + rowH(row), 0) + 24;
@@ -62,8 +64,20 @@ export function drawReceipt({ merchant, order, date, items, details = [], total,
       ctx.font = `600 24px ${FONT}`;
       ctx.textAlign = "center";
       ctx.fillText(row.a, W / 2, y);
+    } else if (row.type === "stamp") {
+      ctx.font = `700 20px ${FONT}`;
+      const label = row.a.toUpperCase().split("").join(" ");
+      const tw = ctx.measureText(label).width + 28;
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(W / 2 - tw / 2, y - 14, tw, 28);
+      ctx.fillStyle = "#dc2626";
+      ctx.textAlign = "center";
+      ctx.fillText(label, W / 2, y + 1);
     } else if (row.type === "muted-center") {
-      ctx.fillStyle = "#71717a";
+      ctx.fillStyle = row.tone === "error" ? "#dc2626" : "#71717a";
+      if (row.tone === "error") ctx.font = `600 20px ${FONT}`;
+      else ctx.font = `20px ${FONT}`;
       ctx.font = `20px ${FONT}`;
       ctx.textAlign = "center";
       ctx.fillText(row.a, W / 2, y);
@@ -72,10 +86,12 @@ export function drawReceipt({ merchant, order, date, items, details = [], total,
     } else {
       const strong = row.type === "total";
       ctx.font = `${strong ? "600 26px" : "20px"} ${FONT}`;
-      ctx.fillStyle = row.type === "detail" ? "#71717a" : "#27272a";
+      const red = row.tone === "error";
+      ctx.fillStyle = row.type === "detail" ? "#71717a" : red ? "#dc2626" : "#27272a";
       ctx.textAlign = "left";
       ctx.fillText(row.a, PAD, y);
-      ctx.fillStyle = "#27272a";
+      ctx.fillStyle = red ? "#dc2626" : row.tone === "success" ? "#15803d" : "#27272a";
+      if (row.type === "detail" && (red || row.tone === "success")) ctx.font = `600 20px ${FONT}`;
       ctx.textAlign = "right";
       ctx.fillText(row.b, W - PAD, y);
     }
@@ -88,7 +104,7 @@ export function saveReceipt(data, filename) {
   return new Promise((resolve, reject) => {
     const canvas = drawReceipt(data);
     canvas.toBlob((blob) => {
-      if (!blob) return reject(new Error("Could not create the receipt image"));
+      if (!blob) return reject(new Error(tr("Could not create the receipt image")));
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;

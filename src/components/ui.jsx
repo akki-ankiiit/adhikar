@@ -4,12 +4,17 @@ import { ArrowLeft, RefreshCw, WifiOff, X, CircleAlert, ChevronRight } from "luc
 import { img } from "../data/media.js";
 import { initials } from "../lib/format.js";
 import { useRouter } from "../app/router.js";
+import { useT } from "../lib/i18n.js";
+
+/** Translates plain text; anything else (icons, elements) passes through untouched */
+const tx = (t, v) => (typeof v === "string" ? t(v) : v);
 
 export function cx(...c) {
   return c.filter(Boolean).join(" ");
 }
 
 export function Button({ variant = "primary", size, loading, block, icon: Icon, children, className, disabled, ...rest }) {
+  const t = useT();
   return (
     <button
       className={cx("btn", `btn-${variant}`, size && `btn-${size}`, block && "btn-block", loading && "is-loading", className)}
@@ -18,14 +23,16 @@ export function Button({ variant = "primary", size, loading, block, icon: Icon, 
       {...rest}
     >
       {loading ? <Spinner /> : Icon ? <Icon size={20} strokeWidth={1.75} aria-hidden /> : null}
-      <span>{children}</span>
+      <span>{tx(t, children)}</span>
     </button>
   );
 }
 
 export function IconButton({ icon: Icon, label, className, size = 20, badge, ...rest }) {
+  const t = useT();
+  const text = tx(t, label);
   return (
-    <button className={cx("icon-btn", className)} aria-label={label} title={label} {...rest}>
+    <button className={cx("icon-btn", className)} aria-label={text} title={text} {...rest}>
       <Icon size={size} strokeWidth={1.75} aria-hidden />
       {badge ? <span className="icon-badge" aria-hidden /> : null}
     </button>
@@ -33,7 +40,8 @@ export function IconButton({ icon: Icon, label, className, size = 20, badge, ...
 }
 
 export function Spinner({ label }) {
-  return <span className="spinner" role={label ? "status" : undefined} aria-label={label} />;
+  const t = useT();
+  return <span className="spinner" role={label ? "status" : undefined} aria-label={tx(t, label)} />;
 }
 
 export function Avatar({ name, photo, size = 44, className }) {
@@ -46,6 +54,7 @@ export function Avatar({ name, photo, size = 44, className }) {
 }
 
 export function Img({ src, alt = "", className, eager, ratio }) {
+  const t = useT();
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const url = img(src);
@@ -54,7 +63,7 @@ export function Img({ src, alt = "", className, eager, ratio }) {
       {url && !failed ? (
         <img
           src={url}
-          alt={alt}
+          alt={alt ? t(alt) : alt}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           onLoad={() => setLoaded(true)}
@@ -68,6 +77,7 @@ export function Img({ src, alt = "", className, eager, ratio }) {
 /** Screen chrome with back button and title. Large title scrolls with content. */
 export function TopBar({ title, back = true, fallback = "/", actions, transparent, onBack }) {
   const { back: goBack } = useRouter();
+  const t = useT();
   return (
     <header className={cx("topbar", transparent && "is-transparent")}>
       {back ? (
@@ -75,18 +85,19 @@ export function TopBar({ title, back = true, fallback = "/", actions, transparen
       ) : (
         <span className="topbar-spacer" />
       )}
-      {title ? <h1 className="topbar-title">{title}</h1> : <span />}
+      {title ? <h1 className="topbar-title">{tx(t, title)}</h1> : <span />}
       <div className="topbar-actions">{actions}</div>
     </header>
   );
 }
 
 export function PageTitle({ title, subtitle, action }) {
+  const t = useT();
   return (
     <div className="page-title">
       <div>
-        <h1>{title}</h1>
-        {subtitle ? <p>{subtitle}</p> : null}
+        <h1>{tx(t, title)}</h1>
+        {subtitle ? <p>{tx(t, subtitle)}</p> : null}
       </div>
       {action}
     </div>
@@ -94,11 +105,12 @@ export function PageTitle({ title, subtitle, action }) {
 }
 
 export function Section({ title, action, children, className, id }) {
+  const t = useT();
   return (
     <section className={cx("section", className)} aria-labelledby={title ? id : undefined}>
       {title ? (
         <div className="section-head">
-          <h2 id={id}>{title}</h2>
+          <h2 id={id}>{tx(t, title)}</h2>
           {action}
         </div>
       ) : null}
@@ -109,9 +121,10 @@ export function Section({ title, action, children, className, id }) {
 
 export function TextLink({ children, onClick, to }) {
   const { navigate } = useRouter();
+  const t = useT();
   return (
     <button className="text-link" onClick={onClick || (() => navigate(to))}>
-      {children}
+      {tx(t, children)}
     </button>
   );
 }
@@ -121,6 +134,7 @@ export function TextLink({ children, onClick, to }) {
  * The thumb is positioned through CSS variables, so it slides without re-rendering.
  */
 export function Segmented({ options, value, onChange, label, size, className }) {
+  const t = useT();
   const ref = useRef(null);
 
   useLayoutEffect(() => {
@@ -159,13 +173,13 @@ export function Segmented({ options, value, onChange, label, size, className }) 
   };
 
   return (
-    <div ref={ref} className={cx("segmented", size && `segmented-${size}`, className)} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+    <div ref={ref} className={cx("segmented", size && `segmented-${size}`, className)} role="tablist" aria-label={tx(t, label)} onKeyDown={onKeyDown}>
       <span className="segmented-thumb" aria-hidden />
       {options.map((o) => {
         const on = value === o.value;
         return (
           <button key={o.value} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} className={on ? "is-active" : ""} onClick={() => onChange(o.value)}>
-            {o.label}
+            {tx(t, o.label)}
             {o.count != null ? <span className="seg-count">{o.count}</span> : null}
           </button>
         );
@@ -176,11 +190,12 @@ export function Segmented({ options, value, onChange, label, size, className }) 
 
 /** Horizontal filter row. Plain text buttons with an underline, not chips. */
 export function Filters({ options, value, onChange, label }) {
+  const t = useT();
   return (
-    <div className="filters" role="tablist" aria-label={label}>
+    <div className="filters" role="tablist" aria-label={tx(t, label)}>
       {options.map((o) => (
         <button key={o.value} role="tab" aria-selected={value === o.value} className={value === o.value ? "is-active" : ""} onClick={() => onChange(o.value)}>
-          {o.label}
+          {tx(t, o.label)}
           {o.count != null ? <span className="filter-count">{o.count}</span> : null}
         </button>
       ))}
@@ -190,10 +205,11 @@ export function Filters({ options, value, onChange, label }) {
 
 export function Field({ label, hint, error, prefix, suffix, as = "input", className, ...rest }) {
   const id = useId();
+  const t = useT();
   const Comp = as;
   return (
     <div className={cx("field", error && "has-error", className)}>
-      {label ? <label htmlFor={id}>{label}</label> : null}
+      {label ? <label htmlFor={id}>{tx(t, label)}</label> : null}
       <div className="field-control">
         {prefix ? <span className="field-prefix">{prefix}</span> : null}
         <Comp id={id} aria-invalid={!!error || undefined} aria-describedby={error || hint ? `${id}-msg` : undefined} {...rest} />
@@ -201,23 +217,24 @@ export function Field({ label, hint, error, prefix, suffix, as = "input", classN
       </div>
       {error ? (
         <p className="field-msg is-error" id={`${id}-msg`} role="alert">
-          <CircleAlert size={16} aria-hidden /> {error}
+          <CircleAlert size={16} aria-hidden /> {tx(t, error)}
         </p>
       ) : hint ? (
-        <p className="field-msg" id={`${id}-msg`}>{hint}</p>
+        <p className="field-msg" id={`${id}-msg`}>{tx(t, hint)}</p>
       ) : null}
     </div>
   );
 }
 
 export function Row({ icon: Icon, title, subtitle, meta, onClick, chevron = true, leading, danger, className, style }) {
+  const t = useT();
   const Comp = onClick ? "button" : "div";
   return (
     <Comp className={cx("row", onClick && "is-pressable", danger && "is-danger", className)} style={style} onClick={onClick}>
       {leading || (Icon ? <span className="row-icon"><Icon size={20} strokeWidth={1.75} aria-hidden /></span> : null)}
       <span className="row-body">
-        <span className="row-title">{title}</span>
-        {subtitle ? <span className="row-sub">{subtitle}</span> : null}
+        <span className="row-title">{tx(t, title)}</span>
+        {subtitle ? <span className="row-sub">{tx(t, subtitle)}</span> : null}
       </span>
       {meta != null ? <span className="row-meta">{meta}</span> : null}
       {onClick && chevron ? <ChevronRight className="row-chevron" size={18} aria-hidden /> : null}
@@ -226,27 +243,29 @@ export function Row({ icon: Icon, title, subtitle, meta, onClick, chevron = true
 }
 
 export function EmptyState({ icon: Icon, title, body, action }) {
+  const t = useT();
   return (
     <div className="state">
       {Icon ? <span className="state-icon"><Icon size={24} strokeWidth={1.5} aria-hidden /></span> : null}
-      <h3>{title}</h3>
-      {body ? <p>{body}</p> : null}
+      <h3>{tx(t, title)}</h3>
+      {body ? <p>{tx(t, body)}</p> : null}
       {action}
     </div>
   );
 }
 
 export function ErrorState({ error, onRetry, compact }) {
+  const t = useT();
   const offline = error?.code === "network";
   const forbidden = error?.code === "forbidden";
   return (
     <div className={cx("state", compact && "is-compact")} role="alert">
       <span className="state-icon">{offline ? <WifiOff size={24} strokeWidth={1.5} /> : <CircleAlert size={24} strokeWidth={1.5} />}</span>
-      <h3>{offline ? "You're offline" : forbidden ? "Not available" : "Couldn't load this"}</h3>
-      <p>{error?.message || "Check your connection and try again."}</p>
+      <h3>{offline ? t("You're offline") : forbidden ? t("Not available") : t("Couldn't load this")}</h3>
+      <p>{t(error?.message || "Check your connection and try again.")}</p>
       {onRetry && !forbidden ? (
         <Button variant="secondary" size="sm" icon={RefreshCw} onClick={onRetry}>
-          Try again
+          {t("Try again")}
         </Button>
       ) : null}
     </div>
@@ -258,8 +277,9 @@ export function Skeleton({ h = 16, w = "100%", r = 8, className, style }) {
 }
 
 export function LoadingList({ rows = 4 }) {
+  const t = useT();
   return (
-    <div className="loading-list" role="status" aria-label="Loading">
+    <div className="loading-list" role="status" aria-label={t("Loading")}>
       {Array.from({ length: rows }, (_, i) => (
         <div className="loading-row" key={i}>
           <Skeleton w={44} h={44} r={12} />
@@ -286,6 +306,7 @@ export function Async({ state, skeleton, children }) {
  * Escape or dragging the handle down. Exit is faster than entry.
  */
 export function Sheet({ open, onClose, title, children, footer, label }) {
+  const t = useT();
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
   const panel = useRef(null);
@@ -297,8 +318,8 @@ export function Sheet({ open, onClose, title, children, footer, label }) {
       requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)));
     } else if (mounted) {
       setVisible(false);
-      const t = setTimeout(() => setMounted(false), 300);
-      return () => clearTimeout(t);
+      const timer = setTimeout(() => setMounted(false), 300);
+      return () => clearTimeout(timer);
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -330,8 +351,8 @@ export function Sheet({ open, onClose, title, children, footer, label }) {
   };
   const onPointerUp = () => {
     if (!drag.current) return;
-    const { dy, t } = drag.current;
-    const velocity = dy / Math.max(1, Date.now() - t);
+    const { dy, t: startedAt } = drag.current;
+    const velocity = dy / Math.max(1, Date.now() - startedAt);
     panel.current.style.transition = "";
     panel.current.style.transform = "";
     drag.current = null;
@@ -341,13 +362,13 @@ export function Sheet({ open, onClose, title, children, footer, label }) {
   return createPortal(
     <div className={cx("sheet-root", visible && "is-open")}>
       <div className="sheet-scrim" onClick={onClose} aria-hidden />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={label || title} ref={panel} tabIndex={-1}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={tx(t, label || title)} ref={panel} tabIndex={-1}>
         <div className="sheet-grab" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
           <span />
         </div>
         {title ? (
           <div className="sheet-head">
-            <h2>{title}</h2>
+            <h2>{tx(t, title)}</h2>
             <IconButton icon={X} label="Close" onClick={onClose} />
           </div>
         ) : null}
@@ -364,23 +385,25 @@ export function StickyBar({ children, className }) {
 }
 
 export function Notice({ tone = "neutral", icon: Icon, children, title }) {
+  const t = useT();
   return (
     <div className={cx("notice", `notice-${tone}`)} role={tone === "error" ? "alert" : undefined}>
       {Icon ? <Icon size={18} strokeWidth={1.75} aria-hidden /> : null}
       <div>
-        {title ? <strong>{title}</strong> : null}
-        {children ? <span>{children}</span> : null}
+        {title ? <strong>{tx(t, title)}</strong> : null}
+        {children ? <span>{tx(t, children)}</span> : null}
       </div>
     </div>
   );
 }
 
 export function KeyValue({ items }) {
+  const t = useT();
   return (
     <dl className="kv">
       {items.filter(Boolean).map(([k, v]) => (
         <div key={k}>
-          <dt>{k}</dt>
+          <dt>{tx(t, k)}</dt>
           <dd>{v}</dd>
         </div>
       ))}
@@ -389,10 +412,11 @@ export function KeyValue({ items }) {
 }
 
 export function Disclosure({ title, children, defaultOpen }) {
+  const t = useT();
   return (
     <details className="disclosure" open={defaultOpen}>
       <summary>
-        <span>{title}</span>
+        <span>{tx(t, title)}</span>
         <ChevronRight size={18} aria-hidden className="disclosure-chev" />
       </summary>
       <div className="disclosure-body">{children}</div>

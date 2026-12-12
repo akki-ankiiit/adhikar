@@ -4,6 +4,7 @@ import { api, newKey } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
 import { Async, Button, EmptyState, Field, IconButton, KeyValue, Notice, Sheet, Skeleton, StickyBar, TopBar, cx } from "../../components/ui.jsx";
+import { useT } from "../../lib/i18n.js";
 import { formatNumber, formatDateTime } from "../../lib/format.js";
 import { saveReceipt } from "../../lib/receipt.js";
 import ReceiptPrinter from "../../components/kokonutui/receipt-printer.tsx";
@@ -28,16 +29,17 @@ const STEPS = [["amount", "Amount"], ["method", "Account"], ["confirm", "Review"
 
 /** Shared header for the three steps: back, a labelled step bar, and the coin with the number that matters */
 function RedeemHero({ step, onBack, children }) {
+  const t = useT();
   const at = STEPS.findIndex(([k]) => k === step);
   return (
     <section className={cx("rd-hero", `is-${step}`)}>
       <header className="rd-bar">
-        <IconButton icon={ArrowLeft} label="Back" onClick={onBack} />
-        <h1>Redeem cash</h1>
-        <ol className="rd-dots" aria-label={`Step ${at + 1} of ${STEPS.length}: ${STEPS[at][1]}`}>
+        <IconButton icon={ArrowLeft} label={t("Back")} onClick={onBack} />
+        <h1>{t("Redeem cash")}</h1>
+        <ol className="rd-dots" aria-label={t("Step {n} of {total}: {label}", { n: at + 1, total: STEPS.length, label: t(STEPS[at][1]) })}>
           {STEPS.map(([k, label], i) => (
             <li key={k} className={cx(i === at && "is-current", i < at && "is-done")} aria-current={i === at ? "step" : undefined}>
-              <span className="sr-only">{label}</span>
+              <span className="sr-only">{t(label)}</span>
             </li>
           ))}
         </ol>
@@ -48,6 +50,7 @@ function RedeemHero({ step, onBack, children }) {
 }
 
 export function Redeem() {
+  const t = useT();
   const { navigate, back } = useRouter();
   const { invalidate, toast } = useApp();
   const wallet = useApi(() => api.wallet(), []);
@@ -84,7 +87,7 @@ export function Redeem() {
     ? [500, 1000, 1500]
         .filter((v) => v >= (w.cash?.min || 1) && v < cap)
         .map((v) => ({ label: formatNumber(v), value: v }))
-        .concat({ label: "Max", value: cap })
+        .concat({ label: t("Max"), value: cap })
     : [];
 
   const leave = () => {
@@ -123,7 +126,7 @@ export function Redeem() {
   const youGet = (
     <div className="rd-sum">
       <GoldCoin size={72} />
-      <p className="rd-sum-label">You get</p>
+      <p className="rd-sum-label">{t("You get")}</p>
       <p className="rd-sum-value tnum"><Rupees value={cash} /></p>
     </div>
   );
@@ -143,9 +146,9 @@ export function Redeem() {
       {step === "amount" ? (
         <div className="rd-body rd-amount">
           <div className="rd-stage" onClick={() => amountInput.current?.focus()}>
-            <p className="rd-prompt">Enter points</p>
+            <p className="rd-prompt">{t("Enter points")}</p>
             <div className={cx("redeem-input", touched && amount && amountError && "has-error")}>
-              <label htmlFor="redeem-points" className="sr-only">Points to redeem</label>
+              <label htmlFor="redeem-points" className="sr-only">{t("Points to redeem")}</label>
               <input
                 id="redeem-points"
                 ref={amountInput}
@@ -163,22 +166,22 @@ export function Redeem() {
                 }}
                 onBlur={() => setTouched(true)}
               />
-              <span className="redeem-unit">points</span>
+              <span className="redeem-unit">{t("points")}</span>
             </div>
             <p className={cx("rd-worth tnum", valid && "is-ready")} aria-live="polite">
-              {valid ? <>You get <Rupees value={cash} /></> : <>1 point = <Rupees value={rate} /></>}
+              {valid ? <>{t("You get")} <Rupees value={cash} /></> : <>{t("1 point =")} <Rupees value={rate} /></>}
             </p>
             <p id="redeem-msg" className={cx("redeem-msg tnum", touched && amount && amountError && "is-error")} role={touched && amount && amountError ? "alert" : undefined}>
               {touched && amount && amountError
-                ? amountError
+                ? t(amountError)
                 : w?.cash
-                  ? `${formatNumber(w.cash.min)} – ${formatNumber(w.cash.max)} points per request`
+                  ? t("{min} – {max} points per request", { min: formatNumber(w.cash.min), max: formatNumber(w.cash.max) })
                   : "\u00a0"}
             </p>
           </div>
           <div className="rd-foot">
             {quick.length ? (
-              <div className="redeem-quick" role="group" aria-label="Quick amounts">
+              <div className="redeem-quick" role="group" aria-label={t("Quick amounts")}>
                 {quick.map((q) => (
                   <button key={q.label} type="button" className={cx("chip", Number(amount) === q.value && "is-active")} onClick={() => { setAmount(String(q.value)); setTouched(true); setError(null); }}>
                     {q.label}
@@ -187,7 +190,7 @@ export function Redeem() {
               </div>
             ) : null}
             <div className="rd-balance" aria-live="polite">
-              <p className="rd-balance-label">Balance after redeeming</p>
+              <p className="rd-balance-label">{t("Balance after redeeming")}</p>
               <p className={cx("rd-balance-value tnum", valid && "is-changed")}>{w ? formatNumber(Math.max(0, w.available - (valid ? n : 0))) : <Skeleton h={38} w={96} r={8} />}</p>
             </div>
           </div>
@@ -196,20 +199,20 @@ export function Redeem() {
 
       {step === "method" ? (
         <div className="rd-body rd-method">
-          <h2 className="rd-heading">Send it to</h2>
+          <h2 className="rd-heading">{t("Send it to")}</h2>
           <Async state={methods}>
             {(list) => (
               <>
                 {list.length ? (
-                  <div className="rd-list" role="radiogroup" aria-label="Payment method">
+                  <div className="rd-list" role="radiogroup" aria-label={t("Payment method")}>
                     {list.map((m) => (
                       <button key={m.id} role="radio" aria-checked={methodId === m.id} className={cx("rd-opt", methodId === m.id && "is-selected")} onClick={() => setMethodId(m.id)}>
                         <span className="rd-opt-icon">{m.kind === "bank" ? <Landmark size={20} strokeWidth={1.75} aria-hidden /> : <Smartphone size={20} strokeWidth={1.75} aria-hidden />}</span>
                         <span className="rd-opt-body">
-                          <strong>{m.title}</strong>
+                          <strong>{t(m.title)}</strong>
                           <span className="tnum">
-                            {m.subtitle}
-                            {m.verified ? <span className="rd-verified"><BadgeCheck size={14} strokeWidth={2} aria-hidden /> Verified</span> : null}
+                            {t(m.subtitle)}
+                            {m.verified ? <span className="rd-verified"><BadgeCheck size={14} strokeWidth={2} aria-hidden /> {t("Verified")}</span> : null}
                           </span>
                         </span>
                         <span className="rd-radio" aria-hidden="true">{methodId === m.id ? <Check size={14} strokeWidth={3} /> : null}</span>
@@ -217,61 +220,61 @@ export function Redeem() {
                     ))}
                   </div>
                 ) : (
-                  <EmptyState icon={Landmark} title="Add an account" body="Bank or UPI in your name" />
+                  <EmptyState icon={Landmark} title={t("Add an account")} body={t("Bank or UPI in your name")} />
                 )}
-                <h2 className="rd-heading is-small">Add new</h2>
+                <h2 className="rd-heading is-small">{t("Add new")}</h2>
                 <div className="rd-list">
                   <button className="rd-opt" onClick={() => navigate("/payment-methods/bank?return=redeem")}>
                     <span className="rd-opt-icon is-quiet"><Plus size={20} strokeWidth={1.75} aria-hidden /></span>
-                    <span className="rd-opt-body"><strong>Bank account</strong></span>
+                    <span className="rd-opt-body"><strong>{t("Bank account")}</strong></span>
                     <ChevronRight size={18} className="row-chevron" aria-hidden />
                   </button>
                   <button className="rd-opt" onClick={() => navigate("/payment-methods/upi?return=redeem")}>
                     <span className="rd-opt-icon is-quiet"><Plus size={20} strokeWidth={1.75} aria-hidden /></span>
-                    <span className="rd-opt-body"><strong>UPI ID</strong></span>
+                    <span className="rd-opt-body"><strong>{t("UPI ID")}</strong></span>
                     <ChevronRight size={18} className="row-chevron" aria-hidden />
                   </button>
                 </div>
               </>
             )}
           </Async>
-          <p className="rd-note rd-foot"><ShieldCheck size={16} strokeWidth={1.75} aria-hidden /> Paid straight to your account</p>
+          <p className="rd-note rd-foot"><ShieldCheck size={16} strokeWidth={1.75} aria-hidden /> {t("Paid straight to your account")}</p>
         </div>
       ) : null}
 
       {step === "confirm" && method ? (
         <div className="rd-body rd-review">
-          <h2 className="rd-heading">Review</h2>
+          <h2 className="rd-heading">{t("Review")}</h2>
           <dl className="rd-card">
             <div>
-              <dt>Points</dt>
+              <dt>{t("Points")}</dt>
               <dd className="tnum">{formatNumber(n)}</dd>
             </div>
             <div>
-              <dt>Send to</dt>
-              <dd>{method.title}<span className="tnum">{method.subtitle}</span></dd>
+              <dt>{t("Send to")}</dt>
+              <dd>{t(method.title)}<span className="tnum">{t(method.subtitle)}</span></dd>
             </div>
             <div>
-              <dt>Fee</dt>
-              <dd>None</dd>
+              <dt>{t("Fee")}</dt>
+              <dd>{t("None")}</dd>
             </div>
             <div>
-              <dt>Left after</dt>
+              <dt>{t("Left after")}</dt>
               <dd className="tnum">{formatNumber(w.available - n)}</dd>
             </div>
           </dl>
-          {error ? <Notice tone="error" icon={CircleAlert} title="Couldn't submit">{error.message}</Notice> : null}
-          <p className="rd-note rd-foot"><ShieldCheck size={16} strokeWidth={1.75} aria-hidden /> If the transfer fails, your points come back</p>
+          {error ? <Notice tone="error" icon={CircleAlert} title={t("Couldn't submit")}>{t(error.message)}</Notice> : null}
+          <p className="rd-note rd-foot"><ShieldCheck size={16} strokeWidth={1.75} aria-hidden /> {t("If the transfer fails, your points come back")}</p>
         </div>
       ) : null}
 
       <StickyBar>
         {step === "amount" ? (
-          <Button block disabled={!w || !!amountError} onClick={() => { setTouched(true); if (!amountError) setStep("method"); }}>Continue</Button>
+          <Button block disabled={!w || !!amountError} onClick={() => { setTouched(true); if (!amountError) setStep("method"); }}>{t("Continue")}</Button>
         ) : step === "method" ? (
-          <Button block disabled={!method} onClick={() => setStep("confirm")}>Continue</Button>
+          <Button block disabled={!method} onClick={() => setStep("confirm")}>{t("Continue")}</Button>
         ) : (
-          <Button block loading={submitting} onClick={confirm}>Redeem <Rupees value={cash} /></Button>
+          <Button block loading={submitting} onClick={confirm}>{t("Redeem")} <Rupees value={cash} /></Button>
         )}
       </StickyBar>
     </div>
@@ -283,6 +286,7 @@ export function Redeem() {
  * lands face-forward when it succeeds, and only then the result and receipt appear.
  */
 function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast }) {
+  const t = useT();
   const [landed, setLanded] = useState(false);
   const sending = step === "sending";
   const failed = result?.status === "failed";
@@ -294,17 +298,17 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
         merchant: "Adhikar",
         order: result.reference,
         date: formatDateTime(result.createdAt),
-        items: [{ name: "Cash redeemed", quantity: 1, price: result.cash }],
+        items: [{ name: t("Cash redeemed"), quantity: 1, price: result.cash }],
         details: [
-          ["Points used", formatNumber(result.points)],
-          ["Paid to", result.destination.title],
-          ["Account", result.destination.subtitle],
-          ["Status", failed ? "Failed" : "Paid"],
-          ["Points left", formatNumber(result.balance)],
+          [t("Points used"), formatNumber(result.points)],
+          [t("Paid to"), t(result.destination.title)],
+          [t("Account"), t(result.destination.subtitle)],
+          [t("Status"), failed ? t("Failed") : t("Paid")],
+          [t("Points left"), formatNumber(result.balance)],
         ],
         total: result.cash,
         currency: "₹",
-        footer: failed ? "Points returned to your wallet" : "Paid successfully",
+        footer: failed ? t("Points returned to your wallet") : t("Paid successfully"),
         formatMoney: formatNumber,
       }
     : null;
@@ -312,15 +316,15 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
   const save = async () => {
     try {
       await saveReceipt(receipt, `Adhikar-receipt-${result.reference}.png`);
-      toast("Receipt saved");
+      toast(t("Receipt saved"));
     } catch (e) {
-      toast(e.message, "error");
+      toast(t(e.message), "error");
     }
   };
 
   return (
     <div className={cx("screen rd-result", landed && "is-landed")} aria-busy={sending || undefined}>
-      <section className="rd-hero rd-result-hero">
+      <section className={cx("rd-hero rd-result-hero", landed && !failed && "is-ok")}>
         <span className="rd-result-coin">
           <GoldCoin size={landed ? 96 : 128} motion={sending ? "spin" : "settle"} onSettled={() => setLanded(true)} />
           <span className={cx("rd-badge", failed && "is-failed")} aria-hidden="true">
@@ -330,18 +334,18 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
         <div className="rd-result-text" role="status" aria-live="polite">
           {landed ? (
             <>
-              <p className="rd-sum-label">{failed ? "Transfer failed" : "Cash sent"}</p>
+              <p className="rd-sum-label">{failed ? t("Transfer failed") : t("Cash sent")}</p>
               <h1 className="rd-sum-value tnum"><Rupees value={cash} /></h1>
               <p className="rd-sum-sub">
-                {failed ? "Your points are back in your wallet" : <>Paid to {dest.title} <span className="tnum">{dest.subtitle}</span></>}
+                {failed ? t("Your points are back in your wallet") : <>{t("Paid to {bank}", { bank: t(dest.title) })} <span className="tnum">{t(dest.subtitle)}</span></>}
               </p>
             </>
           ) : (
             <>
-              <p className="rd-sum-label">Sending</p>
+              <p className="rd-sum-label">{t("Sending")}</p>
               <h1 className="rd-sum-value tnum"><Rupees value={cash} /></h1>
               <p className="rd-sum-sub">
-                To {dest?.title} <span className="tnum">{dest?.subtitle}</span>
+                {t("To {bank}", { bank: t(dest?.title) })} <span className="tnum">{t(dest?.subtitle)}</span>
               </p>
             </>
           )}
@@ -351,19 +355,19 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
         <>
           <dl className="rd-card rd-result-card">
             <div>
-              <dt>Points used</dt>
+              <dt>{t("Points used")}</dt>
               <dd className="tnum">{formatNumber(result.points)}</dd>
             </div>
             <div>
-              <dt>Paid to</dt>
-              <dd>{result.destination.title}<span className="tnum">{result.destination.subtitle}</span></dd>
+              <dt>{t("Paid to")}</dt>
+              <dd>{t(result.destination.title)}<span className="tnum">{t(result.destination.subtitle)}</span></dd>
             </div>
             <div>
-              <dt>Reference</dt>
+              <dt>{t("Reference")}</dt>
               <dd className="tnum">{result.reference}</dd>
             </div>
             <div>
-              <dt>Points left</dt>
+              <dt>{t("Points left")}</dt>
               <dd className="tnum">{formatNumber(result.balance)}</dd>
             </div>
           </dl>
@@ -381,11 +385,12 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
               currency="₹"
               tax={0}
               showSubtotal={false}
+              tone={receipt.tone}
             />
           </div>
           <StickyBar className="rd-result-actions">
-            <Button variant="secondary" icon={Download} onClick={save}>Save</Button>
-            <Button block onClick={() => navigate("/", { replace: true })}>Done</Button>
+            <Button variant="secondary" icon={Download} onClick={save}>{t("Save")}</Button>
+            <Button block onClick={() => navigate("/", { replace: true })}>{t("Done")}</Button>
           </StickyBar>
         </>
       ) : null}
@@ -394,6 +399,7 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
 }
 
 export function PaymentMethods() {
+  const t = useT();
   const { navigate } = useRouter();
   const { invalidate, toast } = useApp();
   const state = useApi(() => api.paymentMethods(), []);
@@ -403,18 +409,18 @@ export function PaymentMethods() {
     setBusy(true);
     try {
       await api.removeMethod(removing.id);
-      toast("Removed");
+      toast(t("Removed"));
       setRemoving(null);
       invalidate();
     } catch (e) {
-      toast(e.message, "error");
+      toast(t(e.message), "error");
     } finally {
       setBusy(false);
     }
   };
   return (
     <div className="screen">
-      <TopBar title="Bank and UPI" fallback="/wallet" />
+      <TopBar title={t("Bank and UPI")} fallback="/wallet" />
       <Async state={state}>
         {(list) => (
           <div className="pad">
@@ -424,22 +430,22 @@ export function PaymentMethods() {
                   <div key={m.id} className="method is-static">
                     <span className="method-icon">{m.kind === "bank" ? <Landmark size={20} strokeWidth={1.6} /> : <Smartphone size={20} strokeWidth={1.6} />}</span>
                     <span className="method-body">
-                      <strong>{m.title}</strong>
-                      <span className="tnum">{m.subtitle}{m.ifsc ? ` · ${m.ifsc}` : ""}</span>
+                      <strong>{t(m.title)}</strong>
+                      <span className="tnum">{t(m.subtitle)}{m.ifsc ? ` · ${m.ifsc}` : ""}</span>
                       <span>{m.holder}</span>
                     </span>
-                    <button className="icon-btn" aria-label={`Remove ${m.title} ${m.subtitle}`} onClick={() => setRemoving(m)}>
+                    <button className="icon-btn" aria-label={t("Remove {account}", { account: `${t(m.title)} ${t(m.subtitle)}` })} onClick={() => setRemoving(m)}>
                       <Trash2 size={18} strokeWidth={1.75} aria-hidden />
                     </button>
                   </div>
                 ))}
               </div>
             ) : (
-              <EmptyState icon={Landmark} title="No accounts yet" />
+              <EmptyState icon={Landmark} title={t("No accounts yet")} />
             )}
             <div className="btn-row">
-              <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/bank")}>Bank</Button>
-              <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/upi")}>UPI</Button>
+              <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/bank")}>{t("Bank")}</Button>
+              <Button variant="secondary" icon={Plus} onClick={() => navigate("/payment-methods/upi")}>{t("UPI")}</Button>
             </div>
           </div>
         )}
@@ -447,10 +453,10 @@ export function PaymentMethods() {
       <Sheet
         open={!!removing}
         onClose={() => setRemoving(null)}
-        title="Remove account?"
-        footer={<div className="btn-row"><Button variant="secondary" onClick={() => setRemoving(null)}>Keep</Button><Button variant="danger" loading={busy} onClick={remove}>Remove</Button></div>}
+        title={t("Remove account?")}
+        footer={<div className="btn-row"><Button variant="secondary" onClick={() => setRemoving(null)}>{t("Keep")}</Button><Button variant="danger" loading={busy} onClick={remove}>{t("Remove")}</Button></div>}
       >
-        <p className="sheet-note">{removing?.title} {removing?.subtitle}</p>
+        <p className="sheet-note">{removing ? t(removing.title) : null} {removing ? t(removing.subtitle) : null}</p>
       </Sheet>
     </div>
   );
@@ -462,6 +468,7 @@ function useReturn(query) {
 }
 
 export function AddBank({ query }) {
+  const t = useT();
   const { invalidate, toast } = useApp();
   const done = useReturn(query);
   const [f, setF] = useState({ holder: "", account: "", confirm: "", ifsc: "" });
@@ -488,7 +495,7 @@ export function AddBank({ query }) {
     api
       .lookupIfsc(f.ifsc)
       .then((b) => alive && (setBank(b), setLookup("ok")))
-      .catch((e) => alive && (setLookup("error"), setErrors((x) => ({ ...x, ifsc: e.message }))));
+      .catch((e) => alive && (setLookup("error"), setErrors((x) => ({ ...x, ifsc: t(e.message) }))));
     return () => {
       alive = false;
     };
@@ -496,10 +503,10 @@ export function AddBank({ query }) {
 
   const submit = async () => {
     const errs = {
-      holder: validateAccountHolder(f.holder),
-      account: validateAccountNumber(f.account),
-      confirm: f.confirm !== f.account ? "Account numbers don't match" : null,
-      ifsc: validateIfsc(f.ifsc) || (lookup === "error" ? errors.ifsc : null),
+      holder: t(validateAccountHolder(f.holder)),
+      account: t(validateAccountNumber(f.account)),
+      confirm: f.confirm !== f.account ? t("Account numbers don't match") : null,
+      ifsc: t(validateIfsc(f.ifsc)) || (lookup === "error" ? errors.ifsc : null),
     };
     setErrors(errs);
     if (Object.values(errs).some(Boolean) || !bank) return;
@@ -508,10 +515,10 @@ export function AddBank({ query }) {
     try {
       await api.addBank({ holder: f.holder, account: f.account, ifsc: f.ifsc }, key);
       invalidate();
-      toast("Bank account added");
+      toast(t("Bank account added"));
       done();
     } catch (e) {
-      setError(e.message);
+      setError(t(e.message));
     } finally {
       setSaving(false);
     }
@@ -519,20 +526,20 @@ export function AddBank({ query }) {
 
   return (
     <div className="screen has-sticky">
-      <TopBar title="Add bank" fallback="/payment-methods" />
+      <TopBar title={t("Add bank")} fallback="/payment-methods" />
       <div className="pad form">
-        <Field label="Name" autoComplete="name" value={f.holder} onChange={set("holder")} error={errors.holder} hint="As on passbook" />
-        <Field label="Account number" type="password" inputMode="numeric" autoComplete="off" value={f.account} onChange={set("account")} error={errors.account} />
-        <Field label="Re-enter account number" inputMode="numeric" autoComplete="off" value={f.confirm} onChange={set("confirm")} error={errors.confirm} onPaste={(e) => e.preventDefault()} />
+        <Field label={t("Name")} autoComplete="name" value={f.holder} onChange={set("holder")} error={errors.holder} hint={t("As on passbook")} />
+        <Field label={t("Account number")} type="password" inputMode="numeric" autoComplete="off" value={f.account} onChange={set("account")} error={errors.account} />
+        <Field label={t("Re-enter account number")} inputMode="numeric" autoComplete="off" value={f.confirm} onChange={set("confirm")} error={errors.confirm} onPaste={(e) => e.preventDefault()} />
         <Field
-          label="IFSC code"
+          label={t("IFSC code")}
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
           value={f.ifsc}
           onChange={set("ifsc")}
           error={errors.ifsc}
-          hint={lookup === "loading" ? "Checking…" : "On your cheque book"}
+          hint={lookup === "loading" ? t("Checking…") : t("On your cheque book")}
         />
         {bank ? (
           <div className="resolved">
@@ -541,16 +548,17 @@ export function AddBank({ query }) {
           </div>
         ) : null}
         {error ? <Notice tone="error" icon={CircleAlert}>{error}</Notice> : null}
-        <p className="caption">Only the last 4 digits are shown</p>
+        <p className="caption">{t("Only the last 4 digits are shown")}</p>
       </div>
       <StickyBar>
-        <Button block loading={saving} onClick={submit} disabled={lookup === "loading"}>Save</Button>
+        <Button block loading={saving} onClick={submit} disabled={lookup === "loading"}>{t("Save")}</Button>
       </StickyBar>
     </div>
   );
 }
 
 export function AddUpi({ query }) {
+  const t = useT();
   const { invalidate, toast } = useApp();
   const done = useReturn(query);
   const [upi, setUpi] = useState("");
@@ -562,13 +570,13 @@ export function AddUpi({ query }) {
 
   const verify = async () => {
     const err = validateUpi(upi);
-    if (err) return setError(err);
+    if (err) return setError(t(err));
     setChecking(true);
     setError(null);
     try {
       setVerified(await api.verifyUpi(upi));
     } catch (e) {
-      setError(e.message);
+      setError(t(e.message));
     } finally {
       setChecking(false);
     }
@@ -578,10 +586,10 @@ export function AddUpi({ query }) {
     try {
       await api.addUpi(upi, key);
       invalidate();
-      toast("UPI ID added");
+      toast(t("UPI ID added"));
       done();
     } catch (e) {
-      setError(e.message);
+      setError(t(e.message));
       setVerified(null);
     } finally {
       setSaving(false);
@@ -589,10 +597,10 @@ export function AddUpi({ query }) {
   };
   return (
     <div className="screen has-sticky">
-      <TopBar title="Add UPI ID" fallback="/payment-methods" />
+      <TopBar title={t("Add UPI ID")} fallback="/payment-methods" />
       <div className="pad form">
         <Field
-          label="UPI ID"
+          label={t("UPI ID")}
           placeholder="name@upi"
           autoCapitalize="none"
           autoComplete="off"
@@ -600,17 +608,17 @@ export function AddUpi({ query }) {
           value={upi}
           onChange={(e) => { setUpi(e.target.value.trim()); setVerified(null); setError(null); }}
           error={error}
-          suffix={<button type="button" className="text-link" onClick={verify} disabled={checking || !upi}>{checking ? "Checking…" : "Verify"}</button>}
+          suffix={<button type="button" className="text-link" onClick={verify} disabled={checking || !upi}>{checking ? t("Checking…") : t("Verify")}</button>}
         />
         {verified ? (
           <div className="resolved">
             <BadgeCheck size={18} aria-hidden />
-            <span><strong>{verified.name}</strong>Verified</span>
+            <span><strong>{verified.name}</strong>{t("Verified")}</span>
           </div>
         ) : null}
       </div>
       <StickyBar>
-        <Button block disabled={!verified} loading={saving} onClick={save}>Save</Button>
+        <Button block disabled={!verified} loading={saving} onClick={save}>{t("Save")}</Button>
       </StickyBar>
     </div>
   );

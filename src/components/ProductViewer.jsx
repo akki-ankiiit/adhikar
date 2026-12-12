@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { cx } from "./ui.jsx";
+import { useT } from "../lib/i18n.js";
 
 let three;
 const loadThree = () =>
@@ -23,7 +24,13 @@ const IDLE_MS = 1800; // wait after a drag before spinning again
  * dragged to turn, and keeps its momentum after a flick. Without WebGL it
  * shows the flat `fallback` image instead.
  */
-export default function ProductViewer({ model, fallback, label, className }) {
+/**
+ * `hold`: keep the front of the pack facing out. Instead of a full turn it sways
+ * gently either side of its starting angle, and after a drag it eases back.
+ * Used where the pack is a picture of the product, not a thing to inspect.
+ */
+export default function ProductViewer({ model, fallback, label, className, hold = false }) {
+  const t = useT();
   const host = useRef(null);
   const [state, setState] = useState("loading"); // loading | ready | failed
 
@@ -48,8 +55,9 @@ export default function ProductViewer({ model, fallback, label, className }) {
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1;
+        // Neutral keeps the printed colours true; ACES washed whites out and dulled the reds and blues
+        renderer.toneMapping = THREE.NeutralToneMapping;
+        renderer.toneMappingExposure = 0.92;
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         const canvas = renderer.domElement;
@@ -60,16 +68,21 @@ export default function ProductViewer({ model, fallback, label, className }) {
         const pmrem = new THREE.PMREMGenerator(renderer);
         const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
         scene.environment = envTex;
-        scene.environmentIntensity = 0.9;
+        // Low ambient reflection: enough to lift the shadow side, not enough to mirror the room
+        scene.environmentIntensity = 0.42;
 
-        const key = new THREE.DirectionalLight(0xffffff, 1.6);
-        key.position.set(0.5, 1.6, 0.9);
+        // Warm key from the front left, cool fill from the right: a clear light-to-shade turn on every face
+        const key = new THREE.DirectionalLight(0xfff4e6, 2.3);
+        key.position.set(-0.7, 2.3, 1.3);
         key.castShadow = true;
         key.shadow.mapSize.set(1024, 1024);
         key.shadow.radius = 7;
         key.shadow.bias = -0.0004;
         Object.assign(key.shadow.camera, { left: -0.6, right: 0.6, top: 0.6, bottom: -0.6, near: 0.1, far: 4 });
         scene.add(key);
+        const fill = new THREE.DirectionalLight(0xdfe8ff, 0.5);
+        fill.position.set(1.6, 0.7, 0.8);
+        scene.add(fill);
 
         // Pack, scaled so its height is 1 and its base sits on y = 0
         const pack = gltf.scene.clone(true);
@@ -78,9 +91,22 @@ export default function ProductViewer({ model, fallback, label, className }) {
         const centre = box.getCenter(new THREE.Vector3());
         pack.position.set(-centre.x, -box.min.y, -centre.z);
         pack.traverse((o) => {
-          if (o.isMesh) {
-            o.castShadow = true;
-            o.receiveShadow = false;
+          if (!o.isMesh) return;
+          o.castShadow = true;
+          o.receiveShadow = false;
+          // Printed paper and moulded plastic are matte: tame the glossy specular the files ship with
+          for (const m of [].concat(o.material)) {
+            if (!m || m.userData.matte) continue;
+            m.userData.matte = true;
+            const plastic = "clearcoat" in m && m.clearcoat > 0;
+            m.roughness = plastic ? Math.max(m.roughness ?? 0.5, 0.55) : Math.max(m.roughness ?? 1, 0.82);
+            if ("specularIntensity" in m) m.specularIntensity = plastic ? 0.5 : 0.28;
+            if ("clearcoat" in m) {
+              m.clearcoat = plastic ? 0.12 : 0;
+              m.clearcoatRoughness = 0.6;
+            }
+            m.envMapIntensity = 1;
+            m.needsUpdate = true;
           }
         });
         const k = 1 / size.y;
@@ -138,7 +164,9 @@ export default function ProductViewer({ model, fallback, label, className }) {
         ro.observe(el);
 
         // Rotation: auto spin, drag to turn, momentum after a flick
-        let angle = 0.5;
+        const HOME = 0.5;
+        let angle = HOME;
+        let swayT = 0;
         let vel = 0;
         let spin = 0;
         let dragging = false;
@@ -207,6 +235,12 @@ export default function ProductViewer({ model, fallback, label, className }) {
             if (Math.abs(vel) > 0.02) {
               angle += vel * dt;
               vel *= Math.pow(0.04, dt);
+            } else if (now > idleUntil && hold) {
+              vel = 0;
+              // Sway ±0.3 rad around the front-facing start, easing there from wherever a drag left it
+              swayT += dt;
+              const target = HOME + 0.3 * Math.sin(swayT * 0.7);
+              angle += (target - angle) * Math.min(1, dt * 2.5);
             } else if (now > idleUntil) {
               vel = 0;
               spin += (AUTO_SPEED - spin) * Math.min(1, dt * 2); // ease into the spin
@@ -253,14 +287,14 @@ export default function ProductViewer({ model, fallback, label, className }) {
         renderer.domElement.remove();
       }
     };
-  }, [model]);
+  }, [model, hold]);
 
   return (
     <div
       ref={host}
       className={cx("pv", `is-${state}`, className)}
       role="img"
-      aria-label={label ? `${label}, 3D view. Drag to turn.` : "3D view. Drag to turn."}
+      aria-label={label ? t("{label}, 3D view. Drag to turn.", { label: t(label) }) : t("3D view. Drag to turn.")}
       tabIndex={0}
     >
       {state === "failed" && fallback ? <img className="pv-fallback" src={fallback} alt="" /> : null}

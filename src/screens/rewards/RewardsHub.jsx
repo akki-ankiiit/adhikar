@@ -1,10 +1,12 @@
 import React, { useMemo } from "react";
-import { ReceiptText, Plane, Coins, Gift as GiftIcon } from "lucide-react";
+import { ReceiptText, Plane, Gift as GiftIcon } from "lucide-react";
 import { formatNumber } from "../../lib/format.js";
+import { useT } from "../../lib/i18n.js";
 import { api } from "../../api/client.js";
 import { useApi } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
 import { Async, EmptyState, Filters, Segmented, Skeleton, Button } from "../../components/ui.jsx";
+import GoldCoin from "../../components/GoldCoin.jsx";
 import { TourCard, GiftCard, useRewardSort } from "../../components/rewards.jsx";
 
 const TOUR_FILTERS = [
@@ -24,6 +26,7 @@ function count(items, value) {
 }
 
 export default function RewardsHub({ query }) {
+  const t = useT();
   const { navigate } = useRouter();
   const tab = query.tab === "gifts" ? "gifts" : "tours";
   const filter = query.filter || "all";
@@ -37,9 +40,9 @@ export default function RewardsHub({ query }) {
     const s = q.toString();
     navigate(`/rewards${s ? `?${s}` : ""}`, { replace: true });
   };
-  const filters = (tab === "tours" ? TOUR_FILTERS : GIFT_FILTERS).map((f) => ({ ...f, count: count(state.data, f.value) || undefined }));
+  const filters = (tab === "tours" ? TOUR_FILTERS : GIFT_FILTERS).map((f) => ({ ...f, label: t(f.label), count: count(state.data, f.value) || undefined }));
 
-  // Feature the reward closest to qualification
+  // Feature the reward closest to eligibility
   const featured = useMemo(() => {
     if (filter !== "all" || !items.length) return null;
     return items.find((x) => x.status === "in_progress") || null;
@@ -51,31 +54,36 @@ export default function RewardsHub({ query }) {
       <header className="rewards-hero">
         <div className="rewards-top">
           <Segmented
-            label="Reward type"
+            label={t("Reward type")}
             value={tab}
             onChange={(v) => setQuery({ tab: v, filter: "all" })}
             options={[
-              { value: "tours", label: "Tours" },
-              { value: "gifts", label: "Gifts" },
+              { value: "tours", label: t("Tours") },
+              { value: "gifts", label: t("Gifts") },
             ]}
           />
           <button className="pill-link" onClick={() => navigate("/claims")}>
             <ReceiptText size={18} strokeWidth={1.75} aria-hidden />
-            Claims
+            {t("Claims")}
           </button>
         </div>
-        <div className="rewards-balance">
-          <span className="rewards-balance-icon"><Coins size={22} strokeWidth={1.75} aria-hidden /></span>
-          <div>
-            <small>Your points</small>
-            <strong className="tnum">
-              {wallet.data ? formatNumber(wallet.data.available) : "–"} <span>PTS</span>
-            </strong>
-          </div>
+        <div className="rw-coin">
+          <GoldCoin size={96} />
+          <small>{t("Your points")}</small>
+          <strong className="tnum">{wallet.data ? formatNumber(wallet.data.available) : "–"}</strong>
+          {(() => {
+            const next = (state.data || []).filter((x) => x.status === "in_progress").sort((x, y) => y.progress.percent - x.progress.percent)[0];
+            const ready = (state.data || []).filter((x) => x.status === "eligible").length;
+            return ready ? (
+              <span className="rw-hint">{t("{n} ready to claim", { n: ready })}</span>
+            ) : next ? (
+              <span className="rw-hint tnum">{t("{n} points to {name}", { n: formatNumber(next.progress.remaining), name: t(next.name) })}</span>
+            ) : null;
+          })()}
         </div>
       </header>
       <div className="rewards-sheet">
-      <Filters label="Filter" options={filters} value={filter} onChange={(v) => setQuery({ filter: v })} />
+      <Filters label={t("Filter")} options={filters} value={filter} onChange={(v) => setQuery({ filter: v })} />
       <Async
         state={state}
         skeleton={
@@ -90,20 +98,19 @@ export default function RewardsHub({ query }) {
           items.length === 0 ? (
             <EmptyState
               icon={tab === "tours" ? Plane : GiftIcon}
-              title={filter === "eligible" ? "Nothing to claim yet" : filter === "claimed" ? "No claims yet" : filter === "upcoming" ? "No upcoming tours" : "Nothing here right now"}
-              body={filter === "eligible" ? "Keep earning. Rewards appear here as soon as you qualify." : "Check back soon for new campaigns."}
-              action={filter !== "all" ? <Button variant="secondary" size="sm" onClick={() => setQuery({ filter: "all" })}>Show all</Button> : null}
+              title={t(filter === "eligible" ? "Nothing to claim yet" : filter === "claimed" ? "No claims yet" : filter === "upcoming" ? "No upcoming tours" : "Nothing here right now")}
+              body={t(filter === "eligible" ? "Keep earning. Rewards appear here as soon as you're eligible." : "Check back soon for new campaigns.")}
+              action={filter !== "all" ? <Button variant="secondary" size="sm" onClick={() => setQuery({ filter: "all" })}>{t("Show all")}</Button> : null}
             />
           ) : tab === "tours" ? (
             <div className="tour-list">
-              {featured ? <TourCard tour={featured} featured onOpen={() => navigate(`/tours/${featured.id}`)} /> : null}
-              {rest.map((t) => (
-                <TourCard key={t.id} tour={t} onOpen={() => navigate(`/tours/${t.id}`)} />
+              {(featured ? [featured, ...rest] : rest).map((x) => (
+                <TourCard key={x.id} tour={x} onOpen={() => navigate(`/tours/${x.id}`)} />
               ))}
             </div>
           ) : (
             <div className="gift-list">
-              {featured ? <GiftCard gift={featured} wide onOpen={() => navigate(`/gifts/${featured.id}`)} /> : null}
+              {featured ? <GiftCard gift={featured} onOpen={() => navigate(`/gifts/${featured.id}`)} /> : null}
               <div className="gift-grid">
                 {rest.map((g) => (
                   <GiftCard key={g.id} gift={g} onOpen={() => navigate(`/gifts/${g.id}`)} />

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { cx } from "./ui.jsx";
-
-const MODEL = "/assets/media/gold-coin-rupee.min.glb";
+import { createCoinRig, loadModel, loadThree } from "./coinRig.js";
+import { burstCoins, prepareCoinShower } from "./coinShower.js";
+import { useT } from "../lib/i18n.js";
 
 // One slow, gentle tilt, then a single flip. Repeats.
 const HOLD = 2.4;
@@ -30,22 +31,12 @@ export function coinPose(t) {
   return { y: Math.PI * 2 * easeInOutCubic(u), x: 0 };
 }
 
-let three;
-const loadThree = () =>
-  (three ||= Promise.all([
-    import("three"),
-    import("three/examples/jsm/loaders/GLTFLoader.js"),
-    import("three/examples/jsm/environments/RoomEnvironment.js"),
-  ]).then(([THREE, { GLTFLoader }, { RoomEnvironment }]) => ({ THREE, GLTFLoader, RoomEnvironment })));
-
-let model;
-const loadModel = (GLTFLoader) => (model ||= new GLTFLoader().loadAsync(MODEL));
-
 /**
  * The gold coin, rendered with WebGL. It reserves its box up front so the
  * number next to it never shifts. If WebGL or the model fails, the box stays empty.
  */
-export default function GoldCoin({ size = 48, className, motion = "idle", onSettled }) {
+export default function GoldCoin({ size = 48, className, motion = "idle", onSettled, shower = true }) {
+  const t = useT();
   const host = useRef(null);
   const [ready, setReady] = useState(false);
   // Read by the render loop, so changing motion never rebuilds the WebGL scene
@@ -64,6 +55,7 @@ export default function GoldCoin({ size = 48, className, motion = "idle", onSett
     let renderer;
     let visible = true;
     let io;
+    let idle = 0;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     (async () => {
@@ -79,65 +71,7 @@ export default function GoldCoin({ size = 48, className, motion = "idle", onSett
         renderer.toneMappingExposure = 0.78;
         el.appendChild(renderer.domElement);
 
-        const scene = new THREE.Scene();
-        const pmrem = new THREE.PMREMGenerator(renderer);
-        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-        const key = new THREE.DirectionalLight(0xffffff, 1.2);
-        key.position.set(1.5, 2, 3);
-        scene.add(key);
-
-        // The model lies flat; stand it up so its face looks at the camera
-        const coin = gltf.scene.clone(true);
-        // The source file turns the whole coin 34 degrees about its axis; undo it so the rupee stands upright
-        coin.traverse((o) => {
-          if (/coin.?assembly|curved.?square/i.test(o.name || "")) o.quaternion.identity();
-        });
-        const box = new THREE.Box3().setFromObject(coin);
-        const centre = box.getCenter(new THREE.Vector3());
-        coin.position.sub(centre);
-        // Polish by material: bevels and edge are mirror gold, the face is finely brushed gold,
-        // the raised rupee and engraving stay a darker, softer antique gold so they read against it
-        coin.traverse((o) => {
-          const m = o.isMesh ? o.material : null;
-          if (!m || m.userData.shiny) return;
-          m.userData.shiny = true;
-          const name = m.name || "";
-          const relief = /dark antique|engraving/i.test(name);
-          const mirror = /mirror|milled|edge/i.test(name);
-          const gold = /gold/i.test(name);
-          m.envMapIntensity = relief ? 0.9 : gold ? 1.5 : 1.1;
-          if (relief) {
-            m.roughness = Math.max(m.roughness ?? 0.4, 0.34);
-          } else if (gold) {
-            m.metalness = 1;
-            m.roughness = mirror ? 0.1 : 0.2;
-          }
-          if ("clearcoat" in m) {
-            m.clearcoat = relief ? 0.3 : gold ? 1 : 0.6;
-            m.clearcoatRoughness = relief ? 0.2 : gold ? 0.06 : 0.08;
-          }
-        });
-        // The reverse rupee was modelled for a flip about the other axis, so on our upright flip it
-        // lands upside down: turn it half a revolution about the coin's own axis
-        const up = new THREE.Vector3(0, 1, 0);
-        const half = new THREE.Quaternion().setFromAxisAngle(up, Math.PI);
-        coin.traverse((o) => {
-          if (/reverse/i.test(o.name || "")) {
-            o.position.applyAxisAngle(up, Math.PI);
-            o.quaternion.premultiply(half);
-          }
-        });
-        const upright = new THREE.Group();
-        upright.rotation.x = Math.PI / 2;
-        upright.add(coin);
-        const pivot = new THREE.Group();
-        pivot.add(upright);
-        scene.add(pivot);
-
-        const span = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
-        const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 50);
-        camera.position.set(0, 0, (span / 2 / Math.tan((24 * Math.PI) / 360)) * 1.12);
-        camera.lookAt(0, 0, 0);
+        const { scene, camera, pivot, span } = createCoinRig(THREE, RoomEnvironment, gltf, renderer);
 
         // A soft light that glides across the face now and then, leaving a travelling highlight
         const reach = span * 2.3;
@@ -231,6 +165,8 @@ export default function GoldCoin({ size = 48, className, motion = "idle", onSett
           raf = requestAnimationFrame(tick);
         } else raf = requestAnimationFrame(frame);
         setReady(true);
+        // Get the shower's coin strip ready a moment later, off the critical path, so the first tap is instant
+        idle = window.setTimeout(prepareCoinShower, 700);
       } catch {
         /* no WebGL: leave the space empty */
       }
@@ -238,6 +174,7 @@ export default function GoldCoin({ size = 48, className, motion = "idle", onSett
 
     return () => {
       disposed = true;
+      window.clearTimeout(idle);
       cancelAnimationFrame(raf);
       io?.disconnect();
       if (renderer) {
@@ -248,5 +185,49 @@ export default function GoldCoin({ size = 48, className, motion = "idle", onSett
     };
   }, [size]);
 
-  return <span ref={host} className={cx("gold-coin", ready && "is-ready", className)} style={{ width: size, height: size }} aria-hidden="true" />;
+  // Tapping the coin throws more coins out of it. Not while it is spinning as a loading
+  // indicator, and not when the person asked for less motion.
+  const calm = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const tappable = shower && ready && motion !== "spin" && !calm;
+  const toss = () => {
+    const el = host.current;
+    if (!el) return;
+    el.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(0.9)", offset: 0.22 },
+        { transform: "scale(1.07)", offset: 0.55 },
+        { transform: "scale(1)" },
+      ],
+      { duration: 360, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+    try {
+      navigator.vibrate?.(10);
+    } catch {
+      /* not supported */
+    }
+    burstCoins(el);
+  };
+
+  return (
+    <span
+      ref={host}
+      className={cx("gold-coin", ready && "is-ready", tappable && "is-tappable", className)}
+      style={{ width: size, height: size }}
+      {...(tappable
+        ? {
+            role: "button",
+            tabIndex: 0,
+            "aria-label": t("Make coins fall"),
+            onClick: toss,
+            onKeyDown: (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toss();
+              }
+            },
+          }
+        : { "aria-hidden": "true" })}
+    />
+  );
 }

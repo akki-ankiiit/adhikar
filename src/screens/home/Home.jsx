@@ -33,18 +33,19 @@ function useUnread() {
 }
 
 function HomeHeader({ user }) {
+  const t = useT();
   const { navigate } = useRouter();
   const unread = useUnread();
   return (
     <header className="home-header">
-      <button className="home-id" onClick={() => navigate("/profile")} aria-label="Open profile">
+      <button className="home-id" onClick={() => navigate("/profile")} aria-label={t("Open profile")}>
         <Avatar name={user.name} photo={user.photo} size={44} className="on-hero" />
         <span className="home-id-text">
-          <span className="home-greet">{greetingFor()} · {ROLE_LABEL[user.role]}</span>
+          <span className="home-greet">{t(greetingFor())} · {t(ROLE_LABEL[user.role])}</span>
           <span className="home-name">{user.name}</span>
         </span>
       </button>
-      <IconButton icon={Bell} label={unread ? `Notifications, ${unread} unread` : "Notifications"} badge={unread > 0} className="on-hero" onClick={() => navigate("/notifications")} />
+      <IconButton icon={Bell} label={unread ? t("Notifications, {n} unread", { n: unread }) : t("Notifications")} badge={unread > 0} className="on-hero" onClick={() => navigate("/notifications")} />
     </header>
   );
 }
@@ -63,11 +64,11 @@ function PointsHero({ wallet, mason }) {
       )}
       {w ? <p className="hero-sub is-label">{t("home.available")}</p> : null}
       {!mason && w?.expiring ? (
-        <p className="hero-note tnum">{formatNumber(w.expiring.points)} expire {formatDate(w.expiring.date, { short: true })}</p>
+        <p className="hero-note tnum">{t("{points} expire {date}", { points: formatNumber(w.expiring.points), date: formatDate(w.expiring.date, { short: true }) })}</p>
       ) : null}
       {!mason ? (
         <button className="hero-link" onClick={() => navigate("/wallet")}>
-          <History size={16} aria-hidden /> History
+          <History size={16} aria-hidden /> {t("History")}
         </button>
       ) : null}
     </div>
@@ -75,6 +76,7 @@ function PointsHero({ wallet, mason }) {
 }
 
 function NextReward() {
+  const t = useT();
   const { navigate } = useRouter();
   const tours = useApi(() => api.rewards(), []);
   if (tours.error && !tours.data) return <div className="next-card"><ErrorState error={tours.error} onRetry={tours.reload} compact /></div>;
@@ -98,14 +100,19 @@ function NextReward() {
     <>
       {next ? (
         <article className="next-card">
-          <button className="tour-card-hit" onClick={() => navigate(`/tours/${next.id}`)} aria-label={`View ${next.name}`} />
-          <Img src={next.image} className="next-card-img" ratio="16 / 9" eager />
+          <button className="tour-card-hit" onClick={() => navigate(`/tours/${next.id}`)} aria-label={t("View {name}", { name: t(next.name) })} />
+          <Img src={next.image} className="next-card-img" ratio="21 / 9" eager />
           <div className="next-card-body">
-            <p className="eyebrow">Your next adventure</p>
-            <h2>{next.name}</h2>
-            <p className="next-card-meta">{next.duration}</p>
-            <RewardProgress progress={next.progress} status={next.status} compact />
-            <RewardTiming reward={next} />
+            <p className="eyebrow">{t("Your next adventure")}</p>
+            <h2>{t(next.name)}</h2>
+            <p className="next-card-meta">{t(next.country === "India" ? next.cities[0] : next.country)} · {t(next.duration)}</p>
+            <div className="next-meter" aria-hidden>
+              <span style={{ transform: `scaleX(${Math.min(100, next.progress.percent) / 100})` }} />
+            </div>
+            <p className="next-foot tnum">
+              <span><strong>{formatNumber(next.progress.qualifying)}</strong> / {formatNumber(next.requiredPoints)}</span>
+              <span>{t("{n} to go", { n: formatNumber(next.progress.remaining) })}</span>
+            </p>
           </div>
         </article>
       ) : null}
@@ -113,7 +120,7 @@ function NextReward() {
         <button className="ready-row" onClick={() => navigate("/rewards?filter=eligible")}>
           <BadgeCheck size={20} strokeWidth={1.75} aria-hidden />
           <span>
-            <strong>{eligible.length} ready to claim</strong>
+            <strong>{t("{n} ready to claim", { n: eligible.length })}</strong>
           </span>
           <ChevronRight size={18} aria-hidden />
         </button>
@@ -130,23 +137,22 @@ const BUSINESS = [
 ];
 
 function Shortcuts({ items }) {
+  const t = useT();
   const { navigate } = useRouter();
   return (
-    <div className="tool-cards">
+    <nav className="tool-row" aria-label={t("Business")}>
       {items.map((x) => (
-        <button key={x.id} className="tool-card" onClick={() => navigate(x.to)}>
-          <span className="tool-card-icon"><x.icon size={24} strokeWidth={1.75} aria-hidden /></span>
-          <span className="tool-card-text">
-            <strong>{x.label}</strong>
-            <span>{x.hint}</span>
-          </span>
+        <button key={x.id} className="tool-item" onClick={() => navigate(x.to)}>
+          <span className="tool-item-icon"><x.icon size={24} strokeWidth={1.75} aria-hidden /></span>
+          <span className="tool-item-label">{t(x.label)}</span>
         </button>
       ))}
-    </div>
+    </nav>
   );
 }
 
 function Lifestyle() {
+  const t = useT();
   const { navigate } = useRouter();
   const items = [
     { id: "tours", title: "Tours", image: "island", to: "/rewards?tab=tours" },
@@ -159,7 +165,7 @@ function Lifestyle() {
         <button key={x.id} className="rail-card" onClick={() => navigate(x.to)}>
           <Img src={x.image} className="rail-img" ratio="4 / 5" />
           <span className="rail-text">
-            <strong>{x.title}</strong>
+            <strong>{t(x.title)}</strong>
           </span>
         </button>
       ))}
@@ -168,68 +174,62 @@ function Lifestyle() {
 }
 
 function TeamPreview() {
+  const t = useT();
   const { navigate } = useRouter();
   const summary = useApi(() => api.teamSummary("today"), []);
   const top = useApi(() => api.leaderboard({ period: "today", metric: "earned", limit: 3 }), []);
   const s = summary.data;
+  const rows = (top.data?.items || []).filter((r) => r.value > 0).slice(0, 3);
   return (
-    <Section title="Team today" id="team-h" action={<TextLink to="/team">See all</TextLink>}>
+    <Section title={t("Team today")} id="team-h">
       {summary.error && !s ? (
         <ErrorState error={summary.error} onRetry={summary.reload} compact />
       ) : (
-        <div className="stat-strip">
-          <div>
-            <span className="stat-value tnum">{s ? formatNumber(s.linked) : "—"}</span>
-            <span className="stat-label">Mistris</span>
-          </div>
-          <div>
-            <span className="stat-value tnum">{s ? formatNumber(s.earned) : "—"}</span>
-            <span className="stat-label">Earned</span>
-          </div>
-          <div>
-            <span className="stat-value tnum">{s ? formatNumber(s.redeemed) : "—"}</span>
-            <span className="stat-label">Redeemed</span>
-          </div>
-        </div>
+        <button className="tm-card" onClick={() => navigate("/team")} aria-label={t("Open team")}>
+          <span className="tm-top">
+            <span className="tm-total">
+              <strong className="tnum">{s ? `+${formatNumber(s.earned)}` : "—"}</strong>
+              <span>{t("points earned today")}</span>
+            </span>
+            <ChevronRight size={20} aria-hidden />
+          </span>
+          {rows.length ? (
+            <span className="tm-rows">
+              {rows.map((r, i) => (
+                <span key={r.id} className="tm-row">
+                  <span className="tm-rank tnum">{i + 1}</span>
+                  <Avatar name={r.name} photo={r.photo} size={36} />
+                  <span className="tm-name">{r.name}</span>
+                  <span className="tm-val tnum">+{formatNumber(r.value)}</span>
+                </span>
+              ))}
+            </span>
+          ) : top.data ? (
+            <span className="tm-empty">{t("No scans yet")}</span>
+          ) : (
+            <span className="tm-rows"><Skeleton h={36} /><Skeleton h={36} /><Skeleton h={36} /></span>
+          )}
+        </button>
       )}
-      <div className="list-card">
-        <p className="list-card-title">Most active</p>
-        {top.data?.items?.filter((r) => r.value > 0).length ? (
-          top.data.items.filter((r) => r.value > 0).map((r) => (
-            <button key={r.id} className="lb-mini" onClick={() => navigate(`/team/${r.id}`)}>
-              <span className="lb-rank tnum">{r.rank}</span>
-              <Avatar name={r.name} size={36} />
-              <span className="lb-name">{r.name}</span>
-              <span className="lb-val tnum">+{formatNumber(r.value)}</span>
-            </button>
-          ))
-        ) : top.data ? (
-          <p className="list-card-empty">No scans yet</p>
-        ) : (
-          <div style={{ display: "grid", gap: 12, padding: "4px 0" }}>
-            <Skeleton h={36} />
-            <Skeleton h={36} />
-          </div>
-        )}
-      </div>
     </Section>
   );
 }
 
 function LeadsPreview() {
+  const t = useT();
   const { navigate } = useRouter();
   const leads = useApi(() => api.leads(), []);
   const items = (leads.data || []).filter((l) => ["new", "contacted"].includes(l.status)).slice(0, 2);
   if (!leads.data || !items.length) return null;
   return (
-    <Section title="New leads" id="leads-h" action={<TextLink to="/business/leads">See all</TextLink>}>
+    <Section title={t("New leads")} id="leads-h" action={<TextLink to="/business/leads">{t("See all")}</TextLink>}>
       <div className="list-card">
         {items.map((l) => (
           <button key={l.id} className="lead-mini" onClick={() => navigate(`/business/leads/${l.id}`)}>
             <Img src={l.image} className="lead-mini-img" />
             <span className="lead-mini-body">
               <strong>{l.name}</strong>
-              <span><MapPin size={14} aria-hidden /> {l.city}</span>
+              <span><MapPin size={14} aria-hidden /> {t(l.city)}</span>
             </span>
             <ChevronRight size={18} className="row-chevron" aria-hidden />
           </button>
@@ -240,6 +240,7 @@ function LeadsPreview() {
 }
 
 function PartnerHome({ user }) {
+  const t = useT();
   const wallet = useApi(() => api.wallet(), []);
   const contractor = user.role === "contractor";
   return (
@@ -250,14 +251,13 @@ function PartnerHome({ user }) {
       </div>
       <div className="home-body">
         <NextReward />
-        <Section title="Business" id="biz-h">
+        <Section title={t("Business")} id="biz-h">
           <Shortcuts items={BUSINESS} />
         </Section>
-        {!contractor ? <LeadsPreview /> : null}
-        <Section title="Rewards" id="life-h">
+        {contractor ? <TeamPreview /> : <LeadsPreview />}
+        <Section title={t("Rewards")} id="life-h">
           <Lifestyle />
         </Section>
-        {contractor ? <TeamPreview /> : null}
       </div>
     </div>
   );
@@ -293,13 +293,13 @@ function MasonHome({ user }) {
         </div>
       </div>
       <div className="home-body home-sheet">
-        <Section title="Recent activity" id="act-h" action={<TextLink to="/wallet">See all</TextLink>}>
+        <Section title={t("Recent activity")} id="act-h" action={<TextLink to="/wallet">{t("See all")}</TextLink>}>
           <div className="list-card">
             {ledger.data ? (
               ledger.data.length ? (
                 ledger.data.slice(0, 4).map((tx) => <TxRow key={tx.id} tx={tx} onOpen={() => navigate(`/wallet/transactions/${tx.id}`)} />)
               ) : (
-                <p className="list-card-empty">Scan a product to earn points</p>
+                <p className="list-card-empty">{t("Scan a product to earn points")}</p>
               )
             ) : ledger.error ? (
               <ErrorState error={ledger.error} onRetry={ledger.reload} compact />
@@ -308,12 +308,12 @@ function MasonHome({ user }) {
             )}
           </div>
         </Section>
-        <Section title="Tools" id="tools-h">
-          <nav className="tool-row" aria-label="Tools">
+        <Section title={t("Tools")} id="tools-h">
+          <nav className="tool-row" aria-label={t("Tools")}>
             {TOOLS.map((x) => (
               <button key={x.id} className="tool-item" onClick={() => navigate(x.to)}>
                 <span className="tool-item-icon"><x.icon size={24} strokeWidth={1.75} aria-hidden /></span>
-                <span className="tool-item-label">{x.label}</span>
+                <span className="tool-item-label">{t(x.label)}</span>
               </button>
             ))}
           </nav>
@@ -330,15 +330,16 @@ function TxIcon({ tx }) {
 
 /** `showTime` is for lists already grouped by day, so the date isn't repeated. */
 export function TxRow({ tx, onOpen, showTime }) {
+  const t = useT();
   const earn = tx.points > 0;
-  const statusText = { failed: "Failed", reversed: "Reversed" }[tx.status];
+  const statusText = { failed: t("Failed"), reversed: t("Reversed") }[tx.status];
   return (
     <button className={cx("tx-row", ["failed", "reversed"].includes(tx.status) && "is-void")} onClick={onOpen}>
       <span className={cx("tx-icon", earn ? "is-earn" : "is-spend")}>
         <TxIcon tx={tx} />
       </span>
       <span className="tx-body">
-        <span className="tx-title">{tx.title}</span>
+        <span className="tx-title">{t(tx.title)}</span>
         <span className="tx-sub">
           {showTime ? formatTime(tx.date) : relativeDay(tx.date)}
           {statusText ? <span className={cx("tx-state", `is-${tx.status}`)}> · {statusText}</span> : null}
@@ -348,7 +349,7 @@ export function TxRow({ tx, onOpen, showTime }) {
         {tx.cash ? (
           <>
             <span className="is-earn">+{formatRupees(tx.cash)}</span>
-            <span className="tx-cash">{formatSigned(tx.points)} pts</span>
+            <span className="tx-cash">{t("{points} pts", { points: formatSigned(tx.points) })}</span>
           </>
         ) : (
           <span className={earn ? "is-earn" : ""}>{formatSigned(tx.points)}</span>

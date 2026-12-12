@@ -17,12 +17,14 @@ import { countdown, displayPercent, STATUS_LABEL } from "../lib/rewards.js";
 import { formatDate, formatDateRange, formatNumber, formatDateTime } from "../lib/format.js";
 import { Img, cx } from "./ui.jsx";
 import { useApp } from "../app/context.js";
+import { useT, tr } from "../lib/i18n.js";
 
 /**
  * Progress towards a reward. The fill animates with transform only, and only
  * when the value changes after mount, so returning to a screen stays calm.
  */
 export function RewardProgress({ progress, status, compact, label = "Progress" }) {
+  const t = useT();
   const pct = displayPercent(progress.percent);
   const [shown, setShown] = useState(progress.percent);
   useEffect(() => {
@@ -36,7 +38,7 @@ export function RewardProgress({ progress, status, compact, label = "Progress" }
     <div className={cx("rp", compact && "rp-compact", done && "is-done")}>
       {!compact ? (
         <div className="rp-head">
-          <span>{label}</span>
+          <span>{t(label)}</span>
           <span className="rp-pct tnum">{pct}%</span>
         </div>
       ) : null}
@@ -50,12 +52,12 @@ export function RewardProgress({ progress, status, compact, label = "Progress" }
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        aria-label={`${pct}% of ${formatNumber(progress.required)} points`}
+        aria-label={t("{pct}% of {required} points", { pct, required: formatNumber(progress.required) })}
       >
         <span style={{ transform: `scaleX(${Math.min(100, shown) / 100})` }} />
       </div>
       <p className="rp-foot tnum">
-        {claimedLike || done ? "Goal reached" : `${formatNumber(progress.remaining)} points to go`}
+        {claimedLike || done ? t("Goal reached") : t("{n} points to go", { n: formatNumber(progress.remaining) })}
         {compact && !done ? <span className="rp-foot-pct"> · {pct}%</span> : null}
       </p>
     </div>
@@ -115,80 +117,92 @@ const STATUS_TONE = {
 };
 
 export function RewardStatus({ status }) {
+  const t = useT();
   const Icon = STATUS_ICON[status] || CircleDashed;
   return (
     <span className={cx("status", `tone-${STATUS_TONE[status]}`)}>
       <Icon size={16} strokeWidth={1.75} aria-hidden />
-      {STATUS_LABEL[status]}
+      {t(STATUS_LABEL[status])}
     </span>
   );
 }
 
 /** Line under a reward that says what is true now and what happens next */
 export function RewardTiming({ reward }) {
+  const t = useT();
   const { status } = reward;
   if (status === "upcoming") {
-    return <span className="countdown is-quiet"><CalendarClock size={16} aria-hidden /> Opens {formatDate(reward.qualificationStart, { short: true })}</span>;
+    return <span className="countdown is-quiet"><CalendarClock size={16} aria-hidden /> {t("Opens {date}", { date: formatDate(reward.qualificationStart, { short: true }) })}</span>;
   }
   if (status === "eligible") return <RewardCountdown deadline={reward.claimDeadline || reward.qualificationDeadline} verb="to claim" />;
   if (status === "in_progress") return <RewardCountdown deadline={reward.qualificationDeadline} />;
-  if (status === "expired") return <span className="countdown is-quiet"><CircleSlash size={16} aria-hidden /> Ended {formatDate(reward.qualificationDeadline, { short: true })}</span>;
+  if (status === "expired") return <span className="countdown is-quiet"><CircleSlash size={16} aria-hidden /> {t("Ended {date}", { date: formatDate(reward.qualificationDeadline, { short: true }) })}</span>;
   return null;
 }
 
-export function TourCard({ tour, onOpen, featured }) {
-  const live = ["in_progress", "eligible"].includes(tour.status);
+/** Slim progress bar in the ink colour; green only once the goal is reached */
+function Meter({ percent, done }) {
+  return (
+    <div className={cx("rw-meter", done && "is-done")} aria-hidden>
+      <span style={{ transform: `scaleX(${Math.min(100, percent || 0) / 100})` }} />
+    </div>
+  );
+}
+
+function RewardFoot({ reward, unit }) {
+  const t = useT();
+  const p = reward.progress;
+  if (["in_progress", "eligible"].includes(reward.status)) {
+    const done = reward.status === "eligible" || p.remaining === 0;
+    return (
+      <>
+        <Meter percent={p.percent} done={done} />
+        <p className="rw-foot tnum">
+          {done ? <span className="rw-ready">{t("Ready to claim")}</span> : <span className="rw-togo">{t("{n} to go", { n: formatNumber(p.remaining) })}</span>}
+        </p>
+      </>
+    );
+  }
+  return (
+    <p className="rw-foot">
+      <RewardStatus status={reward.status} />
+    </p>
+  );
+}
+
+export function TourCard({ tour, onOpen }) {
+  const t = useT();
   const place = tour.country === "India" ? tour.cities[0] : tour.country;
   return (
-    <article className={cx("tour-card", featured && "is-featured")}>
-      <button className="tour-card-hit" onClick={onOpen} aria-label={`View ${tour.name}`} />
-      <Img src={tour.image} alt="" className="tour-card-img" eager={featured} />
-      <span className="tour-card-scrim" aria-hidden />
-      <span className="tour-card-tag">{place}</span>
-      <div className="tour-card-body">
-        <span className="tour-card-meta">{tour.duration}</span>
-        <h3>{tour.name}</h3>
-        {live ? (
-          <div className="mini-track" aria-hidden>
-            <span style={{ transform: `scaleX(${Math.min(100, tour.progress.percent) / 100})` }} />
-          </div>
-        ) : null}
-        <div className="tour-card-foot">
-          <strong className="tnum">
-            {formatNumber(tour.requiredPoints)} <span>PTS</span>
-          </strong>
-          {tour.status === "in_progress" ? (
-            <span className="tour-card-to-go tnum">{formatNumber(tour.progress.remaining)} to go</span>
-          ) : (
-            <RewardStatus status={tour.status} />
-          )}
-        </div>
+    <article className="rw-card is-tour">
+      <button className="tour-card-hit" onClick={onOpen} aria-label={t("View {name}", { name: t(tour.name) })} />
+      <div className="rw-media">
+        <Img src={tour.image} alt="" />
+        <span className="rw-chip">{t(place)}</span>
+        {tour.status === "eligible" ? <span className="rw-flag"><BadgeCheck size={14} strokeWidth={2} aria-hidden /> {t("Eligible")}</span> : null}
+      </div>
+      <div className="rw-body">
+        <h3>{t(tour.name)}</h3>
+        <p className="rw-meta">{t(tour.duration)}</p>
+        <RewardFoot reward={tour} unit={t("PTS")} />
       </div>
     </article>
   );
 }
 
+/** Tour cards show only the bar and what is left, never the points figures */
 export function GiftCard({ gift, onOpen, wide }) {
+  const t = useT();
   return (
-    <article className={cx("gift-card", wide && "is-wide")}>
-      <button className="tour-card-hit" onClick={onOpen} aria-label={`View ${gift.name}`} />
-      <Img src={gift.image} alt="" className="gift-card-img" ratio={wide ? "16 / 10" : "1 / 1"} />
-      <div className="gift-card-body">
-        <h3>{gift.name}</h3>
-        <p className="gift-card-pts tnum">{formatNumber(gift.requiredPoints)} pts</p>
-        {["in_progress", "eligible"].includes(gift.status) ? (
-          <>
-            <div className="mini-track" aria-hidden>
-              <span style={{ transform: `scaleX(${gift.progress.percent / 100})` }} />
-            </div>
-            <p className="gift-card-rem tnum">
-              {gift.progress.remaining ? `${formatNumber(gift.progress.remaining)} to go` : "Ready to claim"}
-            </p>
-          </>
-        ) : (
-          <RewardStatus status={gift.status} />
-        )}
-        {wide ? <RewardTiming reward={gift} /> : null}
+    <article className={cx("rw-card is-gift", wide && "is-wide")}>
+      <button className="tour-card-hit" onClick={onOpen} aria-label={t("View {name}", { name: t(gift.name) })} />
+      <div className="rw-media">
+        <Img src={gift.image} alt="" />
+        {gift.status === "eligible" ? <span className="rw-flag"><BadgeCheck size={14} strokeWidth={2} aria-hidden /> {t("Eligible")}</span> : null}
+      </div>
+      <div className="rw-body">
+        <h3>{t(gift.name)}</h3>
+        <RewardFoot reward={gift} unit={t("pts")} />
       </div>
     </article>
   );
@@ -206,26 +220,29 @@ const CLAIM_STATUS = {
 };
 
 export function claimStatusLabel(s) {
-  return CLAIM_STATUS[s]?.label || s;
+  return tr(CLAIM_STATUS[s]?.label || s);
 }
 export function claimNextStep(s) {
-  return CLAIM_STATUS[s]?.next;
+  const next = CLAIM_STATUS[s]?.next;
+  return next ? tr(next) : next;
 }
 
 export function ClaimStatus({ status }) {
+  const t = useT();
   const bad = ["rejected", "cancelled"].includes(status);
   const good = ["approved", "confirmed", "fulfilled"].includes(status);
   const Icon = bad ? X : good ? CircleCheck : Hourglass;
   return (
     <span className={cx("status", bad ? "tone-error" : good ? "tone-success" : "tone-brand")}>
       <Icon size={16} strokeWidth={1.75} aria-hidden />
-      {claimStatusLabel(status)}
+      {t(claimStatusLabel(status))}
     </span>
   );
 }
 
 /** Only real events, newest last */
 export function ClaimTimeline({ events }) {
+  const t = useT();
   return (
     <ol className="timeline">
       {events.map((e, i) => {
@@ -235,9 +252,9 @@ export function ClaimTimeline({ events }) {
           <li key={i} className={cx(i === events.length - 1 && "is-current", bad && "is-bad")}>
             <span className="timeline-icon"><Icon size={14} strokeWidth={2.25} aria-hidden /></span>
             <div>
-              <strong>{e.label}</strong>
+              <strong>{t(e.label)}</strong>
               <time className="tnum">{formatDateTime(e.date)}</time>
-              {e.note ? <p>{e.note}</p> : null}
+              {e.note ? <p>{t(e.note)}</p> : null}
             </div>
           </li>
         );
@@ -247,13 +264,20 @@ export function ClaimTimeline({ events }) {
 }
 
 export function ClaimRow({ claim, onOpen }) {
+  const t = useT();
+  const bad = ["rejected", "cancelled"].includes(claim.status);
+  const good = ["approved", "confirmed", "fulfilled"].includes(claim.status);
   return (
-    <button className="claim-row" onClick={onOpen}>
-      <Img src={claim.image} className="claim-row-img" />
-      <span className="claim-row-body">
-        <span className="claim-row-title">{claim.rewardName}</span>
-        <span className="claim-row-sub tnum">{claim.reference} · {formatDate(claim.createdAt)}</span>
-        <ClaimStatus status={claim.status} />
+    <button className={cx("claim-card", bad && "is-bad", good && "is-good")} onClick={onOpen}>
+      <Img src={claim.image} className="claim-card-img" ratio="1 / 1" />
+      <span className="claim-card-body">
+        <span className="claim-card-type">{t(claim.rewardType === "tour" ? "Tour" : "Gift")}</span>
+        <span className="claim-card-title">{t(claim.rewardName)}</span>
+        <span className="claim-card-sub tnum">{claim.reference} · {formatDate(claim.createdAt, { short: true })}</span>
+        <span className="claim-card-foot">
+          <ClaimStatus status={claim.status} />
+          {claim.pointsDeducted ? <span className="claim-card-pts tnum">−{formatNumber(claim.pointsDeducted)}</span> : null}
+        </span>
       </span>
       <ChevronRight size={18} className="row-chevron" aria-hidden />
     </button>
