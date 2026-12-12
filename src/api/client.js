@@ -32,8 +32,12 @@ export function onUnauthenticated(fn) {
   return () => listeners.delete(fn);
 }
 
-/** The mock backend runs in development, or in builds made with VITE_USE_MOCK_API=true */
-export const MOCK = import.meta.env.DEV || import.meta.env.VITE_USE_MOCK_API === "true";
+/**
+ * The mock backend is the default in every build, so demos work wherever the app is
+ * opened. Set VITE_USE_REAL_API=true once a real Adhikar API is wired into
+ * `transport` and the mock should stop answering.
+ */
+export const MOCK = import.meta.env.VITE_USE_REAL_API !== "true";
 
 async function transport(method, payload) {
   if (!MOCK) {

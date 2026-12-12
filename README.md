@@ -10,12 +10,12 @@ Requires Node.js 20.19+.
 npm install
 npm run dev        # development server with the mock backend
 npm test           # business logic and mock API tests (Vitest)
-npm run build      # production build, mock backend disabled
-npm run build:demo # production build with the mock backend, for demos
+npm run build      # production build; runs on the mock backend so demo logins work
+npm run build:demo # same build, kept for existing commands and deploys
 npm run qa         # Playwright walkthrough, writes docs/screenshots/after
 ```
 
-## Demo accounts (development and demo builds only)
+## Demo accounts (every build, until a real API is connected)
 
 | Role | Mobile | OTP |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ Profile → Developer console stands in for the RM dashboard and the payment pro
 
 The original prototype had no backend. `src/api/server.js` is a **development mock**, persisted to `localStorage`, that enforces the rules a real service must keep. It checks roles on every endpoint, works out eligibility on the server, derives balances from a ledger, makes mutations idempotent, prevents duplicate claims and QR credits, and rolls back writes that fail. Screens only call `src/api/client.js`, so the transport can be replaced with real HTTP calls without changing any screen.
 
-Plain `npm run build` disables the mock, so a production build can't sign anyone in with a fixed code.
+Every build runs on the mock by default, so the demo accounts and fixed OTP work wherever the app is served. Set `VITE_USE_REAL_API=true` to turn the mock off once a real API is wired into `src/api/client.js`.
 
 ## Structure
 
