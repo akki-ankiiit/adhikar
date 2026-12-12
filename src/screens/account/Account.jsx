@@ -59,96 +59,6 @@ const PREFS_BY_ROLE = {
 
 const OPEN_LEAD = ["new", "contacted", "in_progress"];
 
-function Stat({ value, label, loading }) {
-  const t = useT();
-  return (
-    <div>
-      {loading ? <Skeleton h={24} w={56} r={6} /> : <span className="stat-value tnum">{value}</span>}
-      <span className="stat-label">{t(label)}</span>
-    </div>
-  );
-}
-
-function ContractorStats() {
-  const wallet = useApi(() => api.wallet(), []);
-  const team = useApi(() => api.teamSummary("all"), []);
-  const leads = useApi(() => api.leads(), []);
-  return (
-    <div className="stat-strip">
-      <Stat label="Points" value={formatNumber(wallet.data?.available)} loading={!wallet.data} />
-      <Stat label="Mistris" value={formatNumber(team.data?.linked)} loading={!team.data} />
-      <Stat label="Open leads" value={formatNumber((leads.data || []).filter((l) => OPEN_LEAD.includes(l.status)).length)} loading={!leads.data} />
-    </div>
-  );
-}
-
-function ArchitectStats() {
-  const wallet = useApi(() => api.wallet(), []);
-  const leads = useApi(() => api.leads(), []);
-  const claims = useApi(() => api.claims(), []);
-  return (
-    <div className="stat-strip">
-      <Stat label="Points" value={formatNumber(wallet.data?.available)} loading={!wallet.data} />
-      <Stat label="Open leads" value={formatNumber((leads.data || []).filter((l) => OPEN_LEAD.includes(l.status)).length)} loading={!leads.data} />
-      <Stat label="Claims" value={formatNumber(claims.data?.length)} loading={!claims.data} />
-    </div>
-  );
-}
-
-const STATS = { contractor: ContractorStats, architect: ArchitectStats };
-
-function PayoutCard() {
-  const t = useT();
-  const { navigate } = useRouter();
-  const methods = useApi(() => api.paymentMethods(), []);
-  if (!methods.data) return <div className="pf-payout"><Skeleton h={20} w="60%" r={6} /></div>;
-  const pm = methods.data[0];
-  if (!pm) {
-    return (
-      <div className="pf-payout is-empty">
-        <span className="pf-payout-icon"><Landmark size={20} strokeWidth={1.75} aria-hidden /></span>
-        <span className="pf-payout-body">
-          <strong>{t("Add a payout method")}</strong>
-          <span>{t("Link a UPI ID or bank account to cash out your points.")}</span>
-        </span>
-        <Button size="sm" onClick={() => navigate("/payment-methods/upi")}>{t("Add UPI")}</Button>
-      </div>
-    );
-  }
-  return (
-    <button className="pf-payout is-pressable" onClick={() => navigate("/payment-methods")}>
-      <span className="pf-payout-icon"><Landmark size={20} strokeWidth={1.75} aria-hidden /></span>
-      <span className="pf-payout-body">
-        <strong>{t(pm.title)}</strong>
-        <span className="tnum">{pm.subtitle}</span>
-      </span>
-      {pm.verified ? <span className="pf-verified"><BadgeCheck size={16} aria-hidden /> {t("Verified")}</span> : null}
-    </button>
-  );
-}
-
-function resizePhoto(file, max = 480) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height);
-      const size = Math.min(max, side);
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.82));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error(tr("That file isn't a photo")));
-    };
-    img.src = url;
-  });
-}
-
 function PartnerStat() {
   const t = useT();
   const wallet = useApi(() => api.wallet(), []);
@@ -239,7 +149,6 @@ export function Profile() {
   const [sheet, setSheet] = useState(null);
   const [confirmOut, setConfirmOut] = useState(false);
   const role = ROLE[user.role];
-  const RoleStats = STATS[user.role] || (() => null);
 
   const update = async (patch, msg) => {
     try {
@@ -312,7 +221,7 @@ export function Profile() {
     </>
   );
 
-  if (user.role === "architect") {
+  if (!isMason) {
     return (
       <div className="screen pf-m">
         <header className="pf-m-hero">
@@ -321,15 +230,17 @@ export function Profile() {
         <div className="pf-m-body">
           <MasonIdentity user={user} role={role} onPhoto={changePhoto} partner>
             {user.rm ? (
-              <div className="pf-group" role="group" aria-label={t("Your manager")}>
-                <RmCard rm={user.rm} />
+              <div className="pf-group" role="group" aria-labelledby="pf-rm">
+                <h2 id="pf-rm">{t("Your manager")}</h2>
+                <RmCard rm={user.rm} flat />
               </div>
             ) : null}
             <div className="pf-group" role="group" aria-labelledby="pf-work">
-              <h2 id="pf-work">{t("Work")}</h2>
+              <h2 id="pf-work">{user.role === "contractor" ? t("Business") : t("Work")}</h2>
+              {user.role === "contractor" ? <Row icon={Users} title={t("Team")} onClick={() => navigate("/team")} /> : null}
               <Row icon={Target} title={t("Leads")} onClick={() => navigate("/business/leads")} />
               <Row icon={FolderOpen} title={t("Assets")} onClick={() => navigate("/assets")} />
-              <Row icon={Calculator} title={t("Coverage calculator")} onClick={() => navigate("/coverage")} />
+              {user.role === "architect" ? <Row icon={Calculator} title={t("Coverage calculator")} onClick={() => navigate("/coverage")} /> : null}
             </div>
             <div className="pf-group" role="group" aria-labelledby="pf-rew">
               <h2 id="pf-rew">{t("Rewards")}</h2>
@@ -393,72 +304,6 @@ export function Profile() {
     );
   }
 
-  return (
-    <div className="screen">
-      <header className="pf-hero">
-        <div className="pf-avatar">
-          <Avatar name={user.name} photo={user.photo} size={76} />
-          <span className="pf-role-badge" aria-hidden><role.icon size={14} strokeWidth={2} /></span>
-        </div>
-        <div className="pf-id">
-          <h1>{user.name}</h1>
-          <span className="pf-role">{t(role.short)}</span>
-          <p className="pf-meta">
-            {[user.city ? t(user.city) : null, user.memberSince ? t("Member since {date}", { date: new Date(user.memberSince).toLocaleDateString(getLanguage() === "hi" ? "hi-IN" : "en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) }) : null].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-      </header>
-
-      <RoleStats />
-
-      {(
-        <>
-          {user.rm ? (
-            <Section title={t("Your manager")} id="p-rm">
-              <RmCard rm={user.rm} />
-            </Section>
-          ) : null}
-          <Section title={user.role === "contractor" ? t("Business") : t("Work")} id="p-biz">
-            <div className="list-card is-flush">
-              {user.role === "contractor" ? <Row icon={Users} title={t("Team")} onClick={() => navigate("/team")} /> : null}
-              <Row icon={Target} title={t("Leads")} onClick={() => navigate("/business/leads")} />
-              <Row icon={FolderOpen} title={t("Assets")} onClick={() => navigate("/assets")} />
-              {user.role === "architect" ? <Row icon={Calculator} title={t("Coverage calculator")} onClick={() => navigate("/coverage")} /> : null}
-            </div>
-          </Section>
-          <Section title={t("Rewards")} id="p-rew">
-            <div className="list-card is-flush">
-              <Row icon={Coins} title={t("Points history")} onClick={() => navigate("/wallet")} />
-              <Row icon={ReceiptText} title={t("My claims")} onClick={() => navigate("/claims")} />
-            </div>
-          </Section>
-        </>
-      )}
-
-      <Section title={t("Settings")} id="p-set">
-        <div className="list-card is-flush">
-          <Row icon={Languages} title={t("Language")} meta={LANGUAGES.find((l) => l.id === user.language)?.label} onClick={() => setSheet("language")} />
-          <Row icon={SunMoon} title={t("Appearance")} meta={user.appearance === "dark" ? t("Dark") : t("Light")} onClick={() => setSheet("appearance")} />
-          <Row icon={Bell} title={t("Notifications")} onClick={() => setSheet("notifications")} />
-          <Row icon={UserRound} title={t("Account")} onClick={() => setSheet("account")} />
-        </div>
-      </Section>
-
-      <Section title={t("Help")} id="p-help">
-        <div className="list-card is-flush">
-          <Row icon={CircleHelp} title={t("Help")} onClick={() => navigate("/support")} />
-          <Row icon={ScrollText} title={t("Terms and privacy")} onClick={() => setSheet("legal")} />
-          {MOCK ? <Row icon={Wrench} title="Developer console" onClick={() => navigate("/dev")} /> : null}
-        </div>
-      </Section>
-
-      <div className="pad" style={{ marginTop: 8, marginBottom: 32 }}>
-        <Button variant="secondary" block icon={LogOut} onClick={() => setConfirmOut(true)}>{t("Log out")}</Button>
-      </div>
-
-      {sheets}
-    </div>
-  );
 }
 
 // One icon and one tone per kind, so a glance tells a payout from a lead

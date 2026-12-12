@@ -104,13 +104,13 @@ export function share(title, toast) {
   else navigator.clipboard?.writeText(url).then(() => toast(tr("Link copied")), () => {});
 }
 
-export function RmCard({ rm }) {
+export function RmCard({ rm, flat }) {
   const t = useT();
   const { navigate } = useRouter();
   if (!rm) return null;
   return (
-    <div className="rm-card">
-      <Avatar name={rm.name} photo={rm.photo} size={48} />
+    <div className={cx("rm-card", flat && "is-flat")}>
+      <Avatar name={rm.name} photo={rm.photo} size={flat ? 40 : 48} />
       <div className="rm-text">
         <strong>{rm.name}</strong>
         <span>{t(rm.title)}</span>

@@ -4897,6 +4897,10 @@ img {
   top: -52px;
   left: 50%;
   transform: translateX(-50%);
+  /* Size the wrapper to the avatar itself: as a plain block the inline-grid
+     avatar adds a line-box descender, which pushed the camera button below the rim */
+  display: grid;
+  line-height: 0;
 }
 .pf-photo .avatar {
   box-shadow: 0 0 0 4px var(--surface);
@@ -4995,6 +4999,9 @@ img {
 }
 .pf-card .pf-cash + .pf-group {
   margin-top: var(--s-5);
+}
+/* Only an unlabelled first group needs its own top padding (the Mistri money row) */
+.pf-card .pf-cash + .pf-group:not(:has(h2)) {
   padding-top: var(--s-2);
 }
 .pf-group h2 {
@@ -10937,4 +10944,47 @@ img {
 }
 .tmp .cl-switch {
   padding-bottom: var(--s-5);
+}
+
+/* The manager block inside the profile card: no second card, same grid as a row,
+   so the name lines up with every other label */
+.pf-card .rm-card.is-flat {
+  min-height: 64px;
+  padding: var(--s-2) 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.pf-card .rm-card.is-flat .rm-text {
+  gap: 2px;
+}
+.pf-card .rm-card.is-flat .rm-text strong {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.pf-card .rm-card.is-flat .rm-text span {
+  font-size: 13px;
+  line-height: 18px;
+}
+.pf-card .rm-card.is-flat .rm-actions {
+  gap: var(--s-2);
+}
+.pf-card .rm-card.is-flat .icon-btn.is-soft {
+  background: var(--surface-raised);
+}
+/* Under 360px two 44px contact buttons leave too little room for the manager's
+   name, so they drop to their own line and the text takes the full width */
+@media (max-width: 359px) {
+  .pf-card .rm-card.is-flat {
+    flex-wrap: wrap;
+    row-gap: var(--s-1);
+  }
+  .pf-card .rm-card.is-flat .rm-text {
+    flex: 1 1 calc(100% - 52px);
+  }
+  .pf-card .rm-card.is-flat .rm-actions {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
 }
