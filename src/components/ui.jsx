@@ -9,6 +9,15 @@ import { useT } from "../lib/i18n.js";
 /** Translates plain text; anything else (icons, elements) passes through untouched */
 const tx = (t, v) => (typeof v === "string" ? t(v) : v);
 
+/** Brand glyph. lucide-react has no WhatsApp icon, so this is the one outside the library. */
+export function WhatsAppIcon({ size = 20, ...rest }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden {...rest}>
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+    </svg>
+  );
+}
+
 export function cx(...c) {
   return c.filter(Boolean).join(" ");
 }
@@ -44,10 +53,10 @@ export function Spinner({ label }) {
   return <span className="spinner" role={label ? "status" : undefined} aria-label={tx(t, label)} />;
 }
 
-export function Avatar({ name, photo, size = 44, className }) {
+export function Avatar({ name, photo, size = 44, className, style }) {
   const src = img(photo);
   return (
-    <span className={cx("avatar", className)} style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}>
+    <span className={cx("avatar", className)} style={{ width: size, height: size, fontSize: Math.round(size * 0.36), ...style }}>
       {src ? <img src={src} alt="" /> : <span aria-hidden>{initials(name)}</span>}
     </span>
   );
@@ -75,6 +84,26 @@ export function Img({ src, alt = "", className, eager, ratio }) {
 }
 
 /** Screen chrome with back button and title. Large title scrolls with content. */
+export function SubHero({ title, subtitle, fallback, back = true, actions, children, footer, centerTitle, onBack }) {
+  const t = useT();
+  const { back: goBack } = useRouter();
+  return (
+    <header className="rewards-hero bz-subhero">
+      <div className="rewards-top">
+        {back && <IconButton icon={ArrowLeft} label={t("Back")} className="on-hero" onClick={onBack || (() => goBack(fallback))} />}
+        {centerTitle && <h1 className="bz-subhero-center">{title}</h1>}
+        {actions}
+      </div>
+      <div className="bz-subhero-text">
+        {children}
+        {!centerTitle && <h1>{title}</h1>}
+        {subtitle && <p className="tnum">{subtitle}</p>}
+      </div>
+      {footer}
+    </header>
+  );
+}
+
 export function TopBar({ title, back = true, fallback = "/", actions, transparent, onBack }) {
   const { back: goBack } = useRouter();
   const t = useT();
@@ -310,7 +339,14 @@ export function Sheet({ open, onClose, title, children, footer, label }) {
   const [mounted, setMounted] = useState(open);
   const [visible, setVisible] = useState(false);
   const panel = useRef(null);
+  const scrim = useRef(null);
   const drag = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  // While the sheet slides away, keep showing what it held so it leaves at full height
+  const last = useRef({ title, children, footer, label });
+  if (open) last.current = { title, children, footer, label };
+  ({ title, children, footer, label } = last.current);
 
   useEffect(() => {
     if (open) {
@@ -318,22 +354,34 @@ export function Sheet({ open, onClose, title, children, footer, label }) {
       requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)));
     } else if (mounted) {
       setVisible(false);
-      const timer = setTimeout(() => setMounted(false), 300);
+      const timer = setTimeout(() => setMounted(false), 340);
       return () => clearTimeout(timer);
     }
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === "Escape" && onClose?.();
+    const onKey = (e) => {
+      if (e.key === 'Escape') closeRef.current?.();
+      if (e.key !== 'Tab' || !panel.current) return;
+      const controls = [...panel.current.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled, a[href], summary')].filter(x => x.getClientRects().length);
+      const first = controls[0], last = controls.at(-1);
+      if (first && (e.shiftKey ? [first, panel.current].includes(document.activeElement) : document.activeElement === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.activeElement;
-    setTimeout(() => panel.current?.focus(), 30);
+    const timer = setTimeout(() => {
+      if (!panel.current?.contains(document.activeElement)) panel.current?.focus();
+    }, 30);
     return () => {
+      clearTimeout(timer);
       document.removeEventListener("keydown", onKey);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!mounted) return null;
 
@@ -341,27 +389,35 @@ export function Sheet({ open, onClose, title, children, footer, label }) {
     drag.current = { y: e.clientY, t: Date.now(), dy: 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
     panel.current.style.transition = "none";
+    scrim.current.style.transition = "none";
   };
   const onPointerMove = (e) => {
     if (!drag.current) return;
     const dy = e.clientY - drag.current.y;
     drag.current.dy = dy;
-    const eased = dy < 0 ? dy * 0.2 : dy;
-    panel.current.style.transform = `translateY(${eased}px)`;
+    panel.current.style.transform = `translateY(${dy < 0 ? dy * 0.2 : dy}px)`;
+    scrim.current.style.opacity = String(Math.max(0, 1 - Math.max(0, dy) / panel.current.offsetHeight));
   };
   const onPointerUp = () => {
     if (!drag.current) return;
     const { dy, t: startedAt } = drag.current;
     const velocity = dy / Math.max(1, Date.now() - startedAt);
-    panel.current.style.transition = "";
-    panel.current.style.transform = "";
     drag.current = null;
-    if (dy > 120 || velocity > 0.5) onClose?.();
+    // Hand the current position back to the stylesheet so release continues from where the finger left it
+    panel.current.style.transition = "";
+    scrim.current.style.transition = "";
+    scrim.current.style.opacity = "";
+    if (dy > 120 || velocity > 0.5) {
+      panel.current.style.transform = "translateY(100%)";
+      onClose?.();
+    } else {
+      panel.current.style.transform = "";
+    }
   };
 
   return createPortal(
     <div className={cx("sheet-root", visible && "is-open")}>
-      <div className="sheet-scrim" onClick={onClose} aria-hidden />
+      <div className="sheet-scrim" ref={scrim} onClick={onClose} aria-hidden />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={tx(t, label || title)} ref={panel} tabIndex={-1}>
         <div className="sheet-grab" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
           <span />

@@ -12,6 +12,7 @@ import {
   Landmark,
   ReceiptText,
   BellOff,
+  CheckCheck,
   Gift,
   Target,
   Coins,
@@ -29,14 +30,21 @@ import {
   FolderOpen,
   Calculator,
   MapPin,
+  UserPlus,
+  UserCheck,
+  UserX,
+  UserMinus,
+  Repeat,
 } from "lucide-react";
 import { api, MOCK } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
 import { LANGUAGES, useT, tr, getLanguage } from "../../lib/i18n.js";
-import { Async, Avatar, Button, EmptyState, IconButton, Row, Section, Sheet, Skeleton, TopBar, Disclosure, KeyValue, cx } from "../../components/ui.jsx";
+import { Async, Avatar, Button, EmptyState, IconButton, Row, Section, Segmented, Sheet, Skeleton, TopBar, Disclosure, KeyValue, cx } from "../../components/ui.jsx";
 import { formatDate, formatNumber, formatRupees, maskMobile, relativeDay, formatTime } from "../../lib/format.js";
 import { RmCard } from "../rewards/TourDetail.jsx";
+import { reasonText } from "../team/shared.jsx";
+import { DemoSwitchRow } from "../../components/DemoSwitcher.jsx";
 
 const ROLE = {
   contractor: { label: "Contractor", short: "Contractor", icon: HardHat },
@@ -79,6 +87,30 @@ function PartnerStat() {
           <Skeleton h={18} w={140} r={6} />
         </>
       )}
+    </div>
+  );
+}
+
+const monthYear = (iso) => new Date(iso).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+function PastContractors({ list }) {
+  const t = useT();
+  if (!list?.length) return null;
+  return (
+    <div className="pf-group pf-past" role="group" aria-label={t("Past contractors")}>
+      <Disclosure title={t("Past contractors ({n})", { n: list.length })}>
+        <ul className="pf-past-list">
+          {list.map((c) => (
+            <li key={`${c.name}-${c.from}`}>
+              <Avatar name={c.name} size={40} />
+              <span className="pf-past-text">
+                <strong>{c.name}</strong>
+                <span className="tnum">{monthYear(c.from)} – {monthYear(c.to)}{c.city ? ` · ${c.city}` : ""}{c.reason ? ` · ${reasonText(t, "mistri", c.reason)}` : ""}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Disclosure>
     </div>
   );
 }
@@ -258,6 +290,7 @@ export function Profile() {
               <h2 id="pf-help">{t("Help")}</h2>
               <Row icon={CircleHelp} title={t("Help")} onClick={() => navigate("/support")} />
               <Row icon={ScrollText} title={t("Terms and privacy")} onClick={() => setSheet("legal")} />
+              {MOCK ? <DemoSwitchRow /> : null}
               {MOCK ? <Row icon={Wrench} title="Developer console" onClick={() => navigate("/dev")} /> : null}
             </div>
           </MasonIdentity>
@@ -278,6 +311,12 @@ export function Profile() {
         </header>
         <div className="pf-m-body">
           <MasonIdentity user={user} role={role} onPhoto={changePhoto}>
+            <div className="pf-group" role="group" aria-labelledby="pf-boss">
+              <h2 id="pf-boss">{t("My contractor")}</h2>
+              {user.contractor ? <RmCard rm={user.contractor} flat chat={false} /> : null}
+              <Row icon={Users} title={user.contractor ? t("Manage team membership") : t("Join a contractor")} subtitle={user.contractor ? undefined : t("Scan a QR code or use an invite link")} onClick={() => navigate("/contractor")} />
+            </div>
+            <PastContractors list={user.pastContractors} />
             <div className="pf-group" role="group" aria-label={t("Money")}>
               <PayoutRow />
             </div>
@@ -292,6 +331,7 @@ export function Profile() {
               <h2 id="pf-help">{t("Help")}</h2>
               <Row icon={CircleHelp} title={t("Help")} onClick={() => navigate("/support")} />
               <Row icon={ScrollText} title={t("Terms and privacy")} onClick={() => setSheet("legal")} />
+              {MOCK ? <DemoSwitchRow /> : null}
               {MOCK ? <Row icon={Wrench} title="Developer console" onClick={() => navigate("/dev")} /> : null}
             </div>
           </MasonIdentity>
@@ -313,6 +353,17 @@ const N_KIND = {
   lead: { icon: Target, tone: "warning" },
   redemption: { icon: Landmark, tone: "success" },
   points: { icon: Coins, tone: "success" },
+  team: { icon: Users, tone: "brand" },
+  invite_received: { icon: UserPlus, tone: "brand" },
+  request_received: { icon: UserPlus, tone: "warning" },
+  request_approved: { icon: UserCheck, tone: "success" },
+  request_declined: { icon: UserX, tone: "warning" },
+  request_reconfirm: { icon: Repeat, tone: "warning" },
+  invite_accepted: { icon: UserCheck, tone: "success" },
+  invite_declined: { icon: UserX, tone: "warning" },
+  member_left: { icon: LogOut, tone: "warning" },
+  member_removed: { icon: UserMinus, tone: "warning" },
+  member_switched: { icon: Repeat, tone: "brand" },
 };
 
 function groupNotifications(items) {
@@ -335,19 +386,45 @@ export function Notifications() {
     if (!n.read) api.readNotification(n.id).then(invalidate).catch(() => {});
     if (n.link) navigate(n.link);
   };
-  const unread = (state.data || []).filter((n) => !n.read).length;
+  const [view, setView] = useState("all");
+  const all = state.data || [];
+  const unread = all.filter((n) => !n.read).length;
+  const markAll = () => {
+    Promise.all(all.filter((n) => !n.read).map((n) => api.readNotification(n.id)))
+      .then(invalidate)
+      .catch(() => {});
+  };
   return (
     <div className="screen notifs">
       <TopBar fallback="/" />
       <header className="notif-head">
         <div>
           <h1>{t("Notifications")}</h1>
-          {state.data ? <p>{unread ? t("{n} new", { n: unread }) : t("All caught up")}</p> : null}
+          {state.data ? <p className="tnum">{unread ? t("{n} new", { n: unread }) : t("All caught up")}</p> : null}
         </div>
+        {unread ? (
+          <Button variant="secondary" size="sm" icon={CheckCheck} onClick={markAll}>
+            Mark all read
+          </Button>
+        ) : null}
       </header>
+      {all.length ? (
+        <div className="notif-switch">
+          <Segmented
+            label="Show"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "all", label: "All" },
+              { value: "unread", label: "Unread", count: unread },
+            ]}
+          />
+        </div>
+      ) : null}
       <Async state={state}>
-        {(items) =>
-          items.length ? (
+        {(data) => {
+          const items = view === "unread" ? data.filter((n) => !n.read) : data;
+          return items.length ? (
             groupNotifications(items).map((g) => (
               <section key={g.label} className="notif-group" aria-label={g.label}>
                 <h2>{g.label}</h2>
@@ -380,9 +457,9 @@ export function Notifications() {
               </section>
             ))
           ) : (
-            <EmptyState icon={BellOff} title={t("All caught up")} />
-          )
-        }
+            <EmptyState icon={BellOff} title={t("All caught up")} body={view === "unread" ? t("Nothing new right now.") : undefined} />
+          );
+        }}
       </Async>
     </div>
   );

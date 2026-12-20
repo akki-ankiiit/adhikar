@@ -8,6 +8,9 @@
   color-scheme: light;
 
   --brand: #f34312;
+  --calculator-bg: #faf9f6;
+  --calculator-muted: #666666;
+  --calculator-tint: #fff0e7;
   --action: #cb350d;
   --action-pressed: #b02d0a;
   --on-action: #ffffff;
@@ -23,6 +26,8 @@
   --selected: #fff0e9;
   --selected-text: #b8300b;
   --success: #16834b;
+  --whatsapp: #0b7a56;
+  --whatsapp-pressed: #096647;
   --success-bg: #e8f5ee;
   --warning: #96600f;
   --warning-bg: #fbf1e1;
@@ -30,6 +35,8 @@
   --error-bg: #fbeaea;
   --track: #ecebe6;
   --overlay: rgba(10, 10, 10, 0.42);
+  --photo-text: #fff;
+  --photo-shade: linear-gradient(transparent 34%, var(--overlay) 72%, rgb(0 0 0 / 80%));
   --nav-bg: rgba(255, 255, 255, 0.94);
 
   --hero-1: #bf3f14;
@@ -83,6 +90,9 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --brand: #ff6a3d;
+  --calculator-bg: var(--bg);
+  --calculator-muted: var(--text-2);
+  --calculator-tint: var(--selected);
   --action: #f26a3d;
   --action-pressed: #e25a2d;
   --on-action: #141414;
@@ -98,6 +108,8 @@
   --selected: #3a2219;
   --selected-text: #ff9a76;
   --success: #4cc38a;
+  --whatsapp: #128c5f;
+  --whatsapp-pressed: #0f7a52;
   --success-bg: #183325;
   --warning: #e0a849;
   --warning-bg: #352914;

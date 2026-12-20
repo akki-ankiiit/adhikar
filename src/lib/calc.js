@@ -14,7 +14,6 @@ export const TILE_SIZES = [
   { value: "1200x1200", label: "1200 × 1200", bed: 8 },
 ];
 export const BED_OPTIONS = [3, 4, 6, 8, 10];
-export const WASTAGE_OPTIONS = [0, 5, 10, 15];
 
 export function estimateBags({ area, unit, bedMm, wastagePct, kgPerSqmPerMm, bagKg }) {
   const a = Number(area) || 0;

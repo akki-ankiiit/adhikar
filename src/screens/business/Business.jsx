@@ -4,6 +4,7 @@ import {
   FolderOpen,
   Calculator as CalcIcon,
   Package,
+  FileSpreadsheet,
   MapPin,
   Phone,
   Search,
@@ -14,8 +15,7 @@ import {
   Download,
   Share2,
   Eye,
-  ChevronRight,
-  CalendarDays,
+  UserRound,
   ArrowLeft,
   Check,
   Rotate3d,
@@ -28,23 +28,24 @@ import {
   Button,
   EmptyState,
   Field,
-  Filters,
+  TextLink,
   IconButton,
   Img,
   KeyValue,
   Row,
   Section,
   Sheet,
+  SubHero,
   TopBar,
   Skeleton,
   Segmented,
   StickyBar,
   cx,
 } from "../../components/ui.jsx";
-import { formatDate, formatNumber } from "../../lib/format.js";
+import { formatDate } from "../../lib/format.js";
 import { img, PRODUCT_MODELS } from "../../data/media.js";
 import ProductViewer from "../../components/ProductViewer.jsx";
-import { DetailHero, RmCard } from "../rewards/TourDetail.jsx";
+import { RmCard } from "../rewards/TourDetail.jsx";
 import { useT } from "../../lib/i18n.js";
 
 const LEAD_STATUS = {
@@ -68,10 +69,43 @@ function StatusChip({ status }) {
   return <span className={cx("lead-chip", `is-${status}`)}>{t(LEAD_STATUS[status])}</span>;
 }
 
-export function BusinessHub() {
+/** One lead: photo, name, place, status and date */
+function LeadRow({ lead, onOpen }) {
+  const t = useT();
+  return (
+    <Row
+      className="lead-row"
+      title={t(lead.name)}
+      subtitle={t(lead.location)}
+      leading={<Img src={lead.image} className="lead-thumb" ratio="1 / 1" />}
+      meta={
+        <span className="lead-meta tnum">
+          <StatusChip status={lead.status} />
+          <time>{formatDate(lead.assigned, { short: true })}</time>
+        </span>
+      }
+      chevron={false}
+      onClick={onOpen}
+    />
+  );
+}
+
+function LeadList({ items, navigate }) {
+  return (
+    <div className="list-card lead-rows">
+      {items.map((lead) => (
+        <LeadRow key={lead.id} lead={lead} onOpen={() => navigate(`/business/leads/${lead.id}`)} />
+      ))}
+    </div>
+  );
+}
+
+export function BusinessHub({ query }) {
   const t = useT();
   const { navigate } = useRouter();
   const { user } = useApp();
+  const tab = query.tab === "tools" ? "tools" : "leads";
+  const [managerOpen, setManagerOpen] = useState(false);
   const leads = useApi(() => api.leads(), []);
   const assets = useApi(() => api.assets(), []);
   const products = useApi(() => api.products(), []);
@@ -82,49 +116,68 @@ export function BusinessHub() {
   const tools = [
     { icon: FolderOpen, title: "Marketing assets", hint: assets.data ? t("{n} files", { n: assets.data.length }) : "", to: "/assets" },
     { icon: CalcIcon, title: "Coverage calculator", hint: t("Estimate bags for a job"), to: "/coverage" },
+    ...(user.role === 'contractor' ? [{ icon: FileSpreadsheet, title: "Quotation Maker", hint: t("Price a job and share it"), to: "/business/quotation" }] : []),
     { icon: Package, title: "Products", hint: products.data ? t("{n} products", { n: products.data.length }) : "", to: "/products" },
   ];
   return (
-    <div className="screen bz">
-      <header className="bz-head">
-        <h1>{t("Business")}</h1>
-        <p>{t("Leads, marketing and tools in one place")}</p>
-      </header>
-
-      <button className="bz-leads" onClick={() => navigate("/business/leads")}>
-        <span className="bz-leads-top">
-          <span className="bz-leads-icon"><Target size={24} strokeWidth={1.75} aria-hidden /></span>
-          <span className="bz-leads-title">
-            <strong>{t("Hot leads")}</strong>
-            <span>{fresh ? t("{n} new", { n: fresh }) : t("No new leads")}</span>
-          </span>
-          <ChevronRight size={20} aria-hidden />
-        </span>
-        <span className="bz-leads-stats tnum">
-          <span><strong>{leads.data ? fresh : "–"}</strong>{t("New")}</span>
-          <span><strong>{leads.data ? active : "–"}</strong>{t("Active")}</span>
-          <span><strong>{leads.data ? won : "–"}</strong>{t("Won")}</span>
-        </span>
-      </button>
-
-      <Section title={t("Tools")} id="bz-tools">
-        <div className="bz-tools">
-          {tools.map((x) => (
-            <button key={x.title} className="bz-tool" onClick={() => navigate(x.to)}>
-              <span className="bz-tool-icon"><x.icon size={24} strokeWidth={1.75} aria-hidden /></span>
-              <span className="bz-tool-text">
-                <strong>{t(x.title)}</strong>
-                {x.hint ? <span>{x.hint}</span> : null}
-              </span>
-              <ChevronRight size={18} className="row-chevron" aria-hidden />
+    <div className="screen rewards bz-hub">
+      <header className="rewards-hero">
+        <h1 className="sr-only">{t("Business")}</h1>
+        <div className="rewards-top">
+          <Segmented
+            label={t("Business")}
+            value={tab}
+            onChange={(value) => navigate(value === "tools" ? "/business?tab=tools" : "/business", { replace: true })}
+            options={[
+              { value: "leads", label: t("Leads") },
+              { value: "tools", label: t("Tools") },
+            ]}
+          />
+          {user.rm && (
+            <button className="pill-link" aria-haspopup="dialog" onClick={() => setManagerOpen(true)}>
+              <UserRound size={20} strokeWidth={1.75} aria-hidden />{t("Manager")}
             </button>
-          ))}
+          )}
         </div>
-      </Section>
-
-      <Section title={t("Your manager")} id="b-rm">
-        <RmCard rm={user.rm} />
-      </Section>
+        {tab === "leads" ? (
+          <div className="rw-coin tnum">
+            <small>{t("Total leads")}</small>
+            <strong>{leads.data ? all.length : "–"}</strong>
+          </div>
+        ) : null}
+      </header>
+      <div className="rewards-sheet">
+        {tab === "leads" ? (
+          <>
+            <div className="bz-stats tnum">
+              {[["New", fresh], ["Active", active], ["Won", won]].map(([label, count]) => (
+                <div key={label}>
+                  <small>{t(label)}</small>
+                  <strong>{leads.data ? count : "–"}</strong>
+                </div>
+              ))}
+            </div>
+            <Section title={t("Hot leads")} id="bz-leads" action={<TextLink to="/business/leads">{t("See all")}</TextLink>}>
+              <Async state={leads}>
+                {(items) => items.length ? <LeadList items={items.slice(0, 5)} navigate={navigate} /> : <EmptyState icon={Target} title={t("No leads yet")} />}
+              </Async>
+            </Section>
+          </>
+        ) : (
+          <Section title={t("Tools")} id="bz-tools">
+            <div className="list-card bz-tools">
+              {tools.map((tool) => (
+                <Row key={tool.to} className="tnum" title={t(tool.title)} subtitle={tool.hint}
+                  leading={<span className="bz-tool-icon"><tool.icon size={24} strokeWidth={1.75} aria-hidden /></span>}
+                  onClick={() => navigate(tool.to)} />
+              ))}
+            </div>
+          </Section>
+        )}
+      </div>
+      <Sheet open={managerOpen} onClose={() => setManagerOpen(false)} title={t("Your manager")}>
+        <RmCard rm={user.rm} flat />
+      </Sheet>
     </div>
   );
 }
@@ -140,58 +193,38 @@ export function Leads() {
   const match = (l, v) => v === "all" || (v === "active" ? OPEN_STATUSES.includes(l.status) : l.status === v);
   const tabs = LEAD_TABS.map((o) => ({ ...o, label: t(o.label), count: state.data ? all.filter((l) => match(l, o.value)).length : undefined }));
   return (
-    <div className="screen bz">
-      <TopBar title="" fallback="/business" />
-      <header className="bz-head">
-        <h1>{t("Hot leads")}</h1>
-        <p>{t("New enquiries assigned to you")}</p>
-      </header>
-      <div className="cl-switch">
-        <Segmented label={t("Status")} value={tab} onChange={setTab} options={tabs} />
-      </div>
-      {cities.length > 1 ? (
-        <div className="pad inline-select">
-          <MapPin size={16} aria-hidden />
-          <label className="sr-only" htmlFor="city">{t("City")}</label>
-          <select id="city" value={city} onChange={(e) => setCity(e.target.value)}>
+    <div className="screen rewards bz-sub">
+      <SubHero title={t("Hot leads")} subtitle={t("New enquiries assigned to you")} fallback="/business" actions={cities.length > 1 && (
+        <label className="pill-link lead-city">
+          <MapPin size={20} strokeWidth={1.75} aria-hidden />
+          <select aria-label={t("City")} value={city} onChange={(e) => setCity(e.target.value)}>
             <option value="all">{t("All cities")}</option>
             {cities.map((c) => <option key={c} value={c}>{t(c)}</option>)}
           </select>
-        </div>
-      ) : null}
+        </label>
+      )} />
+      <div className="rewards-sheet">
+      <div className="cl-switch lead-switch">
+        <Segmented label={t("Status")} value={tab} onChange={setTab} options={tabs} />
+      </div>
       <Async state={state}>
         {(leads) => {
           const items = leads.filter((l) => match(l, tab) && (city === "all" || l.city === city));
           return items.length ? (
-            <div className="cl-list">
-              {items.map((l) => (
-                <button key={l.id} className="claim-card lead-row" onClick={() => navigate(`/business/leads/${l.id}`)}>
-                  <Img src={l.image} className="claim-card-img" ratio="1 / 1" />
-                  <span className="claim-card-body">
-                    <span className="claim-card-type">{t(l.type)}</span>
-                    <span className="claim-card-title">{t(l.name)}</span>
-                    <span className="claim-card-sub"><MapPin size={13} aria-hidden /> {t(l.location)}</span>
-                    <span className="claim-card-foot">
-                      <StatusChip status={l.status} />
-                      <span className="claim-card-pts tnum">{formatDate(l.assigned, { short: true })}</span>
-                    </span>
-                  </span>
-                  <ChevronRight size={18} className="row-chevron" aria-hidden />
-                </button>
-              ))}
-            </div>
+            <div className="pad"><LeadList items={items} navigate={navigate} /></div>
           ) : (
             <EmptyState icon={Target} title={t("No leads yet")} />
           );
         }}
       </Async>
+      </div>
     </div>
   );
 }
 
 export function LeadDetail({ params }) {
   const t = useT();
-  const { navigate, back } = useRouter();
+  const { navigate } = useRouter();
   const { invalidate, toast } = useApp();
   const state = useApi(() => api.lead(params.id), [params.id]);
   const [saving, setSaving] = useState(false);
@@ -212,53 +245,56 @@ export function LeadDetail({ params }) {
       {(l) => {
         const phone = l.contact.phone.replace(/\s/g, "");
         return (
-          <div className="screen bz ld has-sticky">
-            <TopBar title="" fallback="/business/leads" />
-            <div className="ld-hero">
-              <Img src={l.image} className="ld-img" ratio="16 / 10" eager />
-              <span className="ld-chip">{t(l.type)}</span>
-            </div>
+          <div className="screen ld has-sticky">
+            <TopBar fallback="/business/leads" />
             <header className="ld-head">
-              <StatusChip status={l.status} />
+              <Img src={l.image} className="ld-photo" ratio="16 / 9" eager />
+              <p className="ld-type">{t(l.type)}</p>
               <h1>{t(l.name)}</h1>
-              <p><MapPin size={16} aria-hidden /> {t(l.location)}</p>
+              <p className="ld-place"><MapPin size={16} strokeWidth={1.75} aria-hidden /><span>{t(l.location)}</span></p>
+              <p className="ld-state tnum">
+                <StatusChip status={l.status} />
+                <span>{t("Assigned")} {formatDate(l.assigned)}</span>
+              </p>
             </header>
 
-            <dl className="rd-card ld-facts">
-              <div><dt>{t("Requirement")}</dt><dd>{t(l.need)}</dd></div>
-              <div><dt>{t("Assigned")}</dt><dd>{formatDate(l.assigned)}</dd></div>
-              <div><dt>{t("Contact")}</dt><dd>{t(l.contact.name)}<span className="tnum">{l.contact.phone}</span></dd></div>
-            </dl>
-
-            <Section title={t("About the project")} id="lp">
-              <p className="prose">{t(l.summary)}</p>
-            </Section>
-
-            <Section title={t("Update status")} id="ls">
+            <Section title={t("Status")} id="ls">
               <div className="ld-status" role="radiogroup" aria-label={t("Lead status")}>
                 {["contacted", "in_progress", "won", "lost"].map((st) => (
                   <button key={st} role="radio" aria-checked={l.status === st} className={cx("ld-status-opt", l.status === st && "is-on")} disabled={saving} onClick={() => l.status !== st && update(st)}>
-                    {l.status === st ? <Check size={16} strokeWidth={2.5} aria-hidden /> : null}
+                    {l.status === st ? <Check size={16} strokeWidth={1.75} aria-hidden /> : null}
                     {t(LEAD_STATUS[st])}
                   </button>
                 ))}
               </div>
             </Section>
 
-            <Section title={t("Suggested products")} id="lr">
-              <div className="ld-products">
-                {l.productDetails.map((p) => (
-                  <button key={p.id} className="ld-product" onClick={() => navigate(`/products/${p.id}`)}>
-                    <Img src={p.image} className="ld-product-img" ratio="1 / 1" />
-                    <span>{t(p.name)}</span>
-                  </button>
-                ))}
+            <Section title={t("Project")} id="lp">
+              <div className="list-card ld-card">
+                <p className="ld-summary">{t(l.summary)}</p>
+                <KeyValue items={[
+                  [t("Requirement"), t(l.need)],
+                  [t("Contact"), <>{t(l.contact.name)}<br /><span className="tnum">{l.contact.phone}</span></>],
+                ]} />
               </div>
             </Section>
 
-            <Section title={t("Assigned by")} id="lrm">
-              <RmCard rm={l.rm} />
-            </Section>
+            {l.productDetails.length > 0 && (
+              <Section title={t("Suggested products")} id="lr">
+                <div className="list-card">
+                  {l.productDetails.map((p) => (
+                    <Row key={p.id} title={t(p.name)} onClick={() => navigate(`/products/${p.id}`)}
+                      leading={<Img src={p.image} className="ld-product-img" ratio="1 / 1" />} />
+                  ))}
+                </div>
+              </Section>
+            )}
+
+            {l.rm && (
+              <Section title={t("Assigned by")} id="lrm">
+                <RmCard rm={l.rm} />
+              </Section>
+            )}
 
             <StickyBar>
               <a className="btn btn-primary btn-block" href={`tel:${phone}`}>
@@ -300,12 +336,13 @@ export function Assets() {
   };
 
   return (
-    <div className="screen gd">
-      <header className="gd-head">
-        <TopBar title="" fallback={mason ? "/" : "/business"} />
-        <h1>{mason ? t("Guides") : t("Marketing assets")}</h1>
-        <p>{mason ? t("Data sheets, how-to videos and product guides") : t("Brochures, posters and sheets to share with clients")}</p>
-      </header>
+    <div className="screen rewards bz-sub gd">
+      <SubHero
+        title={mason ? t("Guides") : t("Marketing assets")}
+        subtitle={mason ? t("Data sheets, how-to videos and product guides") : t("Brochures, posters and sheets to share with clients")}
+        fallback={mason ? "/" : "/business"}
+      />
+      <div className="rewards-sheet">
       <div className="pad gd-search">
         <Field type="search" placeholder={t("Search")} aria-label={t("Search")} value={q} onChange={(e) => setQ(e.target.value)} prefix={<Search size={18} aria-hidden />} />
       </div>
@@ -343,6 +380,7 @@ export function Assets() {
           );
         }}
       </Async>
+      </div>
       <Sheet open={!!preview} onClose={() => setPreview(null)} title={preview ? t(preview.title) : undefined}>
         {preview ? (
           <>
@@ -363,29 +401,25 @@ export function Products() {
   const t = useT();
   const { navigate } = useRouter();
   const { user } = useApp();
-  const [cat, setCat] = useState("all");
   const state = useApi(() => api.products(), []);
   return (
-    <div className="screen">
-      {user.role === "mason" ? null : <TopBar title="" fallback="/business" />}
-      <div className="page-title">
-        <div>
-          <h1>{t("Products")}</h1>
-        </div>
+    <div className="screen rewards bz-sub">
+      <SubHero title={t("Products")} fallback="/business" back={user.role !== "mason"} />
+      <div className="rewards-sheet">
+        <Async state={state}>
+          {(products) => (
+            <div className="product-grid">
+              {products.map((p) => (
+                <button key={p.id} className="product-card" onClick={() => navigate(`/products/${p.id}`)}>
+                  <Img src={p.image} className="product-img" ratio="5 / 4" />
+                  <strong>{t(p.name)}</strong>
+                  <span className="product-short">{t(p.category)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </Async>
       </div>
-      <Async state={state}>
-        {(products) => (
-          <div className="product-grid">
-            {products.map((p) => (
-              <button key={p.id} className="product-card" onClick={() => navigate(`/products/${p.id}`)}>
-                <Img src={p.image} className="product-img" ratio="5 / 4" />
-                <strong>{t(p.name)}</strong>
-                <span className="product-short">{t(p.category)}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </Async>
     </div>
   );
 }
@@ -401,6 +435,7 @@ export function ProductDetail({ params }) {
       {(p) => {
         const tds = (assets.data || []).find((a) => a.category === "Data sheets" && a.title.startsWith(p.name));
         const model = PRODUCT_MODELS[p.id];
+        const grout = p.id === 'grout' || p.id === 'infinity' || !!p.groutConfig;
         return (
           <div className="screen pd">
             <header className="pd-hero">
@@ -443,11 +478,11 @@ export function ProductDetail({ params }) {
                   <ol className="pd-steps">{p.steps.map((x) => <li key={x}>{t(x)}</li>)}</ol>
                 </section>
               ) : null}
-              {p.coverage || tds ? (
+              {grout || p.coverage || tds ? (
                 <section className="pd-block" aria-labelledby="pr">
                   <h2 id="pr">{t("Resources")}</h2>
                   <div className="list-card is-flush">
-                    {p.coverage ? <Row icon={CalcIcon} title={t("Calculate bags")} onClick={() => navigate(`/calculator/adhesive?product=${p.id}`)} /> : null}
+                    {grout ? <Row icon={CalcIcon} title={t('Grout calculator')} onClick={() => navigate(`/calculator/grout?product=${p.id}`)} /> : p.coverage ? <Row icon={CalcIcon} title={t("Calculate bags")} onClick={() => navigate(`/calculator/adhesive?product=${p.id}`)} /> : null}
                     {tds ? <Row icon={FileText} title={t("Data sheet")} meta={tds.type} onClick={() => navigate("/assets")} /> : null}
                   </div>
                 </section>

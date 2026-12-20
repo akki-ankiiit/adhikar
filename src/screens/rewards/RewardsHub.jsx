@@ -7,7 +7,7 @@ import { useApi } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
 import { Async, EmptyState, Filters, Segmented, Skeleton, Button } from "../../components/ui.jsx";
 import GoldCoin from "../../components/GoldCoin.jsx";
-import { TourCard, GiftCard, useRewardSort } from "../../components/rewards.jsx";
+import { TourItem, GiftItem, useRewardSort } from "../../components/rewards.jsx";
 
 const TOUR_FILTERS = [
   { value: "all", label: "All" },
@@ -82,7 +82,7 @@ export default function RewardsHub({ query }) {
           })()}
         </div>
       </header>
-      <div className="rewards-sheet">
+      <div className="rewards-sheet rwl-sheet">
       <Filters label={t("Filter")} options={filters} value={filter} onChange={(v) => setQuery({ filter: v })} />
       <Async
         state={state}
@@ -103,17 +103,17 @@ export default function RewardsHub({ query }) {
               action={filter !== "all" ? <Button variant="secondary" size="sm" onClick={() => setQuery({ filter: "all" })}>{t("Show all")}</Button> : null}
             />
           ) : tab === "tours" ? (
-            <div className="tour-list">
+            <div className="rwl-list">
               {(featured ? [featured, ...rest] : rest).map((x) => (
-                <TourCard key={x.id} tour={x} onOpen={() => navigate(`/tours/${x.id}`)} />
+                <TourItem key={x.id} tour={x} onOpen={() => navigate(`/tours/${x.id}`)} />
               ))}
             </div>
           ) : (
-            <div className="gift-list">
-              {featured ? <GiftCard gift={featured} onOpen={() => navigate(`/gifts/${featured.id}`)} /> : null}
-              <div className="gift-grid">
+            <div className="rwl-list">
+              {featured ? <GiftItem gift={featured} onOpen={() => navigate(`/gifts/${featured.id}`)} /> : null}
+              <div className="rwl-grid">
                 {rest.map((g) => (
-                  <GiftCard key={g.id} gift={g} onOpen={() => navigate(`/gifts/${g.id}`)} />
+                  <GiftItem key={g.id} gift={g} onOpen={() => navigate(`/gifts/${g.id}`)} />
                 ))}
               </div>
             </div>

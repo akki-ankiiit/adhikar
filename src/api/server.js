@@ -59,14 +59,21 @@ function load() {
     const raw = storage?.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed.version === 4) {
+      if (parsed.version === 5) {
         memory = parsed;
         // Older saved demo data: seed profile updates for the mason
         const m = memory.users?.["u-mason"];
         if (m && m.city === "Pune") m.city = "Raipur";
         if (m && !m.photo) m.photo = "mason";
+        memory.masons?.forEach((x) => {
+          if (x.photo?.startsWith("/assets/mistri/")) x.photo = null;
+        });
         const c = memory.users?.["u-contractor"];
         if (c && c.name === "Atul Yadav") c.name = "Manish Prajapati";
+        if (c && c.city === "Pune") c.city = "Raipur";
+        memory.membershipHistory?.forEach((h) => {
+          if (h.contractorId === "u-contractor" && h.contractorCity === "Pune") h.contractorCity = "Raipur";
+        });
         const a = memory.users?.["u-architect"];
         if (a && a.name === "Kabir Malhotra") {
           a.name = "Swapnil Jaggi";
@@ -77,8 +84,23 @@ function load() {
         }
         // Demo tours added later: bring saved data up to date
         const fresh = buildDatabase(clock());
-        for (const c of fresh.campaigns) if (!memory.campaigns.some((x) => x.id === c.id)) memory.campaigns.push(c);
+        for (const c of fresh.campaigns) {
+          const saved = memory.campaigns.find((x) => x.id === c.id);
+          if (!saved) memory.campaigns.push(c);
+          else if (c.type === "tour") {
+            // Keep editorial content current without replacing saved inventory or dates.
+            const { inclusions, exclusions, image, gallery, activities, dining } = c;
+            Object.assign(saved, { inclusions, exclusions, image, gallery, activities, dining });
+          }
+        }
         for (const c of fresh.claims) if (!memory.claims.some((x) => x.id === c.id)) memory.claims.push(c);
+        for (const r of fresh.joinRequests) {
+          if (memory.joinRequests.some((x) => x.id === r.id)) continue;
+          memory.joinRequests.push(r);
+          memory.users[r.masonId] ??= fresh.users[r.masonId];
+          if (!memory.masons.some((x) => x.id === r.masonId)) memory.masons.push(fresh.masons.find((x) => x.id === r.masonId));
+          memory.campaignQualifying[r.masonId] ??= fresh.campaignQualifying[r.masonId];
+        }
         // No pending stage for now: saved payments that were waiting are treated as paid
         for (const r of memory.redemptions || []) if (WAITING.includes(r.status)) r.status = "completed";
         for (const t of memory.ledger || []) if (WAITING.includes(t.status)) t.status = "completed";
@@ -132,7 +154,17 @@ function requireRole(user, roles) {
 }
 
 function publicUser(db, user) {
+  const link = user.role === "mason" ? db.masons?.find((m) => m.id === user.id) : null;
+  const boss = link?.contractorId ? db.users[link.contractorId] : null;
+  const past = user.role === "mason"
+    ? (db.membershipHistory || [])
+        .filter((h) => h.masonId === user.id)
+        .sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt))
+        .map((h) => ({ name: h.contractorName, city: h.contractorCity, from: h.joinedAt, to: h.endedAt, reason: h.reason }))
+    : [];
   return {
+    contractor: boss ? { name: boss.name, photo: boss.photo, title: "Contractor", phone: `+91 ${boss.mobile}` } : null,
+    pastContractors: past,
     id: user.id,
     mobile: user.mobile,
     role: user.role,
@@ -250,11 +282,120 @@ function presentCampaign(db, user, c, { full = false } = {}) {
   return full ? { ...c, ...base } : base;
 }
 
+/* ---------- team membership ---------- */
+
+const REASONS = ["left", "removed", "switched"];
+const nameOrMobile = (u, mobile) => (u?.name ? u.name : `+91 ${mobile ?? u?.mobile ?? ""}`.trim());
+
+function masonRecord(db, user) {
+  let m = db.masons.find((x) => x.id === user.id);
+  if (!m) {
+    m = { id: user.id, name: user.name || "Mistri", photo: user.photo || null, city: user.city || "", contractorId: null, linkedSince: null, mobile: user.mobile };
+    db.masons.push(m);
+  }
+  return m;
+}
+
+/** Closes the active membership and keeps it in the history */
+function endMembership(db, m, reason) {
+  if (!m.contractorId) return null;
+  const boss = db.users[m.contractorId];
+  const h = {
+    id: uid("mh"), masonId: m.id, masonName: db.users[m.id]?.name || m.name,
+    contractorId: m.contractorId, contractorName: boss?.name || "Contractor", contractorCity: boss?.city || "",
+    joinedAt: m.linkedSince, endedAt: nowIso(), reason,
+  };
+  db.membershipHistory.push(h);
+  m.contractorId = null;
+  m.linkedSince = null;
+  return h;
+}
+
+/**
+ * Activates a membership. A mistri has one active team, so a previous one is ended in the
+ * same operation and its contractor is told.
+ */
+function startMembership(db, user, contractorId) {
+  const m = masonRecord(db, user);
+  m.name = user.name || m.name;
+  m.mobile = user.mobile;
+  if (m.contractorId === contractorId) throw new ApiError("conflict", "You are already in this team.");
+  const boss = db.users[contractorId];
+  const prev = m.contractorId;
+  if (prev) {
+    endMembership(db, m, "switched");
+    notify(db, prev, { kind: "member_switched", title: `${nameOrMobile(user)} moved to another team`, body: `${nameOrMobile(user)} switched to ${boss?.name || "another contractor"}`, link: "/team/history" });
+  }
+  m.contractorId = contractorId;
+  m.linkedSince = nowIso();
+  // Any request that was waiting is now settled
+  for (const r of db.joinRequests) if (r.masonId === user.id && ["pending", "reconfirm"].includes(r.status)) {
+    r.status = r.contractorId === contractorId ? "approved" : "cancelled";
+    r.respondedAt = nowIso();
+  }
+  return m;
+}
+
+function presentBoss(boss) {
+  return { id: boss.id, name: boss.name, photo: boss.photo, city: boss.city, phone: `+91 ${boss.mobile}`, mobile: boss.mobile, mobileVerified: true };
+}
+
+function presentInvite(db, i) {
+  const boss = db.users[i.contractorId];
+  const known = Object.values(db.users).find((u) => u.mobile === i.mobile);
+  return {
+    id: i.id, name: known?.name || null, photo: known?.photo || null, mobile: i.mobile, registered: !!known?.role,
+    status: i.status, createdAt: i.createdAt, respondedAt: i.respondedAt, lastSentAt: i.lastSentAt || i.createdAt, sentCount: i.sentCount || 1,
+    contractor: boss ? presentBoss(boss) : null,
+  };
+}
+
+function presentRequest(db, r) {
+  const u = db.users[r.masonId];
+  const m = db.masons.find((x) => x.id === r.masonId);
+  const current = m?.contractorId ? db.users[m.contractorId] : null;
+  return {
+    id: r.id, status: r.status, createdAt: r.createdAt, respondedAt: r.respondedAt,
+    mason: { id: r.masonId, name: u?.name || m?.name || "Mistri", photo: u?.photo || m?.photo || null, mobile: u?.mobile || m?.mobile, city: u?.city || m?.city || "" },
+    switchingFrom: current && current.id !== r.contractorId ? current.name : null,
+    contractor: db.users[r.contractorId] ? presentBoss(db.users[r.contractorId]) : null,
+  };
+}
+
+function pendingInviteFor(db, user, id) {
+  const inv = db.invitations.find((i) => i.id === id);
+  if (!inv) throw new ApiError("not_found", "We couldn't find this invitation.");
+  if (inv.mobile !== user.mobile) throw new ApiError("forbidden", "This invitation was sent to a different number.");
+  if (inv.status !== "pending") throw new ApiError("conflict", inv.status === "cancelled" ? "The contractor withdrew this invitation." : "You have already answered this invitation.");
+  return inv;
+}
+
+const newTeamCode = () => Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+
+function ensureLink(user) {
+  user.teamLink ??= { code: newTeamCode(), status: "active", createdAt: nowIso() };
+  user.oldCodes ??= [];
+  return user.teamLink;
+}
+
+function contractorByCode(db, code) {
+  const all = Object.values(db.users).filter((u) => u.role === "contractor");
+  const boss = code ? all.find((u) => u.teamLink?.code === code) : null;
+  if (!boss) {
+    if (code && all.some((u) => u.oldCodes?.includes(code))) throw new ApiError("link_replaced", "This link was replaced with a new one. Ask your contractor for the latest link.");
+    throw new ApiError("link_invalid", "This invitation link isn't valid.");
+  }
+  if (boss.teamLink.status !== "active") throw new ApiError("link_disabled", "This invitation link is turned off. Ask your contractor to turn it on.");
+  return boss;
+}
+
 /* ---------- notifications ---------- */
+
+const TEAM_KINDS = new Set(["invite_received", "request_received", "request_approved", "request_declined", "request_reconfirm", "invite_accepted", "invite_declined", "member_left", "member_removed", "member_switched"]);
 
 function notify(db, userId, n) {
   const user = db.users[userId];
-  const prefKey = { reward: "rewards", claim: "claims", lead: "leads", redemption: "redemptions", points: "rewards" }[n.kind];
+  const prefKey = { reward: "rewards", claim: "claims", lead: "leads", redemption: "redemptions", points: "rewards", team: "team" }[n.kind] || (TEAM_KINDS.has(n.kind) ? "team" : undefined);
   if (user?.prefs && prefKey && user.prefs[prefKey] === false) return;
   db.notifications.unshift({ id: uid("n"), userId, read: false, date: nowIso(), ...n });
 }
@@ -323,6 +464,11 @@ const handlers = {
     if (user.role) throw new ApiError("role_locked", "Your profession is already set. Contact support to change it.");
     user.role = role;
     if (role !== "mason") user.rmId = RM.id;
+    else {
+      for (const inv of db.invitations.filter((i) => i.mobile === user.mobile && i.status === "pending")) {
+        notify(db, user.id, { kind: "invite_received", title: `${db.users[inv.contractorId]?.name || "A contractor"} invited you to their team`, body: "Accept or decline", link: `/invitations/${inv.id}` });
+      }
+    }
     return publicUser(db, user);
   },
 
@@ -479,7 +625,7 @@ const handlers = {
     return { linked: masons.length, earned, redeemed, active, period };
   },
 
-  "team.leaderboard"(db, { period = "month", metric = "earned", query = "", sort = "desc", offset = 0, limit = 20 } = {}, token) {
+  "team.leaderboard"(db, { period = "month", metric = "earned", query = "", sort = "desc", offset = 0, limit = 20, status = [] } = {}, token) {
     const user = sessionUser(db, token);
     requireRole(user, ["contractor"]);
     const masons = db.masons.filter((m) => m.contractorId === user.id);
@@ -488,22 +634,39 @@ const handlers = {
       const acts = db.masonActivity.filter((a) => a.masonId === m.id);
       const sum = (kind, p) => acts.filter((a) => a.kind === kind && inPeriod(a.date, p)).reduce((s, a) => s + a.points, 0);
       const last = acts.reduce((mx, a) => (Date.parse(a.date) > mx ? Date.parse(a.date) : mx), 0);
+      const lastRedeem = acts.filter((a) => a.kind === "redeem").reduce((mx, a) => Math.max(mx, Date.parse(a.date)), 0);
       return {
         id: m.id,
         name: m.name,
+        photo: m.photo || null,
+        lastRedeemed: lastRedeem ? new Date(lastRedeem).toISOString() : null,
         city: m.city,
         value: sum(metric === "earned" ? "earn" : "redeem", period),
         today: sum(metric === "earned" ? "earn" : "redeem", "today"),
         totalEarned: sum("earn", "all"),
         totalRedeemed: sum("redeem", "all"),
         lastActive: last ? new Date(last).toISOString() : null,
+        mobile: m.mobile || null,
+        joinedAt: m.linkedSince,
+        periodEarned: sum("earn", period),
+        periodRedeemed: sum("redeem", period),
       };
     });
     rows.sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
     rows = rows.map((r, i) => ({ ...r, rank: i + 1 }));
     if (sort === "name") rows.sort((a, b) => a.name.localeCompare(b.name));
     if (sort === "asc") rows.reverse();
-    const filtered = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
+    const digits = q.replace(/\D/g, "");
+    let filtered = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || (digits && (r.mobile || "").includes(digits))) : rows;
+    // Within a group any choice matches; the groups together all have to match
+    const recent = now() - 30 * 86400000;
+    const tests = {
+      active: (r) => r.periodEarned > 0 || r.periodRedeemed > 0,
+      inactive: (r) => r.periodEarned === 0 && r.periodRedeemed === 0,
+      redeemed: (r) => r.periodRedeemed > 0,
+      new: (r) => r.joinedAt && Date.parse(r.joinedAt) >= recent,
+    };
+    if (status.length) filtered = filtered.filter((r) => status.some((k) => tests[k]?.(r)));
     return { total: filtered.length, items: filtered.slice(offset, offset + limit), hasMore: offset + limit < filtered.length };
   },
 
@@ -517,13 +680,353 @@ const handlers = {
     return {
       id: m.id,
       name: m.name,
+      photo: m.photo || null,
       city: m.city,
       linkedSince: m.linkedSince,
+      mobile: m.mobile || null,
       lastActive: acts[0]?.date || null,
       lifetime: { earned: sum("earn", "all"), redeemed: sum("redeem", "all") },
-      period: { key: period, earned: sum("earn", period), redeemed: sum("redeem", period) },
+      period: { key: period, earned: sum("earn", period), redeemed: sum("redeem", period), series: periodSeries(acts, period) },
       activity: acts.slice(0, 30).map((a) => ({ id: a.id, kind: a.kind, points: a.points, date: a.date, note: a.note })),
     };
+  },
+
+  /* ---------- team membership ----------
+   * Joining needs both sides to agree: a personal invitation is accepted by the mistri, a request made
+   * through the shared link or QR is approved by the contractor. Leaving or removing needs only the
+   * party who does it. Every ended membership stays in the history. */
+
+  "team.overview"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    return {
+      active: db.masons.filter((m) => m.contractorId === user.id).length,
+      requests: db.joinRequests.filter((r) => r.contractorId === user.id && ["pending", "reconfirm"].includes(r.status)).length,
+      invited: db.invitations.filter((i) => i.contractorId === user.id && i.status === "pending").length,
+    };
+  },
+
+  "team.lookup"(db, { mobile }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const m = normaliseMobile(mobile);
+    const err = validateMobile(m);
+    if (err) throw new ApiError("invalid", err, { fields: { mobile: err } });
+    if (m === user.mobile) throw new ApiError("invalid", "That's your own number.", { fields: { mobile: "That's your own number" } });
+    const found = Object.values(db.users).find((u) => u.mobile === m);
+    if (found?.role && found.role !== "mason") {
+      throw new ApiError("invalid", "This number belongs to a contractor or architect account.", { fields: { mobile: "This number can't join a team" } });
+    }
+    if (!found?.role) return { registered: false, mobile: m };
+    const rec = db.masons.find((x) => x.id === found.id);
+    return {
+      registered: true, mobile: m, name: found.name, photo: found.photo, city: found.city,
+      inYourTeam: rec?.contractorId === user.id,
+      alreadyInvited: db.invitations.some((i) => i.contractorId === user.id && i.mobile === m && i.status === "pending"),
+    };
+  },
+
+  "team.invite"(db, p, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    return idempotent(db, user.id, p.idempotencyKey, () => {
+      const info = handlers["team.lookup"](db, { mobile: p.mobile }, token);
+      if (info.inYourTeam) throw new ApiError("invalid", "This mistri is already in your team.", { fields: { mobile: "Already in your team" } });
+      if (info.alreadyInvited) throw new ApiError("invalid", "You have already invited this number.", { fields: { mobile: "Invitation already sent" } });
+      const inv = { id: uid("inv"), contractorId: user.id, mobile: info.mobile, status: "pending", createdAt: nowIso(), respondedAt: null, lastSentAt: nowIso(), sentCount: 1 };
+      db.invitations.unshift(inv);
+      const target = Object.values(db.users).find((u) => u.mobile === info.mobile);
+      if (target?.role === "mason") {
+        notify(db, target.id, { kind: "invite_received", title: `${user.name} invited you to their team`, body: "Accept or decline", link: `/invitations/${inv.id}` });
+      }
+      return presentInvite(db, inv);
+    });
+  },
+
+  "team.invites"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    return db.invitations
+      .filter((i) => i.contractorId === user.id && ["pending", "declined"].includes(i.status))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map((i) => presentInvite(db, i));
+  },
+
+  "team.resend"(db, { id }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const inv = db.invitations.find((i) => i.id === id && i.contractorId === user.id);
+    if (!inv) throw new ApiError("not_found", "We couldn't find this invitation.");
+    if (inv.status !== "pending") throw new ApiError("conflict", "This invitation has already been answered.");
+    const since = now() - Date.parse(inv.lastSentAt || inv.createdAt);
+    if (since < 30 * 1000) {
+      const wait = Math.ceil((30 * 1000 - since) / 1000);
+      throw new ApiError("resend_too_soon", `You can request a new code in ${wait} seconds.`, { wait });
+    }
+    inv.lastSentAt = nowIso();
+    inv.sentCount = (inv.sentCount || 1) + 1;
+    const target = Object.values(db.users).find((u) => u.mobile === inv.mobile);
+    if (target?.role === "mason") {
+      notify(db, target.id, { kind: "invite_received", title: `${user.name} invited you to their team`, body: "Reminder: accept or decline", link: `/invitations/${inv.id}` });
+    }
+    return presentInvite(db, inv);
+  },
+
+  "team.cancelInvite"(db, { id }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const inv = db.invitations.find((i) => i.id === id && i.contractorId === user.id);
+    if (!inv) throw new ApiError("not_found", "We couldn't find this invitation.");
+    if (inv.status !== "pending") throw new ApiError("conflict", "This invitation has already been answered.");
+    inv.status = "cancelled";
+    inv.respondedAt = nowIso();
+    return { ok: true };
+  },
+
+  "team.requests"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    return db.joinRequests
+      .filter((r) => r.contractorId === user.id && ["pending", "reconfirm"].includes(r.status))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map((r) => presentRequest(db, r));
+  },
+
+  /** Approves one or many requests. Each is checked again, because the mistri's team may have changed since. */
+  "team.approve"(db, { ids }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const results = [];
+    for (const id of ids || []) {
+      const r = db.joinRequests.find((x) => x.id === id && x.contractorId === user.id);
+      if (!r || !["pending", "reconfirm"].includes(r.status)) {
+        results.push({ id, ok: false, reason: "gone" });
+        continue;
+      }
+      const mu = db.users[r.masonId];
+      const m = db.masons.find((x) => x.id === r.masonId);
+      if (!mu || mu.role !== "mason") {
+        results.push({ id, ok: false, reason: "gone" });
+        continue;
+      }
+      if (r.status === "reconfirm") {
+        results.push({ id, ok: false, reason: "waiting" });
+        continue;
+      }
+      if (m?.contractorId === user.id) {
+        r.status = "cancelled";
+        r.respondedAt = nowIso();
+        results.push({ id, ok: false, reason: "member" });
+        continue;
+      }
+      if ((m?.contractorId || null) !== (r.switchFrom || null)) {
+        r.status = "reconfirm";
+        notify(db, mu.id, { kind: "request_reconfirm", title: "Confirm again to join", body: `Your team changed while ${user.name} was reviewing`, link: "/contractor" });
+        results.push({ id, ok: false, reason: "stale" });
+        continue;
+      }
+      startMembership(db, mu, user.id);
+      r.status = "approved";
+      r.respondedAt = nowIso();
+      notify(db, mu.id, { kind: "request_approved", title: `${user.name} approved your request`, body: "You are now in their team", link: "/contractor" });
+      results.push({ id, ok: true });
+    }
+    return { results, approved: results.filter((x) => x.ok).length };
+  },
+
+  "team.decline"(db, { id }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const r = db.joinRequests.find((x) => x.id === id && x.contractorId === user.id);
+    if (!r || !["pending", "reconfirm"].includes(r.status)) throw new ApiError("not_found", "We couldn't find this request.");
+    r.status = "declined";
+    r.respondedAt = nowIso();
+    notify(db, r.masonId, { kind: "request_declined", title: `${user.name} declined your request`, body: "Your team has not changed", link: "/contractor" });
+    return { ok: true };
+  },
+
+  "team.remove"(db, { id }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const m = db.masons.find((x) => x.id === id && x.contractorId === user.id);
+    if (!m) throw new ApiError("not_found", "This mistri isn't linked to your account.");
+    endMembership(db, m, "removed");
+    notify(db, id, { kind: "member_removed", title: `${user.name} removed you from their team`, body: "Your points and history stay with you", link: "/contractor/history" });
+    return { ok: true };
+  },
+
+  "team.history"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const active = db.masons
+      .filter((m) => m.contractorId === user.id)
+      .map((m) => ({ id: `a-${m.id}`, masonId: m.id, name: db.users[m.id]?.name || m.name, joinedAt: m.linkedSince, endedAt: null, status: "active", reason: null }));
+    const ended = db.membershipHistory
+      .filter((h) => h.contractorId === user.id)
+      .map((h) => ({ id: h.id, masonId: h.masonId, name: db.users[h.masonId]?.name || h.masonName, joinedAt: h.joinedAt, endedAt: h.endedAt, status: "ended", reason: h.reason }));
+    return [...active.sort((a, b) => Date.parse(b.joinedAt) - Date.parse(a.joinedAt)), ...ended.sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt))];
+  },
+
+  /* reusable link and QR */
+  "team.link"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const l = ensureLink(user);
+    return { code: l.code, status: l.status, createdAt: l.createdAt, contractor: presentBoss(user) };
+  },
+
+  "team.linkSet"(db, { action }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["contractor"]);
+    const l = ensureLink(user);
+    if (action === "regenerate") {
+      user.oldCodes.push(l.code);
+      user.teamLink = { code: newTeamCode(), status: "active", createdAt: nowIso() };
+    } else if (action === "disable") l.status = "disabled";
+    else if (action === "enable") l.status = "active";
+    else throw new ApiError("bad_request", "Unknown action.");
+    return handlers["team.link"](db, {}, token);
+  },
+
+  /* mistri: contractor, requests, invitations */
+  "contractor.get"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const m = db.masons.find((x) => x.id === user.id);
+    const boss = m?.contractorId ? db.users[m.contractorId] : null;
+    const req = db.joinRequests.find((r) => r.masonId === user.id && ["pending", "reconfirm"].includes(r.status));
+    return {
+      membership: boss ? { contractor: presentBoss(boss), joinedAt: m.linkedSince } : null,
+      request: req ? presentRequest(db, req) : null,
+      invites: db.invitations.filter((i) => i.mobile === user.mobile && i.status === "pending").map((i) => presentInvite(db, i)),
+      historyCount: db.membershipHistory.filter((h) => h.masonId === user.id).length,
+    };
+  },
+
+  "contractor.history"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const m = db.masons.find((x) => x.id === user.id);
+    const cur = m?.contractorId ? [{ id: "current", name: db.users[m.contractorId]?.name, city: db.users[m.contractorId]?.city, joinedAt: m.linkedSince, endedAt: null, status: "active", reason: null }] : [];
+    const ended = db.membershipHistory
+      .filter((h) => h.masonId === user.id)
+      .sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt))
+      .map((h) => ({ id: h.id, name: h.contractorName, city: h.contractorCity, joinedAt: h.joinedAt, endedAt: h.endedAt, status: "ended", reason: h.reason }));
+    return [...cur, ...ended];
+  },
+
+  "join.get"(db, { code }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const boss = contractorByCode(db, code);
+    const m = db.masons.find((x) => x.id === user.id);
+    const current = m?.contractorId ? db.users[m.contractorId] : null;
+    const req = db.joinRequests.find((r) => r.masonId === user.id && ["pending", "reconfirm"].includes(r.status));
+    return {
+      contractor: presentBoss(boss),
+      alreadyMember: m?.contractorId === boss.id,
+      requested: req?.contractorId === boss.id ? req.id : null,
+      otherRequest: req && req.contractorId !== boss.id ? { name: db.users[req.contractorId]?.name } : null,
+      current: current && current.id !== boss.id ? { name: current.name } : null,
+    };
+  },
+
+  "join.request"(db, { code, confirmSwitch }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const boss = contractorByCode(db, code);
+    const m = db.masons.find((x) => x.id === user.id);
+    if (m?.contractorId === boss.id) throw new ApiError("conflict", "You are already in this team.");
+    const open = db.joinRequests.find((r) => r.masonId === user.id && ["pending", "reconfirm"].includes(r.status));
+    if (open) {
+      throw new ApiError("conflict", open.contractorId === boss.id ? "You have already asked to join this team." : "You already have a request waiting. Cancel it before asking another contractor.");
+    }
+    const current = m?.contractorId ? db.users[m.contractorId] : null;
+    if (current && !confirmSwitch) {
+      throw new ApiError("switch_confirm", `You are in ${current.name}'s team. Confirm that you want to switch.`, { current: { name: current.name } });
+    }
+    const r = { id: uid("jr"), contractorId: boss.id, masonId: user.id, status: "pending", switchFrom: m?.contractorId || null, createdAt: nowIso(), respondedAt: null };
+    db.joinRequests.unshift(r);
+    notify(db, boss.id, { kind: "request_received", title: `${nameOrMobile(user)} wants to join your team`, body: current ? "Switching from another team" : "Approve or decline", link: "/team?tab=requests" });
+    return presentRequest(db, r);
+  },
+
+  "request.cancel"(db, { id }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const r = db.joinRequests.find((x) => x.id === id && x.masonId === user.id);
+    if (!r || !["pending", "reconfirm"].includes(r.status)) throw new ApiError("not_found", "We couldn't find this request.");
+    r.status = "cancelled";
+    r.respondedAt = nowIso();
+    return { ok: true };
+  },
+
+  /** The mistri's team changed while a request waited, so they confirm the switch again */
+  "request.reconfirm"(db, { id }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const r = db.joinRequests.find((x) => x.id === id && x.masonId === user.id);
+    if (!r || r.status !== "reconfirm") throw new ApiError("not_found", "We couldn't find this request.");
+    const m = db.masons.find((x) => x.id === user.id);
+    r.switchFrom = m?.contractorId || null;
+    r.status = "pending";
+    notify(db, r.contractorId, { kind: "request_received", title: `${nameOrMobile(user)} confirmed their request`, body: "Approve or decline", link: "/team?tab=requests" });
+    return presentRequest(db, r);
+  },
+
+  "invites.list"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    return db.invitations
+      .filter((i) => i.mobile === user.mobile && i.status === "pending")
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map((i) => presentInvite(db, i));
+  },
+
+  "invites.get"(db, { id }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const inv = db.invitations.find((i) => i.id === id);
+    if (!inv) throw new ApiError("not_found", "We couldn't find this invitation.");
+    if (inv.mobile !== user.mobile) throw new ApiError("forbidden", "This invitation was sent to a different number.");
+    const m = db.masons.find((x) => x.id === user.id);
+    const current = m?.contractorId && m.contractorId !== inv.contractorId ? db.users[m.contractorId] : null;
+    return { ...presentInvite(db, inv), current: current ? { name: current.name } : null, alreadyMember: m?.contractorId === inv.contractorId };
+  },
+
+  /** Accepting a personal invitation completes the membership straight away */
+  "invites.respond"(db, { id, accept, confirmSwitch }, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const inv = pendingInviteFor(db, user, id);
+    const boss = db.users[inv.contractorId];
+    if (accept) {
+      const m = db.masons.find((x) => x.id === user.id);
+      const current = m?.contractorId && m.contractorId !== inv.contractorId ? db.users[m.contractorId] : null;
+      if (current && !confirmSwitch) {
+        throw new ApiError("switch_confirm", `You are in ${current.name}'s team. Confirm that you want to switch.`, { current: { name: current.name } });
+      }
+      startMembership(db, user, inv.contractorId);
+      inv.status = "accepted";
+      inv.respondedAt = nowIso();
+      notify(db, inv.contractorId, { kind: "invite_accepted", title: `${nameOrMobile(user)} joined your team`, body: "Invitation accepted", link: `/team/${user.id}` });
+    } else {
+      inv.status = "declined";
+      inv.respondedAt = nowIso();
+      notify(db, inv.contractorId, { kind: "invite_declined", title: `${nameOrMobile(user)} declined your invitation`, body: "No changes to your team", link: "/team?tab=invited" });
+    }
+    return { status: inv.status, contractor: boss?.name, user: publicUser(db, user) };
+  },
+
+  "team.leave"(db, _, token) {
+    const user = sessionUser(db, token);
+    requireRole(user, ["mason"]);
+    const m = db.masons.find((x) => x.id === user.id);
+    if (!m?.contractorId) throw new ApiError("conflict", "You are not in a team.");
+    const bossId = m.contractorId;
+    endMembership(db, m, "left");
+    notify(db, bossId, { kind: "member_left", title: `${nameOrMobile(user)} left your team`, body: "They ended the membership", link: "/team/history" });
+    return { user: publicUser(db, user) };
   },
 
   /* mason earning */
@@ -700,6 +1203,9 @@ const handlers = {
   },
 
   /* dev-only RM and operations console */
+  "dev.teamCodes"(db) {
+    return Object.values(db.users).filter((u) => u.role === "contractor" && u.teamLink).map((u) => ({ name: u.name, city: u.city, code: u.teamLink.code, status: u.teamLink.status }));
+  },
   "dev.rmInbox"(db) {
     return {
       notifications: db.rmNotifications,
@@ -789,6 +1295,26 @@ function inPeriod(iso, period) {
   if (period === "week") return n - t <= 7 * 86400000;
   if (period === "month") return n - t <= 30 * 86400000;
   return true;
+}
+
+const SERIES_SHAPE = {
+  today: { n: 6, size: 4 * 3600000 },
+  week: { n: 7, size: 86400000 },
+  month: { n: 6, size: 5 * 86400000 },
+  all: { n: 6, size: 30 * 86400000 },
+};
+
+/** Equal time buckets ending now, oldest first, with earned and redeemed points in each. */
+function periodSeries(acts, period) {
+  const { n, size } = SERIES_SHAPE[period] || SERIES_SHAPE.month;
+  const end = now();
+  const buckets = Array.from({ length: n }, (_, i) => ({ start: new Date(end - (n - i) * size).toISOString(), earned: 0, redeemed: 0 }));
+  for (const a of acts) {
+    const i = n - 1 - Math.floor((end - Date.parse(a.date)) / size);
+    if (i < 0 || i >= n) continue;
+    buckets[i][a.kind === "earn" ? "earned" : "redeemed"] += a.points;
+  }
+  return buckets;
 }
 
 /* ---------- transport ---------- */

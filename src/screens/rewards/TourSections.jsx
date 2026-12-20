@@ -1,38 +1,11 @@
 import React, { useRef, useState } from "react";
-import {
-  BedDouble,
-  Car,
-  Clock,
-  Coffee,
-  Compass,
-  Dumbbell,
-  ExternalLink,
-  Banknote,
-  Languages,
-  Leaf,
-  MapPin,
-  Navigation,
-  PlaneLanding,
-  Snowflake,
-  Sparkles,
-  Star,
-  Sun,
-  Timer,
-  Umbrella,
-  Utensils,
-  UtensilsCrossed,
-  Waves,
-  Wifi,
-  Check,
-  Sunrise,
-  Soup,
-} from "lucide-react";
-import { Img, cx } from "../../components/ui.jsx";
+import { BedDouble, ChevronLeft, ChevronRight, Clock, MapPin, Plane, Star, Utensils, X } from "lucide-react";
+import { Button, IconButton, Img, Row, Sheet, cx } from "../../components/ui.jsx";
 import { useT } from "../../lib/i18n.js";
 
 export const mapsUrl = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
-/** One card per section: a round icon, the title, and a one-line hint */
+/** Shared by the gift and project detail screens. */
 export function TdSection({ icon: Icon, title, hint, id, children, className }) {
   return (
     <section className={cx("detail-section td-section", className)} aria-labelledby={id}>
@@ -48,243 +21,185 @@ export function TdSection({ icon: Icon, title, hint, id, children, className }) 
   );
 }
 
-const FACILITY_ICON = [
-  [/pool/i, Waves],
-  [/beach|sea|river|skyline|view|deck/i, Umbrella],
-  [/spa/i, Sparkles],
-  [/wi-?fi/i, Wifi],
-  [/air con|ac\b/i, Snowflake],
-  [/pickup|transfer/i, Car],
-  [/breakfast|meals|café|cafe|chef/i, Coffee],
-  [/fitness|gym/i, Dumbbell],
-  [/cruise|sunset/i, Sunrise],
-];
-const iconFor = (label) => (FACILITY_ICON.find(([re]) => re.test(label)) || [null, Check])[1];
-
-function Stars({ n }) {
-  return (
-    <span className="td-stars" aria-hidden>
-      {Array.from({ length: n }, (_, i) => <Star key={i} size={13} strokeWidth={0} fill="currentColor" />)}
-    </span>
-  );
-}
-
-/** Swipeable photos with a counter, so a hotel reads as a place and not a thumbnail */
-function Gallery({ images, name }) {
+export function Gallery({ images, name, children }) {
   const t = useT();
-  const ref = useRef(null);
+  const dialog = useRef(null);
+  const strip = useRef(null);
+  const viewer = useRef(null);
   const [at, setAt] = useState(0);
-  const onScroll = () => {
-    const el = ref.current;
-    if (!el) return;
-    setAt(Math.round(el.scrollLeft / (el.firstElementChild?.getBoundingClientRect().width + 8 || 1)));
+  const label = t("{name} photos", { name: t(name) });
+  const onScroll = ({ currentTarget: el }) => {
+    if (el.clientWidth) setAt(Math.max(0, Math.min(images.length - 1, Math.round(el.scrollLeft / el.clientWidth))));
   };
+  const move = (i) => { viewer.current.scrollLeft = i * viewer.current.clientWidth; };
+  const open = (i) => {
+    dialog.current.showModal();
+    move(i);
+  };
+  const restore = () => { strip.current.scrollLeft = at * strip.current.clientWidth; };
+  const count = <span className="tnum">{at + 1} / {images.length}</span>;
   return (
-    <div className="td-gallery">
-      <div className="td-gallery-track" ref={ref} onScroll={onScroll} role="group" aria-label={t("{name} photos", { name: t(name) })}>
-        {images.map((im, i) => <Img key={im + i} src={im} className="td-gallery-img" ratio="16 / 10" alt={`${t(name)} ${i + 1}`} eager={i === 0} />)}
+    <div className="trip-gallery">
+      <div className="trip-slides" ref={strip} onScroll={onScroll} role="group" aria-label={label}>
+        {images.map((src, i) => (
+          <button key={src + i} onClick={() => open(i)} aria-label={`${label} ${i + 1} / ${images.length}`} aria-haspopup="dialog">
+            <Img src={src} eager={!children && i === 0} />
+          </button>
+        ))}
       </div>
-      {images.length > 1 ? <span className="td-gallery-count tnum" aria-hidden>{Math.min(at + 1, images.length)} / {images.length}</span> : null}
+      {images.length > 1 && <span className="trip-count" aria-hidden>{count}</span>}
+      {children}
+      <dialog ref={dialog} className="trip-viewer" aria-label={label} onClose={restore}
+        onKeyDown={(event) => {
+          if (!["ArrowRight", "ArrowLeft"].includes(event.key)) return;
+          event.preventDefault();
+          move(at + (event.key === "ArrowRight" ? 1 : -1));
+        }}>
+        <header><strong>{t(name)}</strong><IconButton icon={X} label="Close" onClick={() => dialog.current.close()} /></header>
+        <div ref={viewer} className="trip-slides" onScroll={onScroll}>
+          {images.map((src, i) => <Img key={src + i} src={src} alt={`${t(name)} ${i + 1}`} />)}
+        </div>
+        {images.length > 1 && <footer>
+          <IconButton icon={ChevronLeft} label="Previous photo" disabled={at === 0} onClick={() => move(at - 1)} />
+          {count}
+          <IconButton icon={ChevronRight} label="Next photo" disabled={at === images.length - 1} onClick={() => move(at + 1)} />
+        </footer>}
+      </dialog>
     </div>
   );
 }
 
-export function HotelCard({ hotel: h }) {
+function Facts({ entries }) {
   const t = useT();
-  const stats = [
-    h.roomType ? { k: "Room", v: h.roomType, wide: true } : null,
-    h.checkIn ? { k: "Check-in", v: h.checkIn } : null,
-    h.checkOut ? { k: "Check-out", v: h.checkOut } : null,
-    h.roomSize ? { k: "Room size", v: h.roomSize } : null,
-    h.meals ? { k: "Meals", v: h.meals } : null,
-  ].filter(Boolean);
   return (
-    <article className="td-hotel">
-      <Gallery images={h.images} name={h.name} />
-      <div className="td-hotel-body">
-        <p className="td-eyebrow">{t("{city} · {n} nights", { city: t(h.city), n: h.nights })}</p>
-        <div className="td-hotel-title">
+    <dl className="trip-facts tnum">
+      {entries.map(([label, value]) => value && <div key={label}><dt>{t(label)}</dt><dd>{t(value)}</dd></div>)}
+    </dl>
+  );
+}
+
+export function HotelStay({ hotel: h }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const stay = t(h.nights === 1 ? "{city}, {n} night" : "{city}, {n} nights", { city: t(h.city), n: h.nights });
+  if (!h.confirmed) return <Row icon={BedDouble} title={stay} subtitle="Hotel to be announced" />;
+  return (
+    <article className="trip-stay">
+      <Gallery images={h.images} name={h.name}>
+        <div className="trip-hotel-name">
           <h3>{t(h.name)}</h3>
-          {h.rating ? (
-            <span className="td-rating tnum" aria-label={t("Rated {n} out of 5", { n: h.rating })}>
-              <Star size={13} strokeWidth={0} fill="currentColor" aria-hidden /> {h.rating}
-            </span>
-          ) : null}
+          {h.rating && <span className="tnum" aria-label={t("Rated {n} out of 5", { n: h.rating })}>
+            <Star size={16} strokeWidth={1.75} fill="currentColor" aria-hidden />{h.rating}
+          </span>}
         </div>
-        <p className="td-hotel-sub">
-          {h.stars ? <Stars n={h.stars} /> : null}
-          {h.reviews ? <span className="tnum">{t("{n} reviews", { n: h.reviews.toLocaleString("en-IN") })}</span> : null}
-        </p>
-        <p className="td-hotel-loc"><MapPin size={16} aria-hidden /> {t(h.location)}</p>
-        {h.distance ? <p className="td-hotel-near"><Navigation size={14} aria-hidden /> {t(h.distance)}</p> : null}
-        {h.about ? <p className="td-hotel-about">{t(h.about)}</p> : null}
-        <dl className="td-hotel-stats">
-          {stats.map((s) => (
-            <div key={s.k} className={cx(s.wide && "is-wide")}>
-              <dt>{t(s.k)}</dt>
-              <dd>{t(s.v)}</dd>
-            </div>
-          ))}
-        </dl>
-        <h4 className="td-sub">{t("Amenities")}</h4>
-        <ul className="td-amenities">
-          {h.facilities.map((f) => {
-            const I = iconFor(f);
-            return <li key={f}><I size={18} strokeWidth={1.75} aria-hidden /> <span>{t(f)}</span></li>;
-          })}
-        </ul>
-        <a className="td-btn" href={mapsUrl(h.mapQuery)} target="_blank" rel="noreferrer">
-          <MapPin size={18} strokeWidth={1.75} aria-hidden /> {t("View hotel location")} <ExternalLink size={14} aria-hidden />
-        </a>
+      </Gallery>
+      <div className="trip-stay-info">
+        <div><strong className="tnum">{stay}</strong>{h.roomType && <p>{t(h.roomType)}</p>}</div>
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>Details</Button>
       </div>
+      <Sheet open={open} onClose={() => setOpen(false)} title={h.name}>
+        <div className="trip-detail-content">
+          <p>{t(h.location)}</p>
+          <Facts entries={[["Room", h.roomType], ["Check-in", h.checkIn], ["Check-out", h.checkOut], ["Room size", h.roomSize], ["Meals", h.meals]]} />
+          <strong>{t("Amenities")}</strong>
+          <ul className="trip-facilities">{h.facilities.map((f) => <li key={f}>{t(f)}</li>)}</ul>
+          <MapLink query={h.mapQuery} />
+        </div>
+      </Sheet>
     </article>
   );
 }
 
-export function PendingHotel({ hotel: h }) {
+export function Itinerary({ days }) {
   const t = useT();
+  const [day, setDay] = useState(null);
   return (
-    <div className="td-hotel is-tba">
-      <span className="td-tba-icon"><BedDouble size={20} strokeWidth={1.75} aria-hidden /></span>
-      <div>
-        <strong>{t(h.nights === 1 ? "{city}, {n} night" : "{city}, {n} nights", { city: t(h.city), n: h.nights })}</strong>
-        <span>{t("Hotel to be announced")}</span>
-      </div>
-    </div>
+    <>
+      <ol className="trip-days">
+        {days.map((d) => (
+          <li key={d.day}>
+            <Row leading={<span className="trip-day-number tnum">{d.day}</span>}
+              title={d.title} subtitle={d.activities} onClick={() => setDay(d)} />
+          </li>
+        ))}
+      </ol>
+      <Sheet open={!!day} onClose={() => setDay(null)} title={day && `${t("Day {n}", { n: day.day })} · ${t(day.place)}`}>
+        {day && <div className="trip-detail-content">
+          {day.image && <Img src={day.image} ratio="16 / 9" />}
+          <strong>{t(day.title)}</strong>
+          <p>{t(day.activities)}</p>
+          {day.travel && <p><Plane size={16} strokeWidth={1.75} aria-hidden />{t(day.travel)}</p>}
+          {day.meals?.length > 0 && <p><Utensils size={16} strokeWidth={1.75} aria-hidden />{day.meals.map((m) => t(m)).join(", ")}</p>}
+          {day.stay && <p><BedDouble size={16} strokeWidth={1.75} aria-hidden />{t(day.stay)}</p>}
+        </div>}
+      </Sheet>
+    </>
   );
 }
 
-export function ActivityRail({ items }) {
+export function ActivityRail({ items, covered }) {
   const t = useT();
+  const [selected, setSelected] = useState(null);
   return (
-    <ul className="td-acts" aria-label={t("Activities")}>
-      {items.map((a) => (
-        <li className="td-act" key={a.name}>
-          <div className="td-act-media">
-            <Img src={a.image} ratio="4 / 3" />
-            <span className={cx("td-act-tag", a.included ? "is-in" : "is-opt")}>{t(a.included ? "Included" : "Optional")}</span>
-          </div>
-          <div className="td-act-body">
-            <h3>{t(a.name)}</h3>
-            {a.duration ? <p className="td-act-time"><Clock size={14} aria-hidden /> {t(a.duration)}</p> : null}
-            {a.description ? <p className="td-act-text">{t(a.description)}</p> : null}
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="trip-rail" aria-label={t("Activities")}>
+        {items.map((item) => (
+          <li key={item.name}>
+            <button className="trip-experience" onClick={() => setSelected(item)} aria-haspopup="dialog">
+              <Img src={item.image} ratio="4 / 3" />
+              <strong>{t(item.name)}</strong>
+              <span className="trip-caption tnum">{t(item.duration)} · {t(item.included || covered ? "Included" : "Optional")}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Sheet open={!!selected} title={selected?.name} onClose={() => setSelected(null)}>
+        {selected && <div className="trip-detail-content">
+          <Img src={selected.image} ratio="4 / 3" />
+          <p className="tnum"><Clock size={16} strokeWidth={1.75} aria-hidden />{t(selected.duration)} · {t(selected.included || covered ? "Included" : "Optional")}</p>
+          <p>{t(selected.description)}</p>
+        </div>}
+      </Sheet>
+    </>
   );
 }
-
-const MEAL_ICON = [
-  [/breakfast/i, Coffee],
-  [/lunch/i, UtensilsCrossed],
-  [/dinner/i, Soup],
-];
 
 export function FoodBlock({ dining }) {
   const t = useT();
   return (
     <>
-      <p className="td-lead">{t(dining.summary)}</p>
-      {dining.meals?.length ? (
-        <ul className="td-meals">
-          {dining.meals.map((m) => {
-            const I = (MEAL_ICON.find(([re]) => re.test(m.label)) || [null, Utensils])[1];
-            return (
-              <li key={m.label}>
-                <span className="td-meal-icon" aria-hidden><I size={18} strokeWidth={1.75} /></span>
-                <span className="td-meal-text">
-                  <strong>{t(m.label)}</strong>
-                  <span>{t(m.where)}</span>
-                </span>
-                <span className="td-meal-count">{t(m.count)}</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-      {dining.dishes?.length ? (
-        <>
-          <h4 className="td-sub">{t("Dishes to try")}</h4>
-          <ul className="td-dishes">
-            {dining.dishes.map((d) => (
-              <li className="td-dish" key={d.name}>
-                <Img src={d.image} ratio="1 / 1" />
-                <div>
-                  <h3>
-                    <span className={cx("td-diet", d.veg ? "is-veg" : "is-nonveg")} role="img" aria-label={t(d.veg ? "Vegetarian" : "Non-vegetarian")} />
-                    {t(d.name)}
-                  </h3>
-                  <p>{t(d.note)}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {dining.dietary ? <p className="td-note"><Leaf size={16} aria-hidden /> {t(dining.dietary)}</p> : null}
+      <Facts entries={dining.meals.map((meal) => [meal.label, meal.count])} />
+      <h3 className="trip-dishes-heading">{t("Dishes to try")}</h3>
+      <ul className="trip-rail trip-food-rail">
+        {dining.dishes.map((dish) => (
+          <li key={dish.name}>
+            <Img src={dish.image} ratio="1 / 1" />
+            <strong><span className={cx("td-diet", dish.veg ? "is-veg" : "is-nonveg")} role="img" aria-label={t(dish.veg ? "Vegetarian" : "Non-vegetarian")} />{t(dish.name)}</strong>
+          </li>
+        ))}
+      </ul>
+      {dining.dietary && <p>{t(dining.dietary)}</p>}
     </>
+  );
+}
+
+function MapLink({ query }) {
+  const t = useT();
+  return (
+    <a className="btn btn-secondary btn-sm btn-block" href={mapsUrl(query)} target="_blank" rel="noreferrer">
+      <MapPin size={20} strokeWidth={1.75} aria-hidden />{t("Open in Maps")}
+    </a>
   );
 }
 
 export function LocationBlock({ tour }) {
   const t = useT();
   const loc = tour.location;
-  const stays = (tour.accommodation || []).filter((h) => h.confirmed && h.images?.length);
-  const facts = loc
-    ? [
-        ["Nearest airport", loc.airport],
-        ["Flight time", loc.flightTime],
-        ["Time zone", loc.timezone],
-        ["Currency", loc.currency],
-        ["Best season", loc.season],
-      ]
-    : [];
-  const places = loc?.areas?.length ? loc.areas : tour.cities.map((c) => ({ name: c }));
   return (
-    <>
-      <p className="td-loc-title">
-        {tour.cities.map((c) => t(c)).join(" · ")}
-        <span>{t(tour.country)}</span>
-      </p>
-
-      {stays.length ? (
-        <ul className="td-loc-stays">
-          {stays.map((h) => (
-            <li key={h.name}>
-              <Img src={h.images[0]} ratio="1 / 1" className="td-loc-thumb" alt={t(h.name)} />
-              <span className="td-loc-stay-text">
-                <strong>{t(h.name)}</strong>
-                <span>{t("{city} · {n} nights", { city: t(h.city), n: h.nights })}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <ul className="td-loc-places">
-          {places.map((p) => (
-            <li key={p.name}>
-              <MapPin size={16} strokeWidth={1.75} aria-hidden />
-              <span>{t(p.name)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {facts.length ? (
-        <dl className="td-loc-facts">
-          {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt>{t(k)}</dt>
-              <dd>{t(v)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-
-      <a className="td-link td-loc-link" href={mapsUrl(tour.mapQuery)} target="_blank" rel="noreferrer" aria-label={`${t("Open in Maps")}: ${tour.cities.map((c) => t(c)).join(", ")}`}>
-        {t("Open in Maps")} <ExternalLink size={14} aria-hidden />
-      </a>
-    </>
+    <div className="trip-detail-content">
+      <strong>{[...tour.cities, tour.country].map((place) => t(place)).join(", ")}</strong>
+      {loc && <Facts entries={[["Nearest airport", loc.airport], ["Flight time", loc.flightTime], ["Time zone", loc.timezone], ["Currency", loc.currency], ["Best season", loc.season]]} />}
+      <MapLink query={tour.mapQuery} />
+    </div>
   );
 }

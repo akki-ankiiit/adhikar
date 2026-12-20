@@ -16,41 +16,19 @@ import { SQFT_PER_SQM, FEET_PER_METRE } from "./unitConversions.js";
 
 export { SQFT_PER_SQM, FEET_PER_METRE };
 
-/**
- * @typedef {import("./unitConversions.js").AreaUnit} AreaUnit
- *
- * @typedef {Object} GroutCalculatorInput
- * @property {number} area
- * @property {AreaUnit} areaUnit
- * @property {number} tileLengthMm
- * @property {number} tileWidthMm
- * @property {number} tileThicknessMm
- * @property {number} jointWidthMm
- * @property {number} densityKgPerM3
- * @property {number} packWeightKg
- * @property {number} wastagePercent
- *
- * @typedef {Object} GroutCalculatorResult
- * @property {number} areaSqM
- * @property {number} areaSqFt
- * @property {number} consumptionKgPerSqM
- * @property {number} consumptionKgPerSqFt
- * @property {number} theoreticalCoverageSqM
- * @property {number} theoreticalCoverageSqFt
- * @property {number} adjustedCoverageSqM
- * @property {number} adjustedCoverageSqFt
- * @property {number} theoreticalCoverageRunningMetres
- * @property {number} theoreticalCoverageRunningFeet
- * @property {number} theoreticalRequiredKg
- * @property {number} requiredKg
- * @property {number} exactPacks
- * @property {number} packsRequired
- * @property {number} purchaseQuantityKg
- * @property {number} estimatedSurplusKg
- */
-
-/** Two packs are never "the same" below this relative gap; see normalisePacks. */
-const PACK_TOLERANCE = 1e-9;
+export type AreaUnit = 'sqft' | 'sqm';
+export interface GroutCalculatorInput {
+  area: number;
+  areaUnit: AreaUnit;
+  tileLengthMm: number;
+  tileWidthMm: number;
+  tileThicknessMm: number;
+  jointWidthMm: number;
+  densityKgPerM3: number;
+  packWeightKg: number;
+  wastagePercent: number;
+}
+export type GroutCalculatorResult = ReturnType<typeof calculateGrout>;
 
 /**
  * Rounds a pack count that is mathematically a whole number but carries
@@ -58,9 +36,9 @@ const PACK_TOLERANCE = 1e-9;
  * so it is not pushed up by a whole pack. Genuinely fractional values are
  * returned untouched.
  */
-function normalisePacks(exactPacks) {
+function normalisePacks(exactPacks: number) {
   const nearest = Math.round(exactPacks);
-  const tolerance = PACK_TOLERANCE * Math.max(1, exactPacks);
+  const tolerance = Number.EPSILON * 4 * Math.max(1, exactPacks);
   return nearest >= 1 && Math.abs(exactPacks - nearest) <= tolerance ? nearest : exactPacks;
 }
 
@@ -68,7 +46,7 @@ function normalisePacks(exactPacks) {
  * @param {GroutCalculatorInput} input
  * @returns {GroutCalculatorResult}
  */
-export function calculateGrout(input) {
+export function calculateGrout(input: GroutCalculatorInput) {
   const {
     area,
     areaUnit,
@@ -101,7 +79,7 @@ export function calculateGrout(input) {
 
   // Workbook F9: (P × (W+J) × (L+J) × 1000 × 10.764) / (D × T × J × (W+L))
   const theoreticalCoverageSqM = P / consumptionKgPerSqM;
-  const theoreticalCoverageSqFt = theoreticalCoverageSqM * SQFT_PER_SQM;
+  const theoreticalCoverageSqFt = (P * (W + J) * (L + J) * 1000 * SQFT_PER_SQM) / (D * T * J * (W + L));
 
   // WASTAGE: the workbook (note, row 21) says to REDUCE the coverage by 10–15%
   // for waste, spillage and clean-up. That means material needed =
@@ -162,7 +140,7 @@ export function calculateGrout(input) {
  * @param {number[]} requiredKgList  `requiredKg` from each area's result
  * @param {number} packWeightKg
  */
-export function packsForCombinedAreas(requiredKgList, packWeightKg) {
+export function packsForCombinedAreas(requiredKgList: number[], packWeightKg: number) {
   if (!Array.isArray(requiredKgList) || requiredKgList.length === 0 || !(packWeightKg > 0)) {
     throw new Error("Provide at least one area and a positive pack weight.");
   }

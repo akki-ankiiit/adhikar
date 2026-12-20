@@ -4,6 +4,7 @@ import { devFlags, resetDatabase } from "../../api/server.js";
 import { useApi, useApp } from "../../app/context.js";
 import { Async, Button, Notice, Section, TopBar } from "../../components/ui.jsx";
 import { ClaimStatus } from "../../components/rewards.jsx";
+import { DemoSwitchRow } from "../../components/DemoSwitcher.jsx";
 import { TxStatus } from "../mason/Wallet.jsx";
 import { formatDateTime, formatNumber, formatRupees } from "../../lib/format.js";
 
@@ -36,6 +37,10 @@ export default function DevConsole() {
           This build has no backend. RM notifications, payments and SMS are simulated locally and nothing is sent.
         </Notice>
       </div>
+
+      <Section title="Demo role" id="d-role">
+        <DemoSwitchRow />
+      </Section>
 
       <Section title="Simulate" id="d-sim">
         <div className="toggle-list">

@@ -3,7 +3,7 @@ import { ReceiptText, Check, Download, Info } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
-import { Async, Button, EmptyState, Segmented, Section, StickyBar, TopBar, Img, Skeleton } from "../../components/ui.jsx";
+import { Async, Button, EmptyState, Segmented, Section, StickyBar, SubHero, TopBar, Img, Skeleton } from "../../components/ui.jsx";
 import { ClaimRow, ClaimStatus, ClaimTimeline, claimNextStep } from "../../components/rewards.jsx";
 import { formatDate, formatDateTime, formatNumber } from "../../lib/format.js";
 import { useT } from "../../lib/i18n.js";
@@ -30,34 +30,34 @@ export function Claims() {
     count: state.data ? (o.value === "all" ? all.length : all.filter((c) => c.rewardType === o.value).length) : undefined,
   }));
   return (
-    <div className="screen cl">
-      <TopBar title="" fallback="/rewards" />
-      <header className="cl-head">
-        <h1>{t("My claims")}</h1>
-        <p className="tnum">
-          {state.data && all.length ? `${formatNumber(open)} ${t("In progress")} · ${formatNumber(done)} ${t("Completed")}` : t("Track tours and gifts you have claimed")}
-        </p>
-      </header>
-      <div className="cl-switch">
-        <Segmented label={t("Claim type")} value={filter} onChange={setFilter} options={tabs} />
+    <div className="screen rewards bz-sub tmp">
+      <SubHero
+        title={t("My claims")}
+        fallback="/rewards"
+        subtitle={state.data && all.length ? `${formatNumber(open)} ${t("In progress")} · ${formatNumber(done)} ${t("Completed")}` : t("Track tours and gifts you have claimed")}
+      />
+      <div className="rewards-sheet rwl-sheet">
+        <div className="cl-switch">
+          <Segmented label={t("Claim type")} value={filter} onChange={setFilter} options={tabs} />
+        </div>
+        <Async state={state}>
+          {(claims) => {
+            const items = claims.filter((c) => filter === "all" || c.rewardType === filter);
+            return items.length ? (
+              <div className="rwl-list is-claims">
+                {items.map((c) => <ClaimRow key={c.id} claim={c} onOpen={() => navigate(`/claims/${c.id}`)} />)}
+              </div>
+            ) : (
+              <EmptyState
+                icon={ReceiptText}
+                title={t("No claims yet")}
+                body={t("Claimed tours and gifts show here")}
+                action={<Button variant="secondary" size="sm" onClick={() => navigate("/rewards")}>{t("Browse rewards")}</Button>}
+              />
+            );
+          }}
+        </Async>
       </div>
-      <Async state={state}>
-        {(claims) => {
-          const items = claims.filter((c) => filter === "all" || c.rewardType === filter);
-          return items.length ? (
-            <div className="cl-list">
-              {items.map((c) => <ClaimRow key={c.id} claim={c} onOpen={() => navigate(`/claims/${c.id}`)} />)}
-            </div>
-          ) : (
-            <EmptyState
-              icon={ReceiptText}
-              title={t("No claims yet")}
-              body={t("Claimed tours and gifts show here")}
-              action={<Button variant="secondary" size="sm" onClick={() => navigate("/rewards")}>{t("Browse rewards")}</Button>}
-            />
-          );
-        }}
-      </Async>
     </div>
   );
 }

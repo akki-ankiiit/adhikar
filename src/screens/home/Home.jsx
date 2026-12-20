@@ -15,6 +15,7 @@ import {
   MapPin,
   History,
   BookOpenText,
+  FileSpreadsheet,
 } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
@@ -136,6 +137,11 @@ const BUSINESS = [
   { id: "products", label: "Products", hint: "Adhesives and grout", icon: Package, to: "/products" },
 ];
 
+const CONTRACTOR_BUSINESS = [
+  ...BUSINESS.filter((x) => x.id !== "products"),
+  { id: "quotation", label: "My Quote", hint: "Price a job and share it", icon: FileSpreadsheet, to: "/business/quotation?from=home" },
+];
+
 function Shortcuts({ items }) {
   const t = useT();
   const { navigate } = useRouter();
@@ -252,7 +258,7 @@ function PartnerHome({ user }) {
       <div className="home-body">
         <NextReward />
         <Section title={t("Business")} id="biz-h">
-          <Shortcuts items={BUSINESS} />
+          <Shortcuts items={contractor ? CONTRACTOR_BUSINESS : BUSINESS} />
         </Section>
         {contractor ? <TeamPreview /> : <LeadsPreview />}
         <Section title={t("Rewards")} id="life-h">
@@ -270,6 +276,24 @@ const TOOLS = [
   { id: "guides", label: "Guides", hint: "How to apply", icon: BookOpenText, to: "/assets" },
   { id: "help", label: "Help", hint: "Call or WhatsApp us", icon: CircleHelp, to: "/support" },
 ];
+
+function InviteBanner() {
+  const t = useT();
+  const { navigate } = useRouter();
+  const invites = useApi(() => api.myInvites(), []);
+  const inv = invites.data?.[0];
+  if (!inv) return null;
+  return (
+    <button className="invite-banner" onClick={() => navigate(`/invitations/${inv.id}`)}>
+      <Avatar name={inv.contractor?.name} photo={inv.contractor?.photo} size={44} />
+      <span className="invite-banner-text">
+        <strong>{t("{name} invited you to their team", { name: inv.contractor?.name })}</strong>
+        <span>{t("Accept or decline")}</span>
+      </span>
+      <ChevronRight size={18} className="row-chevron" aria-hidden />
+    </button>
+  );
+}
 
 function MasonHome({ user }) {
   const t = useT();
@@ -293,6 +317,17 @@ function MasonHome({ user }) {
         </div>
       </div>
       <div className="home-body home-sheet">
+        <InviteBanner />
+        <Section title={t("Tools")} id="tools-h">
+          <nav className="tool-row" aria-label={t("Tools")}>
+            {TOOLS.map((x) => (
+              <button key={x.id} className="tool-item" onClick={() => navigate(x.to)}>
+                <span className="tool-item-icon"><x.icon size={24} strokeWidth={1.75} aria-hidden /></span>
+                <span className="tool-item-label">{t(x.label)}</span>
+              </button>
+            ))}
+          </nav>
+        </Section>
         <Section title={t("Recent activity")} id="act-h" action={<TextLink to="/wallet">{t("See all")}</TextLink>}>
           <div className="list-card">
             {ledger.data ? (
@@ -307,16 +342,6 @@ function MasonHome({ user }) {
               <div style={{ display: "grid", gap: 12 }}><Skeleton h={40} /><Skeleton h={40} /><Skeleton h={40} /></div>
             )}
           </div>
-        </Section>
-        <Section title={t("Tools")} id="tools-h">
-          <nav className="tool-row" aria-label={t("Tools")}>
-            {TOOLS.map((x) => (
-              <button key={x.id} className="tool-item" onClick={() => navigate(x.to)}>
-                <span className="tool-item-icon"><x.icon size={24} strokeWidth={1.75} aria-hidden /></span>
-                <span className="tool-item-label">{t(x.label)}</span>
-              </button>
-            ))}
-          </nav>
         </Section>
       </div>
     </div>

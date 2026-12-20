@@ -60,14 +60,37 @@ describe("role-based access", () => {
     const token = await login("9876500003");
     await expect(handle("rewards.list", { type: "tour" }, token)).rejects.toMatchObject({ code: "forbidden" });
   });
-  it("contractors see their 50 linked masons, without payment details", async () => {
+  it("contractors see their 10 linked masons, without payment details", async () => {
     const token = await login("9876500001");
     const s = await handle("team.summary", { period: "all" }, token);
-    expect(s.linked).toBe(50);
+    expect(s.linked).toBe(10);
     const lb = await handle("team.leaderboard", { metric: "redeemed", period: "all", limit: 3 }, token);
     expect(lb.items.map((r) => [r.name, r.value])).toEqual([["Rajiv Singh", 156], ["Paramjit Gill", 70], ["Ravi Verma", 50]]);
     expect(lb.items[0].today).toBe(150);
     expect(JSON.stringify(lb)).not.toMatch(/account|ifsc|upi/i);
+  });
+});
+
+describe("team filters", () => {
+  const board = async (params) => handle("team.leaderboard", { period: "all", limit: 50, ...params }, await login("9876500001"));
+
+  it("filters by activity in the period", async () => {
+    const redeemed = await board({ status: ["redeemed"] });
+    expect(redeemed.items.length).toBeGreaterThan(0);
+    expect(redeemed.items.every((r) => r.periodRedeemed > 0)).toBe(true);
+    const quiet = await board({ period: "today", status: ["inactive"] });
+    expect(quiet.items.every((r) => r.periodEarned === 0 && r.periodRedeemed === 0)).toBe(true);
+    const either = await board({ status: ["redeemed", "inactive"] });
+    expect(either.total).toBeGreaterThanOrEqual(redeemed.total);
+  });
+
+  it("keeps each mistri's rank when filtered", async () => {
+    const all = await board({});
+    expect(all.total).toBe(10);
+    const rankOf = Object.fromEntries(all.items.map((r) => [r.id, r.rank]));
+    const filtered = await board({ status: ["redeemed"] });
+    expect(filtered.total).toBeLessThan(10);
+    expect(filtered.items.every((r) => r.rank === rankOf[r.id])).toBe(true);
   });
 });
 
@@ -204,5 +227,200 @@ describe("totals reconcile with the ledger", () => {
     expect(await check(token)).toMatchObject({ lifetimeEarned: 54000, redeemed: 34000, available: 20000 });
     await handle("dev.updateClaim", { id: claim.id, status: "rejected" });
     expect(await check(token)).toMatchObject({ lifetimeEarned: 54000, redeemed: 4000, available: 50000 });
+  });
+});
+
+describe("team membership", () => {
+  const BOSS = "9876500001"; // Manish, 10 mistris
+  const BOSS2 = "9876500004"; // Anil
+  const SURESH = "9876500003"; // in Manish's team
+  const NEW_MASON = "9811100001"; // Sanjay, no team, has a pending request to Manish
+
+  it("starts with the demo numbers", async () => {
+    const boss = await login(BOSS);
+    expect(await handle("team.overview", {}, boss)).toEqual({ active: 10, requests: 8, invited: 2 });
+  });
+
+  describe("personal invitations", () => {
+    it("validates the number and shows the profile of a registered mistri", async () => {
+      const boss = await login(BOSS);
+      await expect(handle("team.lookup", { mobile: "123" }, boss)).rejects.toMatchObject({ code: "invalid" });
+      await expect(handle("team.lookup", { mobile: BOSS }, boss)).rejects.toMatchObject({ code: "invalid" });
+      await expect(handle("team.lookup", { mobile: "9876500002" }, boss)).rejects.toMatchObject({ code: "invalid" });
+      expect(await handle("team.lookup", { mobile: "9811100002" }, boss)).toMatchObject({ registered: true, name: "Mohd Irfan" });
+      expect(await handle("team.lookup", { mobile: "9000011111" }, boss)).toMatchObject({ registered: false });
+      expect(await handle("team.lookup", { mobile: SURESH }, boss)).toMatchObject({ inYourTeam: true });
+    });
+
+    it("needs the mistri's consent and no approval from the contractor afterwards", async () => {
+      const boss = await login(BOSS);
+      const inv = await handle("team.invite", { mobile: "9811100002", idempotencyKey: "a" }, boss);
+      await expect(handle("team.invite", { mobile: "9811100002", idempotencyKey: "b" }, boss)).rejects.toMatchObject({ code: "invalid" });
+      expect((await handle("team.summary", {}, boss)).linked).toBe(10);
+      const mason = await login("9811100002");
+      expect((await handle("notifications.list", {}, mason))[0]).toMatchObject({ kind: "invite_received", link: `/invitations/${inv.id}` });
+      await handle("invites.respond", { id: inv.id, accept: true }, mason);
+      expect((await handle("team.summary", {}, boss)).linked).toBe(11);
+      expect((await handle("notifications.list", {}, boss))[0]).toMatchObject({ kind: "invite_accepted" });
+    });
+
+    it("is bound to the invited number", async () => {
+      const boss = await login(BOSS);
+      const inv = await handle("team.invite", { mobile: "9000011111", idempotencyKey: "a" }, boss);
+      expect(inv.registered).toBe(false);
+      const other = await login("9811100002");
+      await expect(handle("invites.respond", { id: inv.id, accept: true }, other)).rejects.toMatchObject({ code: "forbidden" });
+      await expect(handle("invites.get", { id: inv.id }, other)).rejects.toMatchObject({ code: "forbidden" });
+      const mason = await login("9000011111");
+      await handle("auth.setRole", { role: "mason" }, mason);
+      expect((await handle("notifications.list", {}, mason))[0].link).toBe(`/invitations/${inv.id}`);
+      await handle("invites.respond", { id: inv.id, accept: true }, mason);
+      expect((await handle("team.summary", {}, boss)).linked).toBe(11);
+    });
+
+    it("declining changes nothing and tells the contractor", async () => {
+      const boss = await login(BOSS);
+      const inv = await handle("team.invite", { mobile: "9811100002", idempotencyKey: "a" }, boss);
+      const mason = await login("9811100002");
+      await handle("invites.respond", { id: inv.id, accept: false }, mason);
+      expect((await handle("team.summary", {}, boss)).linked).toBe(10);
+      expect((await handle("notifications.list", {}, boss))[0]).toMatchObject({ kind: "invite_declined" });
+      await expect(handle("invites.respond", { id: inv.id, accept: true }, mason)).rejects.toMatchObject({ code: "conflict" });
+    });
+
+    it("can be resent after a short wait and cancelled", async () => {
+      const boss = await login(BOSS);
+      await expect(handle("team.resend", { id: "inv-1" }, boss)).resolves.toMatchObject({ sentCount: 2 });
+      await expect(handle("team.resend", { id: "inv-1" }, boss)).rejects.toMatchObject({ code: "resend_too_soon" });
+      await handle("team.cancelInvite", { id: "inv-2" }, boss);
+      expect((await handle("team.overview", {}, boss)).invited).toBe(1);
+      const mason = await login("9811100004");
+      expect(await handle("invites.list", {}, mason)).toHaveLength(1);
+    });
+
+    it("a mistri in another team must confirm the switch, and the move is immediate", async () => {
+      const boss2 = await login(BOSS2);
+      const inv = await handle("team.invite", { mobile: SURESH, idempotencyKey: "a" }, boss2);
+      const mason = await login(SURESH);
+      await expect(handle("invites.respond", { id: inv.id, accept: true }, mason)).rejects.toMatchObject({ code: "switch_confirm", current: { name: "Manish Prajapati" } });
+      const res = await handle("invites.respond", { id: inv.id, accept: true, confirmSwitch: true }, mason);
+      expect(res.user.contractor.name).toBe("Anil Deshmukh");
+      expect(res.user.pastContractors[0]).toMatchObject({ name: "Manish Prajapati", reason: "switched" });
+      const old = await login(BOSS);
+      expect((await handle("team.summary", {}, old)).linked).toBe(9);
+      expect((await handle("notifications.list", {}, old))[0]).toMatchObject({ kind: "member_switched" });
+    });
+  });
+
+  describe("shared link and QR", () => {
+    it("a request never grants membership by itself", async () => {
+      const boss = await login(BOSS);
+      const { code } = await handle("team.link", {}, boss);
+      const mason = await login(NEW_MASON);
+      await handle("request.cancel", { id: "jr-1" }, mason);
+      const req = await handle("join.request", { code }, mason);
+      expect(req.status).toBe("pending");
+      expect((await handle("team.summary", {}, boss)).linked).toBe(10);
+      await expect(handle("join.request", { code }, mason)).rejects.toMatchObject({ code: "conflict" });
+      expect((await handle("notifications.list", {}, boss))[0]).toMatchObject({ kind: "request_received" });
+      await handle("team.approve", { ids: [req.id] }, boss);
+      expect((await handle("team.summary", {}, boss)).linked).toBe(11);
+      expect((await handle("notifications.list", {}, mason))[0]).toMatchObject({ kind: "request_approved" });
+    });
+
+    it("only the contractor of the team can approve", async () => {
+      const boss2 = await login(BOSS2);
+      expect((await handle("team.approve", { ids: ["jr-1"] }, boss2)).results[0]).toMatchObject({ ok: false, reason: "gone" });
+      const mason = await login(NEW_MASON);
+      await expect(handle("team.approve", { ids: ["jr-1"] }, mason)).rejects.toMatchObject({ code: "forbidden" });
+    });
+
+    it("the same link works for many mistris, and bulk approval takes the whole batch", async () => {
+      const boss = await login(BOSS);
+      const out = await handle("team.approve", { ids: ["jr-1", "jr-2", "jr-3"] }, boss);
+      expect(out.approved).toBe(3);
+      expect((await handle("team.summary", {}, boss)).linked).toBe(13);
+      const boss2 = await login(BOSS2);
+      expect((await handle("team.summary", {}, boss2)).linked).toBe(1);
+      expect((await handle("notifications.list", {}, boss2))[0]).toMatchObject({ kind: "member_switched" });
+    });
+
+    it("a disabled, replaced or unknown link shows the right error", async () => {
+      const boss = await login(BOSS);
+      const mason = await login(NEW_MASON);
+      await handle("team.linkSet", { action: "disable" }, boss);
+      await expect(handle("join.get", { code: "manish-team" }, mason)).rejects.toMatchObject({ code: "link_disabled" });
+      await handle("team.linkSet", { action: "enable" }, boss);
+      const fresh = await handle("team.linkSet", { action: "regenerate" }, boss);
+      expect(fresh.code).not.toBe("manish-team");
+      await expect(handle("join.get", { code: "manish-team" }, mason)).rejects.toMatchObject({ code: "link_replaced" });
+      await expect(handle("join.get", { code: "nope" }, mason)).rejects.toMatchObject({ code: "link_invalid" });
+      await expect(handle("join.get", { code: fresh.code }, mason)).resolves.toMatchObject({ contractor: { name: "Manish Prajapati" } });
+    });
+
+    it("switching keeps the current team until the new contractor approves", async () => {
+      const boss = await login(BOSS);
+      const mason = await login(SURESH);
+      const { code } = await handle("team.linkSet", { action: "regenerate" }, await login(BOSS2));
+      await expect(handle("join.request", { code }, mason)).rejects.toMatchObject({ code: "switch_confirm" });
+      const req = await handle("join.request", { code, confirmSwitch: true }, mason);
+      expect(req.switchingFrom).toBe("Manish Prajapati");
+      expect((await handle("contractor.get", {}, mason)).membership.contractor.name).toBe("Manish Prajapati");
+      await handle("request.cancel", { id: req.id }, mason);
+      expect((await handle("team.summary", {}, boss)).linked).toBe(10);
+    });
+
+    it("a stale request needs the mistri to confirm again", async () => {
+      const boss = await login(BOSS);
+      const kiran = await login("9811100003"); // in Anil's team, asking Manish
+      await handle("team.leave", {}, kiran);
+      const out = await handle("team.approve", { ids: ["jr-3"] }, boss);
+      expect(out.results[0]).toMatchObject({ ok: false, reason: "stale" });
+      expect((await handle("team.summary", {}, boss)).linked).toBe(10);
+      expect((await handle("team.requests", {}, boss)).find((r) => r.id === "jr-3").status).toBe("reconfirm");
+      expect((await handle("team.approve", { ids: ["jr-3"] }, boss)).results[0].reason).toBe("waiting");
+      await handle("request.reconfirm", { id: "jr-3" }, kiran);
+      expect((await handle("team.approve", { ids: ["jr-3"] }, boss)).approved).toBe(1);
+    });
+
+    it("declining leaves the mistri's team as it was", async () => {
+      const boss = await login(BOSS);
+      await handle("team.decline", { id: "jr-3" }, boss);
+      const kiran = await login("9811100003");
+      const c = await handle("contractor.get", {}, kiran);
+      expect(c.request).toBeNull();
+      expect(c.membership.contractor.name).toBe("Anil Deshmukh");
+      expect((await handle("notifications.list", {}, kiran))[0]).toMatchObject({ kind: "request_declined" });
+    });
+  });
+
+  describe("leaving and removing", () => {
+    it("a mistri can leave on his own, and it stays in both histories", async () => {
+      const mason = await login(SURESH);
+      const res = await handle("team.leave", {}, mason);
+      expect(res.user.contractor).toBeNull();
+      expect(res.user.pastContractors[0]).toMatchObject({ name: "Manish Prajapati", reason: "left" });
+      await expect(handle("team.leave", {}, mason)).rejects.toMatchObject({ code: "conflict" });
+      const boss = await login(BOSS);
+      expect((await handle("team.summary", {}, boss)).linked).toBe(9);
+      expect((await handle("notifications.list", {}, boss))[0]).toMatchObject({ kind: "member_left" });
+      expect((await handle("team.history", {}, boss)).find((h) => h.masonId === "u-mason")).toMatchObject({ status: "ended", reason: "left" });
+    });
+
+    it("a contractor can remove a mistri without approval", async () => {
+      const boss = await login(BOSS);
+      await handle("team.remove", { id: "u-mason" }, boss);
+      await expect(handle("team.remove", { id: "u-mason" }, boss)).rejects.toMatchObject({ code: "not_found" });
+      const mason = await login(SURESH);
+      expect((await handle("notifications.list", {}, mason))[0]).toMatchObject({ kind: "member_removed" });
+      const h = await handle("contractor.history", {}, mason);
+      expect(h[0]).toMatchObject({ status: "ended", reason: "removed" });
+      expect(h.filter((x) => x.status === "active")).toHaveLength(0);
+    });
+
+    it("a contractor cannot remove someone else's mistri", async () => {
+      const boss2 = await login(BOSS2);
+      await expect(handle("team.remove", { id: "u-mason" }, boss2)).rejects.toMatchObject({ code: "not_found" });
+    });
   });
 });

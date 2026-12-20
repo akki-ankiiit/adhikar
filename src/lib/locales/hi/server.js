@@ -1,5 +1,23 @@
 // Text produced by the mock backend (src/api/server.js): errors, notifications, ledger, claim timeline.
 export default {
+  "This invitation was sent to a different number.": "यह निमंत्रण किसी दूसरे नंबर पर भेजा गया था।",
+  "This link was replaced with a new one. Ask your contractor for the latest link.": "इस लिंक की जगह नया लिंक बन गया है। अपने ठेकेदार से नया लिंक माँगें।",
+  "This invitation link isn't valid.": "यह निमंत्रण लिंक मान्य नहीं है।",
+  "This invitation link is turned off. Ask your contractor to turn it on.": "यह निमंत्रण लिंक बंद है। अपने ठेकेदार से इसे चालू करने को कहें।",
+  "We couldn't find this request.": "यह अनुरोध नहीं मिला।",
+  "You have already asked to join this team.": "आप इस टीम में जुड़ने का अनुरोध पहले ही भेज चुके हैं।",
+  "You already have a request waiting. Cancel it before asking another contractor.": "आपका एक अनुरोध पहले से इंतज़ार में है। दूसरे ठेकेदार से पूछने से पहले उसे रद्द करें।",
+  "You are not in a team.": "आप किसी टीम में नहीं हैं।",
+  "Unknown action.": "अज्ञात कार्रवाई।",
+  "You are already in this team.": "आप पहले से इस टीम में हैं।",
+  "Check the highlighted fields.": "लाल निशान वाली जानकारी जाँचें।",
+  "That's your own number.": "यह आपका अपना नंबर है।",
+  "This number belongs to a contractor or architect account.": "यह नंबर ठेकेदार या आर्किटेक्ट के खाते का है।",
+  "This mistri is already in your team.": "यह मिस्त्री पहले से आपकी टीम में है।",
+  "You have already invited this number.": "आप इस नंबर को पहले ही निमंत्रण भेज चुके हैं।",
+  "We couldn't find this invitation.": "यह निमंत्रण नहीं मिला।",
+  "This invitation has already been answered.": "इस निमंत्रण का जवाब पहले ही दिया जा चुका है।",
+  "You have already answered this invitation.": "आप इस निमंत्रण का जवाब पहले ही दे चुके हैं।",
   // ApiError messages
   "Your session has ended. Sign in again.": "आपका सेशन खत्म हो गया है। फिर से साइन इन करें।",
   "Choose your profession to continue.": "आगे बढ़ने के लिए अपना काम चुनें।",

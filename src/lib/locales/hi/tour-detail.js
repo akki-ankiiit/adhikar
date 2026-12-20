@@ -1,5 +1,13 @@
 // Tour page: hotels, activities, food and location (mock content)
 export default {
+  "Previous photo": "पिछली फ़ोटो",
+  "Next photo": "अगली फ़ोटो",
+  "Your trip": "आपकी यात्रा",
+  "Trip highlights": "यात्रा के खास अनुभव",
+  "Highlights": "खास अनुभव",
+  "Map": "मैप",
+  "Points required": "ज़रूरी पॉइंट",
+  "Qualify by": "पात्र बनने की अंतिम तारीख",
   "Your boarding pass for this tour": "इस टूर का आपका बोर्डिंग पास",
   "{n} hotel, {m} nights": "{n} होटल, {m} रात",
   "{n} hotels, {m} nights": "{n} होटल, {m} रात",
@@ -51,7 +59,7 @@ export default {
   "The Grand Palace and Wat Pho, with a guide who explains what you see.": "ग्रैंड पैलेस और वाट फो, गाइड के साथ जो हर चीज़ समझाएगा।",
   "Floating market visit": "फ़्लोटिंग मार्केट",
   "3 hours": "3 घंटे",
-  "Early boat ride through the canals. Pay on the day, about ₹2,500.": "सुबह-सुबह नहरों में नाव की सैर। उसी दिन भुगतान करें, लगभग ₹2,500।",
+  "Early boat ride through the canals.": "सुबह-सुबह नहरों में नाव की सैर।",
   "Thai cooking class": "थाई कुकिंग क्लास",
   "Cook pad thai and green curry, then eat it. Book through your guide.": "पैड थाई और ग्रीन करी बनाएँ और खाएँ। अपने गाइड से बुक करें।",
   "Daily breakfast, 2 lunches and 2 dinners are included, and the rest of the time you're free to explore.": "रोज़ का नाश्ता, 2 लंच और 2 डिनर शामिल हैं, बाकी समय आप आराम से घूम सकते हैं।",

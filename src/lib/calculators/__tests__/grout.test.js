@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateGrout, packsForCombinedAreas, SQFT_PER_SQM, FEET_PER_METRE } from "../grout.js";
+import { calculateGrout, packsForCombinedAreas, SQFT_PER_SQM, FEET_PER_METRE } from "../grout.ts";
 import { convertArea } from "../unitConversions.js";
 import { validateGroutForm, parseDecimal } from "../groutValidation.js";
 import { REFERENCE_PRODUCTS, WORKBOOK_INPUT, WORKBOOK_EXPECTED } from "../groutFixtures.js";
@@ -166,6 +166,7 @@ describe("whole and fractional packs", () => {
     expect(calculateGrout({ ...exact, area: 1248.624, areaUnit: "sqft" }).packsRequired).toBe(116);
   });
   it("a genuinely fractional requirement still rounds up", () => {
+    expect(calculateGrout({ ...exact, area: 4.0000000001, areaUnit: "sqm" }).packsRequired).toBe(5);
     expect(calculateGrout({ ...exact, area: 4.001, areaUnit: "sqm" }).packsRequired).toBe(5);
     expect(calculateGrout({ ...exact, area: 4.000001, areaUnit: "sqm" }).packsRequired).toBe(5);
   });
@@ -223,14 +224,22 @@ describe("product configuration", () => {
     const list = buildGroutProducts(catalogue);
     expect(list.map((p) => p.name)).toEqual(["Kamdhenu Tile Grout", "Kamdhenu INFINIA Epoxy Grout"]);
   });
-  it("runs Kamdhenu products on flagged placeholder data, not on the reference products' factors", () => {
-    const ref = new Set(REFERENCE_PRODUCTS.map((r) => r.densityKgPerM3));
+  it("blocks unverified grouts even when a pack size is known", () => {
     for (const p of buildGroutProducts(catalogue)) {
-      expect(p.verificationStatus).toBe("provisional");
-      expect(isCalculable(p)).toBe(true);
-      expect(ref.has(p.densityKgPerM3)).toBe(false);
-      expect(p.packSizesKg.length).toBeGreaterThan(0);
+      expect(p.verificationStatus).toBe("pending");
+      expect(isCalculable(p)).toBe(false);
+      expect(p.densityKgPerM3).toBeNull();
+      expect(p.packSizesKg).toEqual(p.id === 'grout' ? [1] : [1, 5]);
+      expect(packNoun(p, 1)).toBe(p.id === 'grout' ? 'bag' : 'epoxy kit');
     }
+  });
+  it('accepts only verified catalogue configurations for the implemented method', () => {
+    const config = { category: 'other', packagingLabel: 'bag', densityKgPerM3: 1234, packSizesKg: [2], verificationStatus: 'verified', calculationMethod: 'mykl-reference' };
+    const build = patch => buildGroutProducts([{ id: 'test', name: 'Test', groutConfig: {...config, ...patch} }])[0];
+    expect(isCalculable(build({}))).toBe(true);
+    expect(isCalculable(build({verificationStatus:'pending'}))).toBe(false);
+    expect(isCalculable(build({calculationMethod:'other'}))).toBe(false);
+    expect(isCalculable(build({category:'epoxy'}))).toBe(false);
   });
   it("a product with no density or pack size stays unavailable", () => {
     expect(isCalculable({ densityKgPerM3: null, packSizesKg: [5] })).toBe(false);
@@ -252,7 +261,7 @@ describe("product configuration", () => {
 });
 
 describe("form validation", () => {
-  const product = { packSizesKg: [5], densityKgPerM3: 1710 };
+  const product = { verificationStatus: 'verified', packSizesKg: [5], densityKgPerM3: 1710 };
   const good = { area: "1000", tileLength: "600", tileWidth: "300", tileThickness: "8", jointWidth: "2", wastage: 10, packKg: 5 };
   it("accepts a complete form", () => {
     expect(validateGroutForm(good, product)).toEqual({});
@@ -284,6 +293,9 @@ describe("form validation", () => {
     expect(validateGroutForm({ ...good, wastage: 60 }, product).wastage).toBeTruthy();
   });
   it("blocks a product with no approved density", () => {
+    expect(validateGroutForm(good, null).product).toBeTruthy();
+    expect(validateGroutForm(good, {...product, verificationStatus:'pending'}).product).toBeTruthy();
+    expect(validateGroutForm(good, {...product, colours:['White']}).colour).toBeTruthy();
     expect(validateGroutForm(good, { packSizesKg: [5], densityKgPerM3: null }).product).toMatch(/isn't available/);
   });
   it("parses decimals only", () => {

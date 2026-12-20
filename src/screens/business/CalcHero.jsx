@@ -16,7 +16,7 @@ export default function CalcHero({ title, step, onBack, children }) {
   return (
     <section className={cx("rd-hero", `is-${step}`)}>
       <header className="rd-bar">
-        <IconButton icon={ArrowLeft} label={t("Back")} onClick={onBack} />
+        {onBack && <IconButton icon={ArrowLeft} label={t("Back")} onClick={onBack} />}
         <h1>{title}</h1>
         <ol className="rd-dots" aria-label={t("Step {n} of {total}: {name}", { n: at + 1, total: CALC_STEPS.length, name: t(CALC_STEPS[at][1]) })}>
           {CALC_STEPS.map(([k, label], i) => (

@@ -1,14 +1,15 @@
 import React from "react";
-import { ArrowLeft, ChevronRight, Layers, LayoutGrid } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
-import { IconButton } from "../../components/ui.jsx";
+import { IconButton, Img } from "../../components/ui.jsx";
+import './grout/calculator.css';
 import { useT } from "../../lib/i18n.js";
 import Calculator from "./Calculator.jsx";
 
 const OPTIONS = [
-  { id: "adhesive", title: "Tile adhesive", body: "How many bags for a job", icon: Layers, to: "/calculator/adhesive" },
-  { id: "grout", title: "Grout", body: "How much grout for the joints", icon: LayoutGrid, to: "/calculator/grout" },
+  { id: "adhesive", title: "Tile adhesive", body: "Estimate bags for fixing tiles", images: ['k60','k80'], to: "/calculator/adhesive" },
+  { id: "grout", title: "Grout", body: "Estimate bags or kits for tile joints", images: ['bucket','grout1kg'], to: "/calculator/grout" },
 ];
 
 function Landing() {
@@ -16,29 +17,26 @@ function Landing() {
   const { navigate, back } = useRouter();
   const { user } = useApp();
   return (
-    <div className="screen rd">
+    <div className="screen rd material-home">
       <section className="rd-hero">
         <header className="rd-bar">
           <IconButton icon={ArrowLeft} label={t("Back")} onClick={() => back(user.role === "mason" ? "/" : "/business")} />
         </header>
-        <div className="cl-head">
-          <h1>{t("Material calculator")}</h1>
-          <p>{t("What do you need to estimate?")}</p>
-        </div>
+        <div className="cl-head"><h1>{t("Material calculator")}</h1><p>{t('What do you need to estimate?')}</p></div>
       </section>
       <div className="rd-body">
-        <div className="rd-list" role="list">
+        <nav className="material-choices" aria-label={t('Material calculator')}>
           {OPTIONS.map((o) => (
-            <button key={o.id} type="button" role="listitem" className="rd-opt" onClick={() => navigate(o.to)}>
-              <span className="rd-opt-icon"><o.icon size={24} strokeWidth={1.75} aria-hidden /></span>
-              <span className="rd-opt-body">
+            <button key={o.id} type="button" className="material-choice" onClick={() => navigate(o.to)}>
+              <span className="material-copy">
                 <strong>{t(o.title)}</strong>
                 <span>{t(o.body)}</span>
+                <span className="material-arrow"><ArrowRight size={20} strokeWidth={1.75} aria-hidden /></span>
               </span>
-              <ChevronRight size={18} className="row-chevron" aria-hidden />
+              <span className="material-packs" aria-hidden>{o.images.map(src => <Img key={src} src={src} eager />)}</span>
             </button>
           ))}
-        </div>
+        </nav>
       </div>
     </div>
   );

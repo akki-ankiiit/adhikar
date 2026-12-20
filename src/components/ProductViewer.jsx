@@ -3,7 +3,7 @@ import { cx } from "./ui.jsx";
 import { useT } from "../lib/i18n.js";
 
 let three;
-const loadThree = () =>
+export const loadThree = () =>
   (three ||= Promise.all([
     import("three"),
     import("three/examples/jsm/loaders/GLTFLoader.js"),

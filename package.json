@@ -9,25 +9,36 @@
     "build:demo": "VITE_USE_MOCK_API=true vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
-    "qa": "node scripts/qa.mjs"
+    "qa": "node scripts/qa.mjs",
+    "quotations": "node server/start.js",
+    "qa:quotes": "node scripts/quote-check.mjs",
+    "qa:pdf": "node scripts/quote-pdf.mjs",
+    "qa:flow": "node scripts/quote-flow.mjs"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.1.0",
+    "@fontsource/dm-serif-display": "^5.3.1",
     "@fontsource/noto-sans-devanagari": "^5.3.2",
     "@fontsource/plus-jakarta-sans": "^5.1.0",
     "@phosphor-icons/react": "^2.1.10",
     "clsx": "^2.1.1",
+    "decimal.js": "^10.6.0",
+    "gsap": "^3.15.1",
+    "image-size": "^2.4.0",
     "lucide-react": "^0.468.0",
     "motion": "^15.0.2",
+    "pdfjs-dist": "^6.5.438",
+    "playwright": "^1.66.1",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwind-merge": "^3.7.3",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^4.3.4",
-    "playwright": "^1.66.0",
     "tailwindcss": "^4.3.5",
     "vite": "^6.0.0",
     "vitest": "^5.1.2"

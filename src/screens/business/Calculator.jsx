@@ -1,27 +1,26 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../../api/client.js";
-import { useApi, useApp } from "../../app/context.js";
+import { useApi } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
-import { Async, Button, Disclosure, Field, Segmented, Skeleton, StickyBar, cx } from "../../components/ui.jsx";
-import { BED_OPTIONS, TILE_SIZES, estimateBags, isValidArea } from "../../lib/calc.js";
+import { Async, Button, Disclosure, Field, IconButton, Segmented, Skeleton } from "../../components/ui.jsx";
+import { BED_OPTIONS, SQFT_TO_SQM, TILE_SIZES, estimateBags, isValidArea } from "../../lib/calc.js";
 import { formatNumber } from "../../lib/format.js";
 import { useT } from "../../lib/i18n.js";
-import { Chips } from "./Chips.jsx";
-import CalcHero from "./CalcHero.jsx";
-import { Package, Share2 } from "lucide-react";
-import { CalcField, ProductGrid, ProductStage, ResultActionRow } from "./calc/CalcKit.jsx";
+import { ArrowLeft } from "lucide-react";
+import { CalcField, DimensionUnit, MeasurementSlider } from "./calc/CalcKit.jsx";
+import './grout/calculator.css';
+import { dimensionText } from "../../lib/calculators/unitConversions.js";
 
 const fmtArea = (n) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(n);
-const fresh = (product = null) => ({ product, area: "", unit: "sqft", tile: "600x600", bed: 4 });
+const brandOf = p => p.brand || (/^bondure\b/i.test(p.name) ? 'Bondure' : 'Kamdhenu');
+const weights = p => (p.packSizes || []).filter(s => /^\d+(\.\d+)?\s*kg$/i.test(s)).map(parseFloat).filter(n => n > 0 && Number.isFinite(n));
+const fresh = (product = null) => ({ product, area: "", unit: "sqft", tile: "600x600", bed: 4, dimensionUnit: "mm", wastage: 0 });
 
-export default function Calculator({ query }) {
+export default function Calculator({ query = {}, catalogue }) {
   const t = useT();
-  const { back, navigate } = useRouter();
-  const { user, toast } = useApp();
-  const state = useApi(() => api.products(), []);
-  const home = user.role === "mason" ? "/" : "/business";
-  // Arriving from a product page means the product is already chosen
-  const [step, setStep] = useState(query.product ? "size" : "product");
+  const { back } = useRouter();
+  const state = useApi(() => api.products(), [], { enabled: !catalogue });
+  const [step, setStep] = useState("size");
   const [f, setF] = useState(() => fresh(query.product || null));
   const [touched, setTouched] = useState(false);
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
@@ -32,7 +31,7 @@ export default function Calculator({ query }) {
 
   return (
     <Async
-      state={state}
+      state={catalogue ? { data: catalogue } : state}
       skeleton={
         <div className="screen rd ck">
           <section className="rd-hero"><Skeleton h={120} r={16} /></section>
@@ -40,73 +39,68 @@ export default function Calculator({ query }) {
       }
     >
       {(products) => {
-        const usable = products.filter((p) => p.coverage);
+        const usable = products.filter(p => !p.groutConfig && Number.isFinite(p.coverage?.kgPerSqmPerMm) && p.coverage.kgPerSqmPerMm > 0 && weights(p).length && (brandOf(p) !== 'Bondure' || p.coverage.verified));
         const product = usable.find((p) => p.id === f.product) || null;
-        const at = product ? step : "product";
-        const bagKg = product ? parseInt(product.packSizes[0], 10) || 20 : 20;
+        const brand = product ? brandOf(product) : f.brand || 'Kamdhenu';
+        const brands = [...new Set(['Kamdhenu','Bondure', ...usable.map(brandOf)])];
+        const choices = usable.filter(p => brandOf(p) === brand);
+        const at = product ? step : "size";
+        const bags = product ? weights(product) : [];
+        const bagKg = bags.includes(f.bagKg) ? f.bagKg : bags[0];
         const areaOk = isValidArea(f.area);
-        const est = product ? estimateBags({ area: f.area, unit: f.unit, bedMm: f.bed, wastagePct: 0, kgPerSqmPerMm: product.coverage.kgPerSqmPerMm, bagKg }) : null;
+        const est = product ? estimateBags({ area: f.exactArea ?? f.area, unit: f.unit, bedMm: f.bed, wastagePct: f.wastage, kgPerSqmPerMm: product.coverage.kgPerSqmPerMm, bagKg }) : null;
+        const changeUnit = unit => {
+          if (unit === f.unit || !areaOk) return set('unit')(unit);
+          const value = f.exactArea ?? Number(f.area);
+          const exactArea = unit === 'sqm' ? value * SQFT_TO_SQM : value / SQFT_TO_SQM;
+          setF({...f, unit, exactArea, area: String(Number(exactArea.toFixed(5)) || exactArea)});
+        };
         const areaError = touched && !areaOk ? (Number(f.area) > 0 ? t("That's too large") : t("Enter an area")) : null;
-        const tile = TILE_SIZES.find((x) => x.value === f.tile);
+        const sizes = TILE_SIZES.map((size) => ({ ...size, label: size.value.split("x").map((mm) => dimensionText(mm, f.dimensionUnit, 2)).join(" × ") }));
+        const tile = `${sizes.find((x) => x.value === f.tile).label} ${f.dimensionUnit}`;
+        const bedLabel = (mm) => dimensionText(mm, f.dimensionUnit, 4);
+        const bed = `${bedLabel(f.bed)} ${f.dimensionUnit}`;
         const unitLabel = f.unit === "sqft" ? t("sq ft") : t("sq m");
 
-        const share = async () => {
-          const text = [
-            t("Tile adhesive estimate (Adhikar)"),
-            `${t(product.name)}: ${est.bags} ${est.bags === 1 ? t("bag") : t("bags")}, ${bagKg} kg each`,
-            `${t("Area")}: ${fmtArea(Number(f.area))} ${unitLabel}, ${tile.label} mm, ${f.bed} mm`,
-          ].join("\n");
-          if (navigator.share) return navigator.share({ title: t("Tile adhesive"), text }).catch(() => {});
-          try {
-            await navigator.clipboard.writeText(text);
-            toast(t("Copied"));
-          } catch {
-            toast(t("Couldn't copy"), "error");
-          }
-        };
-
         const goBack = () => {
-          if (at === "product") back(home);
-          else setStep(at === "result" ? "size" : "product");
+          if (at === "result") setStep("size");
+          else back('/calculator');
         };
         const startOver = () => {
           setF(fresh());
           setTouched(false);
-          setStep("product");
+          setStep("size");
         };
-        const calculate = () => {
+        const calculate = (event) => {
+          event.preventDefault();
           setTouched(true);
-          if (areaOk) setStep("result");
+          if (areaOk && product) setStep("result");
         };
 
         return (
-          <div className="screen has-sticky rd ck">
-            <CalcHero title={t("Tile adhesive")} step={at} onBack={goBack}>
-              {at === "product" ? (
-                <div className="cl-head">
-                  <h2>{t("Choose a product")}</h2>
-                </div>
-              ) : null}
-              {at === "size" ? <ProductStage product={product} onChange={() => setStep("product")} /> : null}
+          <div className="screen gr-page ck">
+            {!catalogue && <section className="rd-hero"><header className="rd-bar"><IconButton icon={ArrowLeft} label={t('Back')} onClick={goBack} /><h1>{t('Tile adhesive')}</h1></header></section>}
               {at === "result" ? (
-                <div className="ck-answer" aria-live="polite">
-                  <ProductStage product={product} compact />
+                <div className="gr-total" aria-live="polite">
+                  <h2>{t(product.name)}</h2>
                   <p className="ck-answer-count tnum">
                     <strong>{formatNumber(est.bags)}</strong>
                     <span>{est.bags === 1 ? t("bag") : t("bags")}</span>
                   </p>
-                  <p className="ck-answer-sub tnum">{t("of {name}, {kg} kg each", { name: t(product.name), kg: bagKg })}</p>
+                  <p className="tnum">{t('{kg} kg each · {total} kg in total', {kg:bagKg,total:fmtArea(est.bags * bagKg)})}</p>
                 </div>
               ) : null}
-            </CalcHero>
-
-            <div className={cx("rd-body ck-body cl-step", at === "result" && "is-result")} key={at}>
-              {at === "product" ? (
-                <ProductGrid products={usable} value={f.product} onChange={set("product")} sub={(p) => t(p.short)} label={t("Product")} />
-              ) : null}
-
               {at === "size" ? (
-                <>
+                <form onSubmit={calculate}>
+                  <div className="gr-pick">
+                    <Field as="select" label={t('Brand')} value={brand} onChange={e => setF({...f,brand:e.target.value,product:null,bagKg:null})}>
+                      {brands.map(b => <option key={b}>{b}</option>)}
+                    </Field>
+                    {choices.length ? <Field as="select" label={t('Product')} value={product?.id ?? ''} onChange={e => setF({...f,product:e.target.value,bagKg:null})}>
+                      <option value="" disabled>{t('Choose a product')}</option>
+                      {choices.map(p => <option key={p.id} value={p.id}>{t(p.name)} · {t(p.short)}</option>)}
+                    </Field> : <p role="status">{t('No approved adhesive coverage or bag sizes are available for this brand yet.')}</p>}
+                  </div>
                   <CalcField label={t("Area")} id="ck-area">
                     <div className="ck-area">
                       <Field
@@ -118,66 +112,56 @@ export default function Calculator({ query }) {
                         value={f.area}
                         maxLength={9}
                         error={areaError}
-                        onChange={(e) => set("area")(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"))}
+                        onChange={e => setF({...f, area:e.target.value, exactArea:null})}
                         onBlur={() => f.area && setTouched(true)}
                       />
-                      <Segmented label={t("Unit")} value={f.unit} onChange={set("unit")} options={[{ value: "sqft", label: t("sq ft") }, { value: "sqm", label: t("sq m") }]} />
+                      <Segmented label={t("Unit")} value={f.unit} onChange={changeUnit} options={[{ value: "sqft", label: t("sq ft") }, { value: "sqm", label: t("sq m") }]} />
                     </div>
                   </CalcField>
-                  <CalcField label={t("Tile size (mm)")} id="ck-tile">
-                    <Chips
-                      label={t("Tile size (mm)")}
-                      hideLabel
-                      className="gr-presets"
-                      options={TILE_SIZES}
-                      value={f.tile}
-                      onChange={(v) => setF((x) => ({ ...x, tile: v, bed: TILE_SIZES.find((s) => s.value === v).bed }))}
-                    />
-                  </CalcField>
-                  <CalcField label={t("Adhesive bed (mm)")} id="ck-bed">
-                    <Segmented label={t("Adhesive bed (mm)")} value={f.bed} onChange={set("bed")} options={BED_OPTIONS.map((n) => ({ value: n, label: String(n) }))} />
-                  </CalcField>
-                </>
+                  <section className="gr-measure">
+                    <div className="calc-size">
+                    <Field as="select" label={t('Tile size')} value={f.tile} onChange={e => setF({...f,tile:e.target.value,bed:sizes.find(s => s.value === e.target.value).bed})}>
+                      {sizes.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                    </Field>
+                    <DimensionUnit value={f.dimensionUnit} onChange={set("dimensionUnit")} />
+                    </div>
+                    <div className="measure-group">
+                      <MeasurementSlider label="Adhesive bed" unit={f.dimensionUnit} display={bedLabel(f.bed)}
+                        value={BED_OPTIONS.indexOf(f.bed)} max={BED_OPTIONS.length - 1} onChange={i => set('bed')(BED_OPTIONS[i])} />
+                      <MeasurementSlider label="Wastage" unit="%" value={f.wastage} max={15} onChange={set('wastage')} />
+                    </div>
+                  </section>
+                  {bags.length > 1 && <CalcField label={t('Pack size')} id="adh-pack">
+                    <Segmented label={t('Pack size')} value={bagKg} onChange={set('bagKg')} options={bags.map(value => ({value,label:`${value} kg`}))} />
+                  </CalcField>}
+                  <Button block type="submit" disabled={!product}>{t("Calculate bags")}</Button>
+                </form>
               ) : null}
 
               {at === "result" ? (
                 <>
-                  <ResultActionRow
-                    items={[
-                      { key: "share", label: t("Share"), icon: Share2, onClick: share },
-                      { key: "product", label: t("Product"), icon: Package, onClick: () => navigate(`/products/${product.id}`) },
-                    ]}
-                  />
                   <dl className="ck-rows">
+                    {!product.coverage.verified && <div><dt>{t('Provisional estimate. Confirm the coverage rate before ordering.')}</dt></div>}
                     <div><dt>{t("Area")}</dt><dd className="tnum">{fmtArea(Number(f.area))} {unitLabel}</dd></div>
-                    <div><dt>{t("Tile size")}</dt><dd className="tnum">{tile.label} mm</dd></div>
+                    <div><dt>{t("Wastage")}</dt><dd className="tnum">{f.wastage}%</dd></div>
                     <div><dt>{t("Material")}</dt><dd className="tnum">≈ {formatNumber(est.kg)} kg</dd></div>
                   </dl>
                   <Disclosure title={t("Details")}>
                     <dl className="ck-rows is-quiet">
-                      <div><dt>{t("Adhesive bed")}</dt><dd className="tnum">{f.bed} mm</dd></div>
+                      <div><dt>{t("Tile size")}</dt><dd className="tnum">{tile}</dd></div>
+                      <div><dt>{t("Adhesive bed")}</dt><dd className="tnum">{bed}</dd></div>
                       <div>
                         <dt>{t("Rate")}</dt>
                         <dd className="tnum">{product.coverage.kgPerSqmPerMm} kg/m²/mm{product.coverage.verified ? "" : ` · ${t("placeholder")}`}</dd>
                       </div>
                     </dl>
                   </Disclosure>
-                </>
-              ) : null}
-            </div>
-
-            <StickyBar className={cx(at === "result" && "cl-bar")}>
-              {at === "product" ? (
-                <Button block disabled={!product} onClick={() => setStep("size")}>{t("Continue")}</Button>
-              ) : at === "size" ? (
-                <Button block onClick={calculate}>{t("Calculate bags")}</Button>
-              ) : (
-                <>
+                  <div className="calc-buttons">
                   <Button variant="secondary" onClick={() => setStep("size")}>{t("Edit")}</Button>
                   <Button onClick={startOver}>{t("New calculation")}</Button>
+                  </div>
                 </>
-              )}
-            </StickyBar>
+              ) : null}
           </div>
         );
       }}

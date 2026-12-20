@@ -50,6 +50,7 @@ export default {
   "Settings": "सेटिंग",
   "Help": "मदद",
   "Your manager": "आपके मैनेजर",
+  "My contractor": "मेरे कॉन्ट्रैक्टर",
   "Business": "बिज़नेस",
   "Work": "काम",
   "Rewards": "रिवॉर्ड",

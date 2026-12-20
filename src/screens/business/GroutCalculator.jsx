@@ -1,315 +1,185 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { api, MOCK } from "../../api/client.js";
-import { useApi, useApp, usePrefersReducedMotion } from "../../app/context.js";
-import { useRouter } from "../../app/router.js";
-import { Async, Button, Img, Skeleton, StickyBar } from "../../components/ui.jsx";
-import { useT } from "../../lib/i18n.js";
-import { calculateGrout } from "../../lib/calculators/grout.js";
-import { buildGroutProducts, isCalculable, packNoun } from "../../lib/calculators/groutProducts.js";
-import { parseDecimal, validateGroutForm } from "../../lib/calculators/groutValidation.js";
-import { convertArea } from "../../lib/calculators/unitConversions.js";
-import { deleteEstimate, estimateText, loadEstimates, saveEstimate } from "../../lib/estimates.js";
-import CalcHero from "./CalcHero.jsx";
-import { Bookmark, BookmarkCheck, Package, Share2 } from "lucide-react";
-import { CalcField, ProductGrid, ProductStage, ResultActionRow } from "./calc/CalcKit.jsx";
-import TileDimensionIllustration from "./grout/TileDimensionIllustration.jsx";
-import {
-  AreaInput,
-  PackSizeSelector,
-  ResultDetails,
-  ResultRows,
-  ResultSummary,
-  SavedEstimateCard,
-  TileDimensionInputs,
-} from "./grout/GroutParts.jsx";
+import React, { useEffect, useRef, useState } from 'react';
+import { api } from '../../api/client.js';
+import { useApi, useApp } from '../../app/context.js';
+import { useRouter } from '../../app/router.js';
+import { Async, Button, Disclosure, Field, Img, Skeleton, StickyBar } from '../../components/ui.jsx';
+import { useT } from '../../lib/i18n.js';
+import { calculateGrout } from '../../lib/calculators/grout.ts';
+import { buildGroutProducts, GENERAL_GROUT, isCalculable } from '../../lib/calculators/groutProducts.js';
+import { parseDecimal, validateGroutForm } from '../../lib/calculators/groutValidation.js';
+import { convertArea } from '../../lib/calculators/unitConversions.js';
+import { deleteEstimate, loadEstimates } from '../../lib/estimates.js';
+import CalcHero from './CalcHero.jsx';
+import { ProductGrid } from './calc/CalcKit.jsx';
+import { PackSizeSelector, ResultBreakdown, ResultDetails, ResultSummary, SavedEstimateCard } from './grout/GroutParts.jsx';
+import GroutMeasurements from './grout/GroutMeasurements.jsx';
+import GroutApplication from '../../components/GroutApplication.jsx';
+import TileDimensionIllustration from './grout/TileDimensionIllustration.jsx';
+import './grout/calculator.css';
 
-/** Development builds start with the workbook's example tile so the page is easy to try. Production starts empty. */
-const emptyForm = () => ({
-  productId: null,
-  area: "",
-  unit: "sqft",
-  tileLength: MOCK ? "600" : "",
-  tileWidth: MOCK ? "300" : "",
-  tileThickness: MOCK ? "8" : "",
-  jointWidth: MOCK ? "2" : "",
-  packKg: null,
+const selection = p => ({
+  productId: p.id, packKg: p.packSizesKg[0] ?? null, colour: '',
+  // Editable planning assumption, never stored as verified product data.
+  density: '1.6',
 });
+const displayArea = n => n < 0.01 ? String(n) : String(Number(n.toFixed(2)));
 
-// Wastage is not offered: every estimate is the theoretical quantity (0%)
-const WASTAGE = 0;
-const trimNumber = (n) => String(Number(n.toFixed(2)));
-
-export default function GroutCalculator() {
-  const state = useApi(() => api.products(), []);
-  return (
-    <Async
-      state={state}
-      skeleton={
-        <div className="screen rd">
-          <section className="rd-hero"><Skeleton h={96} r={16} /></section>
-        </div>
-      }
-    >
-      {(catalogue) => <GroutForm products={buildGroutProducts(catalogue)} />}
-    </Async>
-  );
+export default function GroutCalculator({ query, catalogue }) {
+  const state = useApi(() => api.products(), [], {enabled: !catalogue});
+  if (catalogue) return <GroutForm products={buildGroutProducts(catalogue)} initial={query?.product} standalone />;
+  return <Async state={state} skeleton={<Skeleton h={96} r={16} />}>
+    {catalogue => <GroutForm products={buildGroutProducts(catalogue)} initial={query?.product} />}
+  </Async>;
 }
 
-function GroutForm({ products }) {
-  const { back, navigate } = useRouter();
-  const { toast } = useApp();
+function GroutForm({ products, initial, standalone }) {
   const t = useT();
-  const reduced = usePrefersReducedMotion();
-
-  const [step, setStep] = useState("product");
-  const [form, setForm] = useState(emptyForm);
-  const [anchor, setAnchor] = useState(null); // what the user typed, so a unit toggle round-trips exactly
+  const { back } = useRouter();
+  const { toast } = useApp();
+  const choices = [...products].sort((a,b) => Number(b.id === 'grout') - Number(a.id === 'grout'));
+  const find = id => choices.find(p => p.id === id);
+  const fresh = product => ({
+    ...selection(product ?? GENERAL_GROUT),
+    unit: 'sqft', dimensionUnit: 'mm', area: '', tileLength: '600', tileWidth: '600', tileThickness: '8', jointWidth: '2', wastage: 10,
+  });
+  const [form, setForm] = useState(() => fresh(find(initial) || choices[0]));
+  const [selecting, setSelecting] = useState(!find(initial));
   const [touched, setTouched] = useState({});
   const [focus, setFocus] = useState(null);
   const [snap, setSnap] = useState(null);
-  const [savedId, setSavedId] = useState(null);
-  const [estimates, setEstimates] = useState(loadEstimates);
-  const areaRef = useRef(null);
-  const dimRefs = { length: useRef(null), width: useRef(null), thickness: useRef(null), joint: useRef(null) };
-
-  const product = products.find((p) => p.id === form.productId) || null;
-  const errors = useMemo(
-    () => validateGroutForm({ area: form.area, tileLength: form.tileLength, tileWidth: form.tileWidth, tileThickness: form.tileThickness, jointWidth: form.jointWidth, wastage: WASTAGE, packKg: form.packKg }, product),
-    [form, product],
-  );
-  const show = (k) => (touched.all || touched[k] ? (errors[k] ? t(errors[k]) : null) : null);
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-  const touch = (k) => setTouched((x) => ({ ...x, [k]: true }));
-
+  const [saved, setSaved] = useState(loadEstimates);
+  const screenRef = useRef(null);
+  const formRef = useRef(null);
+  const product = find(form.productId) ?? GENERAL_GROUT;
+  const step = snap ? 'result' : selecting ? 'product' : 'size';
+  const manual = isCalculable(product) ? null : {
+    densityKgPerM3: parseDecimal(form.density) * 1000,
+    packWeightKg: form.packKg,
+  };
+  const errors = validateGroutForm(form, product, manual);
+  const show = key => (touched.all || touched[key]) && errors[key] ? t(errors[key]) : null;
+  const touch = key => setTouched(prev => ({...prev, [key]: true}));
+  const set = patch => {
+    setSnap(null);
+    setForm(prev => ({...prev, ...patch}));
+  };
+  const changeUnit = unit => {
+    if (unit === form.unit) return;
+    // Only the displayed text is rounded; retain the original quantity across toggles.
+    const anchor = form.anchor || {unit: form.unit, text: form.area};
+    const value = parseDecimal(anchor.text);
+    if (!Number.isFinite(value)) return set({unit});
+    const exactArea = convertArea(value, anchor.unit, unit);
+    set({unit, anchor, exactArea, area: unit === anchor.unit ? anchor.text : displayArea(exactArea)});
+  };
   useEffect(() => {
-    document.querySelector(".app-scroll")?.scrollTo({ top: 0 });
+    screenRef.current.closest('.app-scroll')?.scrollTo({top:0});
+    screenRef.current.focus({preventScroll:true});
   }, [step]);
 
-  const pickProduct = (id) => {
-    const p = products.find((x) => x.id === id);
-    const only = p.packSizesKg.length === 1 ? p.packSizesKg[0] : null;
-    setForm((f) => ({ ...f, productId: id, packKg: only ?? (p.packSizesKg.includes(f.packKg) ? f.packKg : null) }));
-  };
-  const setArea = (text) => {
-    set({ area: text });
-    setAnchor({ text, unit: form.unit });
-  };
-  const setUnit = (unit) => {
-    if (unit === form.unit) return;
-    if (anchor && anchor.unit === unit) return set({ unit, area: anchor.text });
-    const n = parseDecimal(form.area);
-    set({ unit, area: Number.isFinite(n) ? trimNumber(convertArea(n, form.unit, unit)) : form.area });
-  };
-
-  const calculate = () => {
-    setTouched({ all: true });
+  function calculate(e) {
+    e.preventDefault();
+    setTouched({all:true});
     if (Object.keys(errors).length) {
-      setTimeout(() => {
-        const el = document.querySelector('[aria-invalid="true"]') || document.querySelector(".gr-err");
-        el?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-        el?.focus?.({ preventScroll: true });
-      }, 30);
+      requestAnimationFrame(() => {
+        const field = formRef.current?.querySelector('[aria-invalid=true]');
+        const details = field?.closest('details');
+        if (details) details.open = true;
+        field?.focus();
+        field?.scrollIntoView({block:'center'});
+      });
       return;
     }
     const input = {
-      area: parseDecimal(form.area),
-      areaUnit: form.unit,
-      tileLengthMm: parseDecimal(form.tileLength),
-      tileWidthMm: parseDecimal(form.tileWidth),
-      tileThicknessMm: parseDecimal(form.tileThickness),
-      jointWidthMm: parseDecimal(form.jointWidth),
-      densityKgPerM3: product.densityKgPerM3,
-      packWeightKg: form.packKg,
-      wastagePercent: WASTAGE,
+      area: form.exactArea ?? parseDecimal(form.area), areaUnit: form.unit,
+      tileLengthMm: parseDecimal(form.tileLength), tileWidthMm: parseDecimal(form.tileWidth),
+      tileThicknessMm: parseDecimal(form.tileThickness), jointWidthMm: parseDecimal(form.jointWidth),
+      densityKgPerM3: manual?.densityKgPerM3 ?? product.densityKgPerM3,
+      packWeightKg: manual?.packWeightKg ?? form.packKg, wastagePercent: form.wastage,
     };
     try {
-      setSnap({ id: String(Date.now()), input, result: calculateGrout(input), product, calculatedAt: new Date().toISOString() });
-      setSavedId(null);
-      setStep("result");
-    } catch (e) {
-      toast(t(e.message), "error");
-    }
-  };
+      const result = calculateGrout(input);
+      setSnap({ ...input, ...result, dimensionUnit: form.dimensionUnit, productId: product.id, productName: product.name,
+        customWaste:form.customWaste,
+        category: product.category, packagingLabel: product.packagingLabel, colour: form.colour,
+        formulaVersion: product.formulaVersion, technicalDataSource: manual ? null : product.technicalDataSource,
+        manual: !!manual, calculatedAt: new Date().toISOString() });
+    } catch (err) { toast(t(err.message), 'error'); }
+  }
 
-  const record = (s) => ({
-    productId: s.product.id,
-    productName: s.product.name,
-    category: s.product.category,
-    packagingLabel: s.product.packagingLabel,
-    area: s.input.area,
-    areaUnit: s.input.areaUnit,
-    tileLengthMm: s.input.tileLengthMm,
-    tileWidthMm: s.input.tileWidthMm,
-    tileThicknessMm: s.input.tileThicknessMm,
-    jointWidthMm: s.input.jointWidthMm,
-    densityKgPerM3: s.input.densityKgPerM3,
-    packWeightKg: s.input.packWeightKg,
-    wastagePercent: s.input.wastagePercent,
-    requiredKg: s.result.requiredKg,
-    packsRequired: s.result.packsRequired,
-    purchaseQuantityKg: s.result.purchaseQuantityKg,
-    formulaVersion: s.product.formulaVersion,
-    calculatedAt: s.calculatedAt,
-  });
-  const textOf = (s) => estimateText(record(s), packNoun(s.product, s.result.packsRequired));
-
-  const save = () => {
-    saveEstimate(record(snap));
-    setEstimates(loadEstimates());
-    setSavedId(snap.id);
-    toast(t("Saved"));
-  };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(textOf(snap));
-      toast(t("Copied"));
-    } catch {
-      toast(t("Couldn't copy"), "error");
-    }
-  };
-  const share = async () => {
-    if (navigator.share) navigator.share({ title: t("Grout estimate"), text: textOf(snap) }).catch(() => {});
-    else copy();
-  };
-
-  const open = (e) => {
-    const p = products.find((x) => x.id === e.productId);
-    if (!p) return;
-    setForm({
-      productId: e.productId,
-      area: String(e.area),
-      unit: e.areaUnit,
-      tileLength: String(e.tileLengthMm),
-      tileWidth: String(e.tileWidthMm),
-      tileThickness: String(e.tileThicknessMm),
-      jointWidth: String(e.jointWidthMm),
-      packKg: e.packWeightKg,
-    });
-    setAnchor({ text: String(e.area), unit: e.areaUnit });
+  function open(record) {
+    const p = find(record.productId);
+    setForm({productId:record.productId, unit:record.areaUnit, area: String(record.area), packKg:p ? (p.packSizesKg.includes(record.packWeightKg) ? record.packWeightKg : p.packSizesKg[0]) : record.packWeightKg,
+      density:String(record.densityKgPerM3 / 1000),
+      dimensionUnit:record.dimensionUnit ?? 'mm', tileLength:String(record.tileLengthMm), tileWidth:String(record.tileWidthMm), tileThickness:String(record.tileThicknessMm),
+      jointWidth:String(record.jointWidthMm), wastage:record.wastagePercent, customWaste:record.customWaste, colour:record.colour || ''});
     setTouched({});
-    // Recalculate from the saved parameters (not today's product data), so the saved answer is reproduced
-    const input = {
-      area: e.area, areaUnit: e.areaUnit, tileLengthMm: e.tileLengthMm, tileWidthMm: e.tileWidthMm, tileThicknessMm: e.tileThicknessMm,
-      jointWidthMm: e.jointWidthMm, densityKgPerM3: e.densityKgPerM3, packWeightKg: e.packWeightKg, wastagePercent: e.wastagePercent,
-    };
-    setSnap({ id: String(Date.now()), input, result: calculateGrout(input), product: p, calculatedAt: e.calculatedAt });
-    setSavedId(null);
-    setStep("result");
-  };
-  const remove = (id) => {
-    deleteEstimate(id);
-    setEstimates(loadEstimates());
-  };
-  const startOver = () => {
-    setForm(emptyForm());
-    setAnchor(null);
-    setTouched({});
-    setSnap(null);
-    setSavedId(null);
-    setStep("product");
-  };
+    setSelecting(false);
+    setSnap(record);
+  }
+  const history = saved.filter(e => e?.adjustedCoverageSqFt > 0 && (find(e.productId) || e.productId === GENERAL_GROUT.id));
   const goBack = () => {
-    if (step === "product") back("/calculator");
-    else setStep(step === "result" ? "size" : "product");
+    if (snap) setSnap(null);
+    else if (!selecting) setSelecting(true);
+    else back('/calculator');
   };
-
-  const multiPack = !!product && product.packSizesKg.length > 1;
-
-  return (
-    <div className="screen has-sticky rd gr ck">
-      <CalcHero title={t("Grout")} step={step} onBack={goBack}>
-        {step === "product" ? (
-          <div className="cl-head">
-            <h2>{t("Choose a grout")}</h2>
-          </div>
-        ) : null}
-        {step === "size" ? <ProductStage product={product} modelKey={product.catalogueId} onChange={() => setStep("product")} /> : null}
-        {step === "result" && snap ? (
-          <div className="ck-answer">
-            <ProductStage product={snap.product} modelKey={snap.product.catalogueId} compact />
-            <ResultSummary product={snap.product} input={snap.input} result={snap.result} />
-          </div>
-        ) : null}
-      </CalcHero>
-
-      <div className={`rd-body gr-body ck-body cl-step${step === "result" ? " is-result" : ""}`} key={step}>
-        {step === "product" ? (
-          <>
-            <ProductGrid
-              label={t("Grout")}
-              products={products.map((p) => ({ ...p, disabled: !(p.packSizesKg.length > 0 && p.densityKgPerM3 > 0) }))}
-              value={form.productId}
-              onChange={pickProduct}
-              sub={(p) => (p.disabled ? t("Coming soon") : p.packSizesKg.map((k) => `${k} kg`).join(" · "))}
-            />
-            {estimates.length ? (
-              <div className="gr-block">
-                <h2 className="gr-label">{t("Saved")}</h2>
-                {estimates.slice(0, 3).map((e) => (
-                  <SavedEstimateCard key={e.id} estimate={e} available={products.some((p) => p.id === e.productId)} onOpen={() => open(e)} onDelete={() => remove(e.id)} />
-                ))}
-              </div>
-            ) : null}
-          </>
-        ) : null}
-
-        {step === "size" ? (
-          <>
-            <CalcField label={t("Area")} id="ck-area">
-              <AreaInput area={form.area} unit={form.unit} onArea={setArea} onUnit={setUnit} error={show("area")} onBlur={() => form.area && touch("area")} inputRef={areaRef} />
-            </CalcField>
-
-            <CalcField label={t("Tile size")} id="ck-tile">
-              <TileDimensionIllustration length={form.tileLength} width={form.tileWidth} thickness={form.tileThickness} joint={form.jointWidth} focus={focus} />
-              <TileDimensionInputs
-                values={form}
-                errors={{ length: show("length"), width: show("width"), thickness: show("thickness"), joint: show("joint") }}
-                onChange={(name, v) => set({ [name]: v })}
-                onFocus={setFocus}
-                onBlur={(key, name) => {
-                  setFocus(null);
-                  if (form[name]) touch(key);
-                }}
-                refs={dimRefs}
-              />
-            </CalcField>
-
-            {multiPack ? (
-              <CalcField label={t("Pack size")} id="ck-pack">
-                <PackSizeSelector product={product} value={form.packKg} onChange={(packKg) => set({ packKg })} error={show("pack")} />
-              </CalcField>
-            ) : null}
-
-          </>
-        ) : null}
-
-        {step === "result" && snap ? (
-          <>
-            <ResultActionRow
-              items={[
-                { key: "save", label: savedId === snap.id ? t("Saved") : t("Save"), icon: savedId === snap.id ? BookmarkCheck : Bookmark, onClick: save, disabled: savedId === snap.id },
-                { key: "share", label: t("Share"), icon: Share2, onClick: share },
-                ...(snap.product.catalogueId ? [{ key: "product", label: t("Product"), icon: Package, onClick: () => navigate(`/products/${snap.product.catalogueId}`) }] : []),
-              ]}
-            />
-            <ResultRows product={snap.product} input={snap.input} result={snap.result} />
-            <ResultDetails product={snap.product} input={snap.input} result={snap.result} />
-          </>
-        ) : null}
+  const reset = () => {
+    setForm(fresh(choices[0]));
+    setTouched({});
+    setSelecting(true);
+    setSnap(null);
+  };
+  const actions = step === 'product' ? (
+    <Button block disabled={!form.packKg || !find(form.productId)} onClick={() => setSelecting(false)}>{t('Continue')}</Button>
+  ) : step === 'size' ? (
+    <Button key="calculate" block type="submit" form="grout-form">{t('grout.calculate','Calculate grout')}</Button>
+  ) : <>
+    <Button variant="secondary" onClick={goBack}>{t('Edit')}</Button>
+    <Button onClick={reset}>{t('New calculation')}</Button>
+  </>;
+  return <div ref={screenRef} tabIndex={-1} className={`screen gr-page ck grout-page${standalone ? ' is-public' : ' has-sticky'}`}>
+    <CalcHero title={t('Grout calculator')} step={step} onBack={standalone && selecting ? undefined : goBack}>
+      {step === 'product' && <div className="cl-head"><h2>{t('Choose a grout')}</h2></div>}
+      {step === 'size' && <GroutApplication length={parseDecimal(form.tileLength)} width={parseDecimal(form.tileWidth)} thickness={parseDecimal(form.tileThickness)} joint={parseDecimal(form.jointWidth)}
+        fallback={<TileDimensionIllustration length={form.tileLength} width={form.tileWidth} thickness={form.tileThickness} joint={form.jointWidth} unit={form.dimensionUnit} focus={focus} />} />}
+      {snap && <div className="gr-purchase">
+        {product.image && <Img src={product.image} eager />}
+        <div><h2>{t(snap.productName)} {snap.colour}</h2><ResultSummary estimate={snap} /></div>
+      </div>}
+    </CalcHero>
+    {step === 'product' && <>
+      <ProductGrid products={choices} value={form.productId} label={t('Grout')} sub={p => p.id === 'grout' ? t('1 kg bag') : p.packSizesKg.map(n => `${n} kg`).join(' · ')}
+        onChange={id => {if (id !== form.productId) set(selection(find(id)));}} />
+      {!choices.length && <p role="status">{t('No products available')}</p>}
+      {product.packSizesKg.length > 1 && <section className="gr-card">
+        <h2 className="gr-card-title">{t('Pack size')}</h2>
+        <PackSizeSelector product={product} value={form.packKg} onChange={packKg => set({packKg})} error={show('pack')} />
+        <p className="gr-hint">{t('Epoxy grout is supplied as a complete kit.')}</p>
+      </section>}
+    </>}
+    {step === 'size' && <form id="grout-form" ref={formRef} onSubmit={calculate} noValidate>
+      <div className="gr-selected">
+        {product.image && <Img src={product.image} />}
+        <span className="tnum">{t(product.name)} · {form.packKg} kg</span>
+        <Button type="button" variant="ghost" size="md" onClick={goBack}>{t('Change')}</Button>
       </div>
-
-      <StickyBar className={step === "result" ? "cl-bar" : undefined}>
-        {step === "product" ? (
-          <Button block disabled={!product} onClick={() => setStep("size")}>{t("Continue")}</Button>
-        ) : step === "size" ? (
-          <Button block onClick={calculate}>{t("grout.calculate", "Calculate grout")}</Button>
-        ) : (
-          <>
-            <Button variant="secondary" onClick={() => setStep("size")}>{t("Edit")}</Button>
-            <Button onClick={startOver}>{t("New calculation")}</Button>
-          </>
-        )}
-      </StickyBar>
-    </div>
-  );
+      {!!product.colours?.length && <Field as="select" label={t('Colour')} value={form.colour} error={show('colour')} onChange={e => set({colour:e.target.value})}>
+        <option value="">{t('Choose a colour.')}</option>{product.colours.map(c => <option key={c}>{c}</option>)}
+      </Field>}
+      <GroutMeasurements setFocus={setFocus} form={form} set={patch => set('area' in patch ? {...patch,anchor:null} : patch)}
+        onUnit={changeUnit} touch={touch} show={show} />
+      {manual && <Disclosure title={t('Estimated at {density} kg/L', {density: form.density || '—'})}>
+        <Field label={t('Density')} suffix="kg/L" inputMode="decimal" value={form.density} error={show('density')}
+          hint={t('Use the density from your product data sheet.')} onChange={e => set({density:e.target.value})} onBlur={() => touch('density')} />
+      </Disclosure>}
+    </form>}
+    {snap && <section className="gr-result" aria-label={t('Grout estimate')}>
+      <ResultBreakdown estimate={snap} />
+      <div className="gr-card"><ResultDetails estimate={snap} /></div>
+    </section>}
+    {standalone ? <div className="calc-buttons">{actions}</div> : <StickyBar className="cl-bar">{actions}</StickyBar>}
+    {step === 'product' && !!history.length && <section><h2>{t('Saved')}</h2>{history.map(e => <SavedEstimateCard key={e.id} estimate={e} available onOpen={() => open(e)} onDelete={() => {
+      deleteEstimate(e.id); setSaved(loadEstimates()); if (snap?.id === e.id) setSnap(null);
+    }} />)}</section>}
+  </div>;
 }

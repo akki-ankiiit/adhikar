@@ -1,6 +1,6 @@
 import React from "react";
 import { Check } from "lucide-react";
-import { Img, cx } from "../../../components/ui.jsx";
+import { Field, Img, cx } from "../../../components/ui.jsx";
 import ProductViewer from "../../../components/ProductViewer.jsx";
 import { PRODUCT_MODELS, img } from "../../../data/media.js";
 import { useT } from "../../../lib/i18n.js";
@@ -83,20 +83,37 @@ export function CalcField({ label, children, id }) {
   );
 }
 
-/**
- * Save / Share / Product under the answer: a circle icon over a one-word label,
- * equal columns, like the Tools row on Home. Pass `items` in the order to show.
- * Each item: { key, label, icon, onClick, disabled }.
- */
-export function ResultActionRow({ items }) {
+export function DimensionUnit({ value, onChange }) {
+  const t = useT();
+  return <Field as="select" label={t('Unit')} aria-label={t('Dimension unit')} value={value} onChange={e => onChange(e.target.value)}>
+    <option value="mm">mm</option><option value="in">{t('Inches')}</option><option value="ft">ft</option>
+  </Field>;
+}
+
+// The slider uses the calculator's original units. Only direct entry
+// uses the displayed unit, so rounded inch/foot labels never feed back into mm.
+export function MeasurementSlider({ label, value, unit, display = value, min = 0, max, step = 1, onChange, onType, onFocus, onBlur, error }) {
+  const t = useT();
+  const id = React.useId();
+  const current = Number.isFinite(value) ? value : min;
+  const name = t(label);
+  const formatted = `${display}${unit === '%' ? '' : ' '}${unit}`;
   return (
-    <nav className="ck-actions" style={{ "--n": items.length }} aria-label="Actions">
-      {items.map(({ key, label, icon: Icon, onClick, disabled }) => (
-        <button key={key} type="button" className="ck-action" onClick={onClick} disabled={disabled}>
-          <span className="ck-action-icon"><Icon size={24} strokeWidth={1.75} aria-hidden /></span>
-          <span className="ck-action-label">{label}</span>
-        </button>
-      ))}
-    </nav>
+    <div className="measure-slider" role="group" aria-labelledby={id} onFocus={onFocus}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) onBlur?.(); }}>
+      <div className="measure-caption">
+        <span id={id}>{name}</span>
+        {onType ? <span className="measure-value tnum">
+          <input type="text" inputMode="decimal" autoComplete="off" aria-labelledby={id} value={display}
+            aria-invalid={!!error || undefined} aria-describedby={error ? `${id}-error` : undefined}
+            onFocus={e => e.target.select()} onChange={e => onType(e.target.value)} />
+          {unit}
+        </span> : <span className="tnum">{formatted}</span>}
+      </div>
+      <input className="measure-range" type="range" aria-labelledby={id} aria-valuetext={formatted} min={min} max={max} step={step}
+        value={current} style={{ '--fill': `${max > min ? ((current - min) / (max - min)) * 100 : 0}%` }}
+        onChange={e => onChange(e.target.valueAsNumber)} />
+      {error && <p id={`${id}-error`} role="alert" className="field-msg is-error">{error}</p>}
+    </div>
   );
 }

@@ -1,3 +1,6 @@
+import { isCalculable } from './groutProducts.js';
+import { dimensionText } from './unitConversions.js';
+
 /**
  * Form validation for the grout calculator. Returns one message per field,
  * written for the person filling it in. Empty fields are never treated as 0.
@@ -29,7 +32,7 @@ const positive = (n) => Number.isFinite(n) && n > 0;
  * @param {{minJointWidthMm?:number, maxJointWidthMm?:number, packSizesKg:number[], densityKgPerM3:number|null}|null} product
  * @returns {Record<string,string>} errors keyed by field; empty when the form is valid
  */
-export function validateGroutForm(form, product) {
+export function validateGroutForm(form, product, manual = null) {
   const e = {};
   if (!product) {
     e.product = "Choose a grout.";
@@ -44,25 +47,33 @@ export function validateGroutForm(form, product) {
   const W = parseDecimal(form.tileWidth);
   const T = parseDecimal(form.tileThickness);
   const J = parseDecimal(form.jointWidth);
+  const unit = form.dimensionUnit ?? 'mm';
+  const limit = mm => `${dimensionText(mm, unit)} ${unit}`;
 
   if (!positive(L)) e.length = "Enter the tile length.";
-  else if (L > LIMITS.maxTileMm) e.length = "That length looks too large. It should be in mm.";
+  else if (L > LIMITS.maxTileMm) e.length = `Maximum length: ${limit(LIMITS.maxTileMm)}.`;
   if (!positive(W)) e.width = "Enter the tile width.";
-  else if (W > LIMITS.maxTileMm) e.width = "That width looks too large. It should be in mm.";
+  else if (W > LIMITS.maxTileMm) e.width = `Maximum width: ${limit(LIMITS.maxTileMm)}.`;
   if (!positive(T)) e.thickness = "Enter the tile thickness.";
-  else if (T > LIMITS.maxThicknessMm) e.thickness = "That thickness looks too large. It should be in mm.";
+  else if (T > LIMITS.maxThicknessMm) e.thickness = `Maximum thickness: ${limit(LIMITS.maxThicknessMm)}.`;
 
   const { minJointWidthMm: min, maxJointWidthMm: max } = product;
   if (!positive(J)) e.joint = "Enter the joint width.";
-  else if (J > LIMITS.maxJointMm) e.joint = "That joint looks too wide. It should be in mm.";
+  else if (J > LIMITS.maxJointMm) e.joint = `Maximum joint width: ${limit(LIMITS.maxJointMm)}.`;
   else if (positive(L) && positive(W) && J >= Math.min(L, W)) e.joint = "The joint can't be as wide as the tile.";
   else if ((min != null && J < min) || (max != null && J > max)) {
-    const range = min != null && max != null ? ` (${min}–${max} mm)` : min != null ? ` (at least ${min} mm)` : ` (up to ${max} mm)`;
+    const range = min != null && max != null ? ` (${dimensionText(min, unit)}–${limit(max)})` : min != null ? ` (at least ${limit(min)})` : ` (up to ${limit(max)})`;
     e.joint = `Enter a joint width supported by this grout${range}.`;
   }
 
-  if (!positive(form.packKg) || !(product.packSizesKg || []).includes(form.packKg)) e.pack = "Choose a pack size.";
-  if (!positive(product.densityKgPerM3)) e.product = "This grout isn't available in the calculator yet.";
+  if (manual) {
+    if (!positive(manual.densityKgPerM3)) e.density = 'Enter a density greater than zero.';
+    if (!positive(manual.packWeightKg) || (product.packSizesKg.length && !product.packSizesKg.includes(manual.packWeightKg))) e.pack = 'Choose a pack size.';
+  } else {
+    if (!positive(form.packKg) || !(product.packSizesKg || []).includes(form.packKg)) e.pack = "Choose a pack size.";
+    if (!isCalculable(product)) e.product = "This grout isn't available in the calculator yet.";
+  }
+  if (product.colours?.length && !product.colours.includes(form.colour)) e.colour = 'Choose a colour.';
 
   const w = form.wastage;
   if (!Number.isFinite(w) || w < 0) e.wastage = "Enter a wastage of 0% or more.";

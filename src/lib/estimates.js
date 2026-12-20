@@ -1,5 +1,6 @@
 import { formatDate } from "./format.js";
 import { tr } from "./i18n.js";
+import { dimensionText } from "./calculators/unitConversions.js";
 
 /**
  * Saved grout estimates, kept on the device. Each record stores the exact
@@ -21,6 +22,7 @@ export function loadEstimates() {
 function write(list) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)));
+    return true;
   } catch {
     /* storage full or unavailable: keep working without saving */
   }
@@ -28,8 +30,7 @@ function write(list) {
 
 export function saveEstimate(est) {
   const record = { ...est, id: `est-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}` };
-  write([record, ...loadEstimates()]);
-  return record;
+  return write([record, ...loadEstimates()]) ? record : null;
 }
 
 export function deleteEstimate(id) {
@@ -41,15 +42,19 @@ const int = (n) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).
 
 /** Plain-text summary for copy and share */
 export function estimateText(e, noun) {
+  const unit = e.dimensionUnit ?? 'mm';
   return [
     tr("Grout estimate (Adhikar)"),
-    tr("Grout: {name}", { name: e.productName }),
+    tr("Grout: {name}", { name: [tr(e.productName), e.colour].filter(Boolean).join(' · ') }),
+    ...(e.manual ? [tr('Estimated at {density} kg/L', {density:e.densityKgPerM3 / 1000})] : []),
+    `${tr('Allow for wastage')}: ${e.wastagePercent}%`,
     tr("Area: {area} {unit}", { area: int(e.area), unit: e.areaUnit === "sqft" ? tr("sq ft") : tr("sq m") }),
-    tr("Tile: {length} × {width} × {thickness} mm, joint {joint} mm", {
-      length: int(e.tileLengthMm),
-      width: int(e.tileWidthMm),
-      thickness: int(e.tileThicknessMm),
-      joint: int(e.jointWidthMm),
+    tr("Tile: {length} × {width} × {thickness} {unit}, joint {joint} {unit}", {
+      unit,
+      length: dimensionText(e.tileLengthMm, unit),
+      width: dimensionText(e.tileWidthMm, unit),
+      thickness: dimensionText(e.tileThicknessMm, unit),
+      joint: dimensionText(e.jointWidthMm, unit),
     }),
     tr("You need: {packs} {noun}, {weight} kg each ({total} kg in total)", {
       packs: e.packsRequired,

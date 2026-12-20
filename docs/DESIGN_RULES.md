@@ -25,6 +25,8 @@ Anything the user presses is a pill or a circle. Anything that holds content is 
 
 Button text is 16px semibold on Large and 15px on Medium. When two buttons share a row, the main action fills the space and the secondary one sizes to its content. Button labels never wrap or overflow their container.
 
+For adjustable measurements, show the label and tabular value with units above a full-width native range slider. Give it a `--h-md` hit area, an 8px track, a 24px thumb and `--action` for the filled track. Keep precise decimal entry available for custom measurements.
+
 ## 3. Icons
 
 - Use one library: `lucide-react`. Don't mix in Phosphor or emoji.

@@ -140,71 +140,64 @@ export function RewardTiming({ reward }) {
   return null;
 }
 
-/** Slim progress bar in the ink colour; green only once the goal is reached */
-function Meter({ percent, done }) {
-  return (
-    <div className={cx("rw-meter", done && "is-done")} aria-hidden>
-      <span style={{ transform: `scaleX(${Math.min(100, percent || 0) / 100})` }} />
-    </div>
-  );
-}
-
-function RewardFoot({ reward, unit }) {
+function ItemFoot({ reward }) {
   const t = useT();
   const p = reward.progress;
   if (["in_progress", "eligible"].includes(reward.status)) {
     const done = reward.status === "eligible" || p.remaining === 0;
     return (
-      <>
-        <Meter percent={p.percent} done={done} />
-        <p className="rw-foot tnum">
-          {done ? <span className="rw-ready">{t("Ready to claim")}</span> : <span className="rw-togo">{t("{n} to go", { n: formatNumber(p.remaining) })}</span>}
-        </p>
-      </>
+      <div className="rwl-progress tnum">
+        <div className={cx("rwl-meter", done && "is-done")} aria-hidden>
+          <span style={{ transform: `scaleX(${Math.min(100, p.percent || 0) / 100})` }} />
+        </div>
+        {done ? <span className="rwl-ready">{t("Ready to claim")}</span> : <span>{t("{n} to go", { n: formatNumber(p.remaining) })}</span>}
+      </div>
     );
   }
   return (
-    <p className="rw-foot">
+    <p className="rwl-status">
       <RewardStatus status={reward.status} />
     </p>
   );
 }
 
-export function TourCard({ tour, onOpen }) {
+function ItemMedia({ src, chip, eligible }) {
   const t = useT();
-  const place = tour.country === "India" ? tour.cities[0] : tour.country;
   return (
-    <article className="rw-card is-tour">
-      <button className="tour-card-hit" onClick={onOpen} aria-label={t("View {name}", { name: t(tour.name) })} />
-      <div className="rw-media">
-        <Img src={tour.image} alt="" />
-        <span className="rw-chip">{t(place)}</span>
-        {tour.status === "eligible" ? <span className="rw-flag"><BadgeCheck size={14} strokeWidth={2} aria-hidden /> {t("Eligible")}</span> : null}
-      </div>
-      <div className="rw-body">
-        <h3>{t(tour.name)}</h3>
-        <p className="rw-meta">{t(tour.duration)}</p>
-        <RewardFoot reward={tour} unit={t("PTS")} />
-      </div>
-    </article>
+    <div className="rwl-media">
+      <Img src={src} alt="" />
+      {chip ? <span className="rwl-chip">{chip}</span> : null}
+      {eligible ? <span className="rwl-flag" role="img" aria-label={t("Eligible")}><BadgeCheck size={12} strokeWidth={2} aria-hidden /></span> : null}
+    </div>
   );
 }
 
-/** Tour cards show only the bar and what is left, never the points figures */
-export function GiftCard({ gift, onOpen, wide }) {
+/** Flat list item: photo, name, one line of facts, thin bar. No card. */
+export function TourItem({ tour, onOpen }) {
+  const t = useT();
+  const place = tour.country === "India" ? tour.cities[0] : tour.country;
+  return (
+    <button className="rwl-item is-tour" onClick={onOpen} aria-label={t("View {name}", { name: t(tour.name) })}>
+      <ItemMedia src={tour.image} eligible={tour.status === "eligible"} />
+      <span className="rwl-body">
+        <span className="rwl-title">{t(tour.name)}</span>
+        <span className="rwl-meta">{t(tour.duration)}</span>
+        <ItemFoot reward={tour} />
+      </span>
+    </button>
+  );
+}
+
+export function GiftItem({ gift, onOpen }) {
   const t = useT();
   return (
-    <article className={cx("rw-card is-gift", wide && "is-wide")}>
-      <button className="tour-card-hit" onClick={onOpen} aria-label={t("View {name}", { name: t(gift.name) })} />
-      <div className="rw-media">
-        <Img src={gift.image} alt="" />
-        {gift.status === "eligible" ? <span className="rw-flag"><BadgeCheck size={14} strokeWidth={2} aria-hidden /> {t("Eligible")}</span> : null}
-      </div>
-      <div className="rw-body">
-        <h3>{t(gift.name)}</h3>
-        <RewardFoot reward={gift} unit={t("pts")} />
-      </div>
-    </article>
+    <button className={"rwl-item is-gift"} onClick={onOpen} aria-label={t("View {name}", { name: t(gift.name) })}>
+      <ItemMedia src={gift.image} eligible={gift.status === "eligible"} />
+      <span className="rwl-body">
+        <span className="rwl-title">{t(gift.name)}</span>
+        <ItemFoot reward={gift} />
+      </span>
+    </button>
   );
 }
 
@@ -265,21 +258,19 @@ export function ClaimTimeline({ events }) {
 
 export function ClaimRow({ claim, onOpen }) {
   const t = useT();
-  const bad = ["rejected", "cancelled"].includes(claim.status);
-  const good = ["approved", "confirmed", "fulfilled"].includes(claim.status);
   return (
-    <button className={cx("claim-card", bad && "is-bad", good && "is-good")} onClick={onOpen}>
-      <Img src={claim.image} className="claim-card-img" ratio="1 / 1" />
-      <span className="claim-card-body">
-        <span className="claim-card-type">{t(claim.rewardType === "tour" ? "Tour" : "Gift")}</span>
-        <span className="claim-card-title">{t(claim.rewardName)}</span>
-        <span className="claim-card-sub tnum">{claim.reference} · {formatDate(claim.createdAt, { short: true })}</span>
-        <span className="claim-card-foot">
+    <button className="rwl-item is-claim" onClick={onOpen}>
+      <span className="rwl-media">
+        <Img src={claim.image} />
+      </span>
+      <span className="rwl-body">
+        <span className="rwl-title">{t(claim.rewardName)}</span>
+        <span className="rwl-meta tnum">{t(claim.rewardType === "tour" ? "Tour" : "Gift")} · {formatDate(claim.createdAt, { short: true })}</span>
+        <span className="rwl-claim-foot">
           <ClaimStatus status={claim.status} />
-          {claim.pointsDeducted ? <span className="claim-card-pts tnum">−{formatNumber(claim.pointsDeducted)}</span> : null}
+          {claim.pointsDeducted ? <span className="rwl-pts tnum">−{formatNumber(claim.pointsDeducted)}</span> : null}
         </span>
       </span>
-      <ChevronRight size={18} className="row-chevron" aria-hidden />
     </button>
   );
 }

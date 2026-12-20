@@ -1,0 +1,366 @@
+/* One continuous surface from the photo down to the host contact. */
+.screen.trip-page {
+  --tour-overlap: var(--r-sheet);
+  --tour-bg-h: calc(clamp(232px, 34dvh, 360px) + var(--tour-overlap));
+  padding-top: 0;
+  background: var(--surface);
+}
+.trip-page .tour-bar-inner {
+  padding-inline: var(--page-x);
+  padding-block: calc(var(--safe-t) + var(--s-3)) var(--s-3);
+}
+.trip-page .tour-bar-text .tour-bar-title {
+  text-align: center;
+  white-space: normal;
+  text-wrap: balance;
+}
+.trip-page .tour-btn.icon-btn {
+  background: var(--surface);
+  color: var(--text);
+}
+.trip-page .tour-bg {
+  position: relative;
+  top: 0;
+}
+.trip-page .tour-bg .tour-bg-img {
+  top: 0;
+}
+.trip-page .tour-bg::after,
+.trip-page .tour-grab {
+  display: none;
+}
+.trip-page .tour-bg-scrim {
+  background: var(--photo-shade);
+  pointer-events: none;
+}
+.trip-page .tour-bg-title {
+  pointer-events: none;
+  gap: var(--s-2);
+  bottom: calc(var(--tour-overlap) + var(--s-6));
+}
+.trip-page .tour-bg-title h1 {
+  font-size: 26px;
+  line-height: 32px;
+  letter-spacing: -0.01em;
+}
+.trip-page .tour-bg-title p {
+  padding-right: calc(var(--h-lg) + var(--s-2));
+  font-size: 13px;
+  line-height: 18px;
+  gap: var(--s-2);
+}
+.trip-page .tour-bg-title svg {
+  flex: none;
+}
+.trip-page .tour-sheet {
+  background: var(--surface);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  box-shadow: none;
+  padding-block: var(--s-6) 0;
+}
+.trip-gallery {
+  position: relative;
+  height: 100%;
+  color: var(--photo-text);
+  overflow: hidden;
+}
+.trip-slides {
+  height: 100%;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+.trip-slides > * {
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  scroll-snap-align: start;
+}
+.trip-slides button .img { height: 100%; }
+.trip-slides button:focus-visible { outline-offset: calc(-1 * var(--s-1)); }
+.trip-viewer {
+  margin: auto;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  border: none;
+  background: var(--surface);
+  color: var(--text);
+}
+.trip-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.trip-viewer header,
+.trip-viewer footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-3) var(--page-x);
+}
+.trip-viewer header { padding-top: calc(var(--safe-t) + var(--s-3)); }
+.trip-viewer footer { padding-bottom: calc(var(--safe-b) + var(--s-3)); }
+.trip-viewer .img { background: transparent; }
+.trip-viewer {
+  opacity: 0;
+  transition: opacity var(--d-sheet) var(--ease-out), overlay var(--d-sheet) allow-discrete, display var(--d-sheet) allow-discrete;
+}
+.trip-viewer[open] { opacity: 1; }
+@starting-style { .trip-viewer[open] { opacity: 0; } }
+.trip-viewer .img img { object-fit: contain; }
+.trip-viewer button:disabled { opacity: 0.35; }
+.app-scroll:has(.trip-viewer[open]) { overflow: hidden; }
+.trip-count {
+  position: absolute;
+  z-index: 2;
+  right: var(--page-x);
+  bottom: calc(var(--tour-overlap) + var(--s-5));
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--overlay);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* Flight route and eligibility share the page edges. */
+.trip-ticket,
+.trip-progress {
+  margin-inline: var(--page-x);
+  display: grid;
+  gap: var(--s-2);
+}
+.trip-progress {
+  margin-top: var(--s-6);
+  gap: var(--s-3);
+}
+.trip-route,
+.trip-dates,
+.trip-progress > div,
+.trip-stay-info,
+.trip-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.trip-route strong {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.trip-route span {
+  flex: 1;
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  color: var(--text);
+}
+.trip-route span::before,
+.trip-route span::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--text-3);
+  opacity: 0.6;
+}
+.trip-route svg {
+  transform: rotate(45deg);
+  flex: none;
+}
+.trip-dates,
+.trip-progress > div > span,
+.trip-caption,
+.trip-stay-info p,
+.trip-guide .section > p {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+.trip-dates span:last-child {
+  text-align: right;
+}
+.trip-dates span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.trip-dates svg { flex: none; }
+.trip-progress > div {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+}
+.trip-progress strong,
+.trip-rail strong,
+.trip-stay-info strong,
+.trip-dishes-heading {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.trip-meter {
+  height: var(--s-2);
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--track);
+}
+.trip-meter > span {
+  display: block;
+  transform: translateX(var(--offset));
+  height: 100%;
+  background: var(--brand);
+  border-radius: inherit;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trip-meter > span {
+    transition: transform var(--d-progress) var(--ease-out);
+    @starting-style { transform: translateX(-100%); }
+  }
+  .trip-experience { transition: transform var(--d-press) var(--ease-out); }
+  .trip-experience:active { transform: scale(0.97); }
+}
+
+.trip-guide {
+  margin: var(--s-8) var(--page-x) 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+.trip-guide .section {
+  margin: 0;
+  padding: 0;
+}
+.trip-guide .section + .section {
+  margin-top: var(--s-6);
+  padding-top: var(--s-6);
+  border-top: 1px solid var(--border);
+}
+.trip-guide .section:last-child { padding-bottom: var(--s-6); }
+.trip-guide .section-head { min-height: 0; }
+.trip-guide .section > p { margin-top: var(--s-3); }
+.trip-guide .section > .trip-summary { color: var(--text); font-size: 15px; line-height: 22px; }
+.trip-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 56%;
+  gap: var(--s-3);
+  margin-inline: calc(-1 * var(--page-x));
+  padding-inline: var(--page-x);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--page-x);
+  scrollbar-width: none;
+}
+.trip-rail li { scroll-snap-align: start; }
+.trip-experience {
+  display: grid;
+  width: 100%;
+  text-align: left;
+}
+.trip-rail .img,
+.trip-detail-content .img,
+.trip-stay .trip-gallery { border-radius: var(--r-card); }
+.trip-rail strong {
+  display: flex;
+  gap: var(--s-2);
+  align-items: baseline;
+  margin-top: var(--s-2);
+}
+.trip-caption { margin-top: var(--s-1); }
+.trip-days .row { gap: var(--s-3); text-align: left; padding-block: var(--s-3); }
+.trip-days .row-body { gap: var(--s-1); }
+.trip-days li:first-child .row { padding-top: 0; }
+.trip-days li:last-child .row { padding-bottom: 0; }
+.trip-days li { position: relative; }
+.trip-days li::after {
+  content: "";
+  position: absolute;
+  left: var(--s-4);
+  inset-block: 0;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+.trip-days li:first-child::after { top: 50%; }
+.trip-days li:last-child::after { bottom: 50%; }
+.trip-day-number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--s-8);
+  height: var(--s-8);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  font-weight: 600;
+}
+.trip-days .row-title { font-weight: 600; }
+.trip-inclusions,
+.trip-facilities {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4) var(--s-3);
+}
+.trip-inclusions li,
+.trip-detail-content p {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.trip-inclusions svg,
+.trip-detail-content svg { flex: none; }
+.trip-stay + .trip-stay { margin-top: var(--s-8); }
+.trip-stay .trip-gallery { aspect-ratio: 16 / 10; height: auto; }
+.trip-stay .trip-count { inset: var(--s-3) var(--s-3) auto auto; }
+.trip-hotel-name {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: var(--s-4);
+  gap: var(--s-3);
+  background: var(--photo-shade);
+  pointer-events: none;
+}
+.trip-hotel-name h3 { font-size: 20px; line-height: 26px; font-weight: 600; text-wrap: balance; }
+.trip-hotel-name span { display: flex; align-items: center; gap: var(--s-1); font-weight: 600; }
+.trip-stay-info { margin-top: var(--s-3); }
+.trip-stay-info p { margin-top: var(--s-1); }
+.trip-detail-content { display: grid; gap: var(--s-3); font-size: 15px; line-height: 22px; }
+.trip-facts { display: grid; gap: var(--s-3); }
+.trip-facts dt { color: var(--text-2); }
+.trip-facts dd { font-weight: 500; text-align: right; }
+.trip-dishes-heading { margin: var(--s-6) 0 var(--s-3); }
+.trip-food-rail { grid-auto-columns: 41%; }
+.trip-help {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.trip-help-text { flex: 1; min-width: 0; }
+.trip-help-text strong { font-size: 16px; line-height: 22px; font-weight: 600; }
+.trip-help-text p { font-size: 13px; line-height: 18px; color: var(--text-2); }
+.trip-help .icon-btn { background: var(--surface-raised); }
+@media (max-width: 359px) {
+  .trip-dates span { gap: var(--s-1); }
+  .trip-page .sticky-bar { gap: var(--s-2); }
+  .trip-page .sticky-bar > .btn { padding-inline: var(--s-4); }
+  .trip-inclusions { grid-template-columns: 1fr; }
+  .trip-rail { grid-auto-columns: 65%; }
+  .trip-food-rail { grid-auto-columns: 46%; }
+}
+@media (max-width: 359px) {
+  .trip-help { flex-wrap: wrap; }
+  .trip-help-text { flex-basis: calc(100% - var(--s-12) - var(--s-3)); }
+  .trip-help .icon-btn { flex: 1; width: auto; }
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Share2,
@@ -9,29 +9,24 @@ import {
   Utensils,
   UserRound,
   Headphones,
+  FileCheck,
+  Ticket,
   MapPin,
-  CalendarDays,
-  Clock,
   Phone,
   MessageCircle,
-  Info,
-  ExternalLink,
   Check,
-  Ticket,
-  Route,
-  ChevronDown,
 } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
-import { Async, Avatar, Button, IconButton, Img, KeyValue, Skeleton, StickyBar, Sheet, cx } from "../../components/ui.jsx";
-import { RewardProgress, RewardStatus, RewardTiming } from "../../components/rewards.jsx";
-import { RewardClock } from "../../components/RewardClock.jsx";
-import { formatDate, formatDateRange, formatNumber } from "../../lib/format.js";
+import { Async, Avatar, Button, IconButton, Img, Section, Skeleton, StickyBar, Sheet, cx } from "../../components/ui.jsx";
+import { RewardStatus, RewardTiming } from "../../components/rewards.jsx";
+import { formatDate, formatNumber } from "../../lib/format.js";
+import TourPass from "../../components/TourPass.jsx";
 import { useT, tr } from "../../lib/i18n.js";
 import ClaimFlow from "./ClaimFlow.jsx";
-import TourPass from "../../components/TourPass.jsx";
-import { TdSection, HotelCard, PendingHotel, ActivityRail, FoodBlock, LocationBlock } from "./TourSections.jsx";
+import { Gallery, HotelStay, ActivityRail, FoodBlock, LocationBlock, Itinerary } from "./TourSections.jsx";
+import "./tour-detail.css";
 
 const INCLUSIONS = {
   flights: { icon: Plane, label: "Return flights" },
@@ -41,24 +36,12 @@ const INCLUSIONS = {
   meals: { icon: Utensils, label: "Selected meals" },
   guide: { icon: UserRound, label: "Guided tours" },
   assistance: { icon: Headphones, label: "Trip support" },
+  visa: { icon: FileCheck, label: "Visa fees" },
+  optional: { icon: Ticket, label: "Optional activities" },
 };
 
 
-export function DetailHero({ image, onShare, label }) {
-  const t = useT();
-  const { back } = useRouter();
-  return (
-    <div className="detail-hero">
-      <Img src={image} className="detail-hero-img" eager alt={label} />
-      <div className="detail-hero-bar">
-        <IconButton icon={ArrowLeft} label={t("Back")} className="on-image" onClick={() => back("/rewards")} />
-        {onShare ? <IconButton icon={Share2} label={t("Share")} className="on-image" onClick={onShare} /> : null}
-      </div>
-    </div>
-  );
-}
-
-/** Writes 0..1 scroll progress to --p so the photo, title and top bar can respond to the card rising */
+/** Crossfade the photo title into the navigation bar as the page scrolls. */
 function useScrollProgress(ref) {
   useLayoutEffect(() => {
     const el = ref.current;
@@ -77,7 +60,8 @@ function useScrollProgress(ref) {
     };
     const update = () => {
       raf = 0;
-      el.style.setProperty("--p", Math.min(1, Math.max(0, scroller.scrollTop / dist)).toFixed(3));
+      const progress = Math.min(1, Math.max(0, scroller.scrollTop / dist)).toFixed(3);
+      if (el.style.getPropertyValue("--p") !== progress) el.style.setProperty("--p", progress);
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -89,6 +73,7 @@ function useScrollProgress(ref) {
       update();
     });
     ro.observe(el);
+    ro.observe(el.querySelector(".tour-bar-inner"));
     scroller.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       ro.disconnect();
@@ -104,7 +89,7 @@ export function share(title, toast) {
   else navigator.clipboard?.writeText(url).then(() => toast(tr("Link copied")), () => {});
 }
 
-export function RmCard({ rm, flat }) {
+export function RmCard({ rm, flat, chat = true }) {
   const t = useT();
   const { navigate } = useRouter();
   if (!rm) return null;
@@ -119,9 +104,11 @@ export function RmCard({ rm, flat }) {
         <a className="icon-btn is-soft" href={`tel:${rm.phone.replace(/\s/g, "")}`} aria-label={t("Call {name}", { name: rm.name })}>
           <Phone size={20} strokeWidth={1.75} aria-hidden />
         </a>
-        <button className="icon-btn is-soft" onClick={() => navigate("/support")} aria-label={t("Get assistance")}>
-          <MessageCircle size={20} strokeWidth={1.75} aria-hidden />
-        </button>
+        {chat ? (
+          <button className="icon-btn is-soft" onClick={() => navigate("/support")} aria-label={t("Get assistance")}>
+            <MessageCircle size={20} strokeWidth={1.75} aria-hidden />
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -199,32 +186,64 @@ export function EarnSheet({ open, onClose, role }) {
 
 function TourStage({ tour, toast, children, footer }) {
   const t = useT();
+  const { user } = useApp();
+  const title = t(tour.name);
+  return (
+    <DetailStage className="trip-page" image={tour.image} gallery={tour.gallery} title={title} fallback="/rewards"
+      onShare={() => share(title, toast)} footer={footer}
+      meta={<p><MapPin size={16} strokeWidth={1.75} aria-hidden />{[...tour.cities, tour.country].map((place) => t(place)).join(", ")}</p>}>
+      <TourPass tour={tour} homeCity={user.city} />
+      {children}
+    </DetailStage>
+  );
+}
+
+function TourEligibility({ tour }) {
+  const t = useT();
+  const earning = tour.status === "in_progress";
+  const eligible = tour.status === "eligible";
+  if (!earning && !eligible && tour.status !== "upcoming") return null;
+  const deadline = eligible ? tour.claimDeadline || tour.qualificationDeadline : tour.qualificationDeadline;
+  return (
+    <section className="trip-progress tnum" aria-label={t("Eligibility")}>
+      <div>
+        <strong>{earning && `${formatNumber(tour.progress.qualifying)} / `}{t("{n} points", { n: formatNumber(tour.requiredPoints) })}</strong>
+        {deadline && <span>{t(eligible ? "Claim by" : "Qualify by")} {formatDate(deadline, { short: true })}</span>}
+      </div>
+      {earning && (
+        <span className="trip-meter" role="progressbar" aria-label={t("Progress")}
+          aria-valuenow={tour.progress.qualifying} aria-valuemax={tour.requiredPoints}>
+          <span style={{ "--offset": `${tour.progress.percent - 100}%` }} />
+        </span>
+      )}
+    </section>
+  );
+}
+
+export function DetailStage({ image, gallery, title, chip, subtitle, meta, fallback, onShare, children, footer, className }) {
+  const t = useT();
   const { back } = useRouter();
   const ref = useRef(null);
   useScrollProgress(ref);
   return (
-    <div className="screen detail tour-detail has-sticky" ref={ref}>
+    <div className={cx("screen detail tour-detail has-sticky", className)} ref={ref}>
       <div className="tour-bar">
         <div className="tour-bar-inner">
-          <IconButton icon={ArrowLeft} label={t("Back")} className="tour-btn" onClick={() => back("/rewards")} />
-          <span className="tour-bar-text">
-            <span className="tour-bar-title">{t(tour.name)}</span>
-            <span className="tour-bar-sub">{t(tour.duration)} · {tour.travelStart ? formatDateRange(tour.travelStart, tour.travelEnd) : t("To be announced")}</span>
+          <IconButton icon={ArrowLeft} label={t("Back")} className="tour-btn" onClick={() => back(fallback)} />
+          <span className="tour-bar-text" aria-hidden>
+            <span className="tour-bar-title">{title}</span>
+            {subtitle && <span className="tour-bar-sub">{subtitle}</span>}
           </span>
-          <IconButton icon={Share2} label={t("Share")} className="tour-btn" onClick={() => share(t(tour.name), toast)} />
+          {onShare && <IconButton icon={Share2} label={t("Share")} className="tour-btn" onClick={onShare} />}
         </div>
       </div>
       <div className="tour-bg">
-        <Img src={tour.image} className="tour-bg-img" eager alt={t(tour.name)} />
+        {gallery?.length ? <Gallery images={gallery} name={title} /> : <Img src={image} className="tour-bg-img" eager alt="" />}
         <div className="tour-bg-scrim" />
         <div className="tour-bg-title">
-          <span className="tour-chip">{t(tour.country)}</span>
-          <h1>{t(tour.name)}</h1>
-          <p><MapPin size={16} aria-hidden /> {tour.cities.map((c) => t(c)).join(t(" and "))}</p>
-          <p className="tour-bg-meta">
-            <span><Clock size={16} strokeWidth={1.75} aria-hidden />{t(tour.duration)}</span>
-            <span><CalendarDays size={16} strokeWidth={1.75} aria-hidden />{tour.travelStart ? formatDateRange(tour.travelStart, tour.travelEnd) : t("To be announced")}</span>
-          </p>
+          {chip && <span className="tour-chip">{chip}</span>}
+          <h1>{title}</h1>
+          {meta || <p className="tnum">{subtitle}</p>}
         </div>
       </div>
       <div className="tour-sheet">
@@ -237,7 +256,6 @@ function TourStage({ tour, toast, children, footer }) {
 }
 
 export default function TourDetail({ params }) {
-  const t = useT();
   const state = useApi(() => api.reward(params.id), [params.id]);
   const wallet = useApi(() => api.wallet(), []);
   const { user, toast } = useApp();
@@ -249,7 +267,7 @@ export default function TourDetail({ params }) {
       state={state}
       skeleton={
         <div aria-busy>
-          <Skeleton h={340} r={0} />
+          <Skeleton h={220} r={0} />
           <div className="pad" style={{ display: "grid", gap: 12, marginTop: 20 }}>
             <Skeleton w="40%" />
             <Skeleton h={28} w="75%" />
@@ -258,11 +276,7 @@ export default function TourDetail({ params }) {
         </div>
       }
     >
-      {(tour) => {
-        // In progress counts down to the end of eligibility; once eligible, to the claim deadline
-        const clockDeadline =
-          tour.status === "eligible" ? tour.claimDeadline || tour.qualificationDeadline : tour.status === "in_progress" ? tour.qualificationDeadline : null;
-        return (
+      {(tour) => (
         <TourStage
           tour={tour}
           toast={toast}
@@ -274,145 +288,71 @@ export default function TourDetail({ params }) {
             </>
           }
         >
-          {clockDeadline ? (
-            <div className="te-clock-card">
-              <RewardClock
-                deadline={clockDeadline}
-                label={t(tour.status === "eligible" ? "Time left to claim" : "Time left to qualify")}
-              />
-            </div>
-          ) : null}
-          <section className={cx("te-card", `is-${tour.status}`)} aria-label={t("Eligibility")}>
-            <div className="te-top">
-              <RewardStatus status={tour.status} />
-              {clockDeadline ? null : <RewardTiming reward={tour} />}
-            </div>
-            <p className="te-points tnum">
-              <strong>{formatNumber(tour.progress.qualifying)}</strong>
-              <span>/ {formatNumber(tour.requiredPoints)} {t("PTS")}</span>
-            </p>
-            <div className="te-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(tour.progress.percent)} aria-label={t("Progress")}>
-              <span style={{ transform: `scaleX(${Math.min(100, tour.progress.percent) / 100})` }} />
-            </div>
-            <p className="te-note tnum">
-              {tour.progress.remaining > 0
-                ? t("{n} more points to become eligible", { n: formatNumber(tour.progress.remaining) })
-                : t("You've reached the points needed")}
-            </p>
-            <dl className="te-dates">
-              <div><dt>{t("Eligible until")}</dt><dd>{formatDate(tour.qualificationDeadline)}</dd></div>
-              {tour.claimDeadline ? <div><dt>{t("Claim by")}</dt><dd>{formatDate(tour.claimDeadline)}</dd></div> : null}
-            </dl>
-            <p className="te-foot"><Info size={16} aria-hidden /> {t("Points aren't deducted when you claim.")}</p>
-          </section>
-
-          <TdSection icon={Ticket} title={t("Your trip")} hint={t("Your boarding pass for this tour")} id="trip-h">
-            <TourPass tour={tour} traveller={user.name} homeCity={user.city} />
-          </TdSection>
-
-          {tour.summary ? (
-            <TdSection icon={Info} title={t("About")} id="about-h">
-              <p className="td-lead">{t(tour.summary)}</p>
-              <dl className="td-facts">
-                <div><dt>{t("Duration")}</dt><dd>{t(tour.duration)}</dd></div>
-                <div><dt>{t("Destination")}</dt><dd>{tour.cities.map((c) => t(c)).join(", ")}</dd></div>
-                <div><dt>{t("Travel")}</dt><dd>{tour.travelStart ? formatDateRange(tour.travelStart, tour.travelEnd) : t("To be announced")}</dd></div>
-              </dl>
-            </TdSection>
-          ) : null}
-
-          <TdSection icon={Check} title={t("What's included")} id="inc-h">
-            <ul className="td-checks">
-              {tour.inclusions.map((k) => {
-                const I = INCLUSIONS[k];
-                return (
-                  <li key={k}>
-                    <span className="td-check" aria-hidden><I.icon size={16} strokeWidth={1.75} /></span>
-                    {t(I.label)}
-                  </li>
-                );
-              })}
-            </ul>
-            {tour.exclusions?.length ? (
-              <div className="td-excl">
-                <h3>{t("Not included")}</h3>
-                <ul>
-                  {tour.exclusions.map((x) => <li key={x}>{t(x)}</li>)}
-                </ul>
-              </div>
-            ) : null}
-          </TdSection>
-
-          <TdSection
-            icon={BedDouble}
-            title={t("Where you'll stay")}
-            hint={t(tour.accommodation.length === 1 ? "{n} hotel, {m} nights" : "{n} hotels, {m} nights", { n: tour.accommodation.length, m: tour.accommodation.reduce((a, h) => a + h.nights, 0) })}
-            id="stay-h"
-          >
-            <div className="td-stays">
-              {tour.accommodation.map((h, i) => (h.confirmed ? <HotelCard hotel={h} key={i} /> : <PendingHotel hotel={h} key={i} />))}
-            </div>
-          </TdSection>
-
-          <TdSection icon={Route} title={t("Itinerary")} hint={tour.itinerary?.length ? t("{n} days, day by day", { n: tour.itinerary.length }) : undefined} id="it-h">
-            {tour.itinerary?.length ? (
-              <div className="td-days">
-                {tour.itinerary.map((d, i) => (
-                  <details className="td-day" key={d.day} open={i === 0}>
-                    <summary>
-                      <span className="td-day-node tnum" aria-hidden>{d.day}</span>
-                      <span className="td-day-head">
-                        <span className="td-eyebrow">{t("Day {n}", { n: d.day })} · {t(d.place)}</span>
-                        <strong>{t(d.title)}</strong>
-                      </span>
-                      <ChevronDown className="td-day-chev" size={20} strokeWidth={1.75} aria-hidden />
-                    </summary>
-                    <div className="td-day-body">
-                      {d.image ? <Img src={d.image} className="td-day-img" ratio="16 / 9" /> : null}
-                      <p className="td-day-text">{t(d.activities)}</p>
-                      <ul className="td-day-meta">
-                        {d.travel ? <li><Plane size={16} strokeWidth={1.75} aria-hidden />{t(d.travel)}</li> : null}
-                        {d.meals?.length ? <li><Utensils size={16} strokeWidth={1.75} aria-hidden />{d.meals.map((m) => t(m)).join(", ")}</li> : null}
-                        {d.stay ? <li><BedDouble size={16} strokeWidth={1.75} aria-hidden />{t(d.stay)}</li> : null}
-                      </ul>
-                    </div>
-                  </details>
-                ))}
-              </div>
-            ) : (
-              <p className="td-quiet">{t("Shared closer to departure")}</p>
-            )}
-          </TdSection>
-
-          {tour.activities?.length ? (
-            <TdSection
-              icon={Camera}
-              title={t("Activities")}
-              hint={t("{n} included, {m} optional", { n: tour.activities.filter((a) => a.included).length, m: tour.activities.filter((a) => !a.included).length })}
-              id="act-h"
-              className="is-bleed"
-            >
-              <ActivityRail items={tour.activities} />
-            </TdSection>
-          ) : null}
-
-          {tour.dining ? (
-            <TdSection icon={Utensils} title={t("Food")} hint={t("What you'll eat on this trip")} id="food-h">
-              <FoodBlock dining={tour.dining} />
-            </TdSection>
-          ) : null}
-
-          <TdSection icon={MapPin} title={t("Location")} hint={t("Where this trip takes you")} id="dest-h">
-            <LocationBlock tour={tour} />
-          </TdSection>
-
-          <TdSection icon={Headphones} title={t("Need help?")} hint={t("Your relationship manager")} id="rm-h">
-            <RmCard rm={user.rm} />
-          </TdSection>
-
+          <TourEligibility tour={tour} />
+          <TourGuide key={tour.id} tour={tour} rm={user.rm} />
         </TourStage>
-        );
-      }}
+      )}
     </Async>
+  );
+}
+
+function TourGuide({ tour, rm }) {
+  const t = useT();
+  return (
+    <div className="trip-guide">
+      {tour.activities?.length > 0 ? (
+        <Section id="trip-highlights" title="Trip highlights">
+          <ActivityRail items={tour.activities} covered={tour.inclusions.includes("optional")} />
+        </Section>
+      ) : tour.summary && (
+        <Section id="trip-about" title="About"><p className="trip-summary">{t(tour.summary)}</p></Section>
+      )}
+      {tour.itinerary?.length > 0 && (
+        <Section id="trip-plan" title="Itinerary"><Itinerary days={tour.itinerary} /></Section>
+      )}
+      <Section id="trip-included" title="What's included"><Inclusions tour={tour} /></Section>
+      {tour.accommodation.length > 0 && (
+        <Section id="trip-stay" title="Where you'll stay">
+          {tour.accommodation.map((h, i) => <HotelStay hotel={h} key={i} />)}
+        </Section>
+      )}
+      {tour.dining && <Section id="trip-food" title="Food"><FoodBlock dining={tour.dining} /></Section>}
+      <Section id="trip-location" title="Location"><LocationBlock tour={tour} /></Section>
+      {rm && <Section id="trip-help" title="Need help?"><TripHelp rm={rm} /></Section>}
+    </div>
+  );
+}
+
+function TripHelp({ rm }) {
+  const t = useT();
+  const { navigate } = useRouter();
+  return (
+    <div className="trip-help">
+      <Avatar name={rm.name} photo={rm.photo} size={48} />
+      <div className="trip-help-text">
+        <strong>{rm.name}</strong>
+        <p>{t(rm.title)}</p>
+      </div>
+      <a className="icon-btn is-soft" href={`tel:${rm.phone.replace(/\s/g, "")}`} aria-label={t("Call {name}", { name: rm.name })}>
+        <Phone size={20} strokeWidth={1.75} aria-hidden />
+      </a>
+      <IconButton className="is-soft" icon={MessageCircle} label="Get assistance" onClick={() => navigate("/support")} />
+    </div>
+  );
+}
+
+function Inclusions({ tour }) {
+  const t = useT();
+  return (
+    <>
+      <ul className="trip-inclusions">
+        {tour.inclusions.map((key) => {
+          const { icon: Icon, label } = INCLUSIONS[key];
+          return <li key={key}><Icon size={20} strokeWidth={1.75} aria-hidden />{t(label)}</li>;
+        })}
+      </ul>
+      {tour.exclusions?.length > 0 && <p>{t("Not included")}: {tour.exclusions.map((x) => t(x)).join(", ")}</p>}
+      {tour.deduction === "none" && <p>{t("Points aren't deducted when you claim.")}</p>}
+    </>
   );
 }

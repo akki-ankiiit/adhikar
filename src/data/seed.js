@@ -20,6 +20,8 @@ export const DEMO_ACCOUNTS = [
   { mobile: "9876500001", role: "contractor", label: "Contractor" },
   { mobile: "9876500002", role: "architect", label: "Architect / engineer" },
   { mobile: "9876500003", role: "mason", label: "Mistri" },
+  { mobile: "9876500004", role: "contractor", label: "Second contractor" },
+  { mobile: "9811100001", role: "mason", label: "Mistri without a team" },
 ];
 
 export const DEV_OTP = "123456";
@@ -37,7 +39,7 @@ export const TOURS = [
     duration: "5 days 4 nights",
     nights: 4,
     image: "thailand",
-    gallery: ["thailand", "island", "temple", "bangkok"],
+    gallery: ["thailand", "/assets/media/tours/phi-phi.webp", "/assets/media/tours/palace.webp", "bangkok"],
     requiredPoints: 60000,
     pointBasis: "qualifying",
     deduction: "none",
@@ -49,8 +51,8 @@ export const TOURS = [
     availableQuantity: 40,
     summary:
       "Islands, temples and a river dinner in Bangkok.",
-    inclusions: ["flights", "hotel", "transfers", "sightseeing", "meals", "guide", "assistance"],
-    exclusions: ["Visa fees", "Optional activities"],
+    inclusions: ["flights", "hotel", "transfers", "sightseeing", "meals", "guide", "assistance", "visa", "optional"],
+    exclusions: [],
     accommodation: [
       {
         city: "Phuket",
@@ -101,11 +103,11 @@ export const TOURS = [
       { day: 5, title: "Departure", place: "Bangkok", image: "bangkok", activities: "Breakfast and airport drop.", meals: ["Breakfast"], travel: "Airport transfer, return flight" },
     ],
     activities: [
-      { name: "Phi Phi island boat tour", image: "island", included: true, duration: "Full day", description: "A speedboat to Maya Bay and Pileh Lagoon, with a swim stop and a beach lunch." },
-      { name: "Phuket Old Town walk", image: "thailand", included: true, duration: "2 hours", description: "Painted shophouses, street art and a coffee stop with a local guide." },
-      { name: "Big Buddha viewpoint", image: "temple", included: true, duration: "1.5 hours", description: "A short drive up the hill for views over Chalong Bay at sunset." },
-      { name: "Grand Palace and temples", image: "bangkok", included: true, duration: "Half day", description: "The Grand Palace and Wat Pho, with a guide who explains what you see." },
-      { name: "Floating market visit", image: "market", included: false, duration: "3 hours", description: "Early boat ride through the canals. Pay on the day, about ₹2,500." },
+      { name: "Phi Phi island boat tour", image: "/assets/media/tours/phi-phi.webp", included: true, duration: "Full day", description: "A speedboat to Maya Bay and Pileh Lagoon, with a swim stop and a beach lunch." },
+      { name: "Phuket Old Town walk", image: "/assets/media/tours/phuket.webp", included: true, duration: "2 hours", description: "Painted shophouses, street art and a coffee stop with a local guide." },
+      { name: "Big Buddha viewpoint", image: "/assets/media/tours/buddha.webp", included: true, duration: "1.5 hours", description: "A short drive up the hill for views over Chalong Bay at sunset." },
+      { name: "Grand Palace and temples", image: "/assets/media/tours/palace.webp", included: true, duration: "Half day", description: "The Grand Palace and Wat Pho, with a guide who explains what you see." },
+      { name: "Floating market visit", image: "/assets/media/tours/market.webp", included: false, duration: "3 hours", description: "Early boat ride through the canals." },
       { name: "Thai cooking class", image: "thaifood", included: false, duration: "3 hours", description: "Cook pad thai and green curry, then eat it. Book through your guide." },
     ],
     dining: {
@@ -116,12 +118,12 @@ export const TOURS = [
         { label: "Dinner", count: "2 meals", where: "Welcome dinner on the beach, group dinner in Bangkok" },
       ],
       dishes: [
-        { name: "Pad Thai", image: "thaifood", note: "Rice noodles with tamarind and peanuts", veg: true },
-        { name: "Green curry", image: "food", note: "Coconut curry with Thai basil", veg: true },
-        { name: "Tom yum soup", image: "dinner", note: "Hot and sour, with lemongrass", veg: false },
-        { name: "Mango sticky rice", image: "market", note: "The classic Thai dessert", veg: true },
-        { name: "Grilled seafood", image: "bali", note: "Fresh catch at the beach dinner", veg: false },
-        { name: "Som tam", image: "island", note: "Green papaya salad with lime", veg: true },
+        { name: "Pad Thai", image: "/assets/media/dishes/pad-thai.webp", note: "Rice noodles with tamarind and peanuts", veg: true },
+        { name: "Green curry", image: "/assets/media/dishes/green-curry.webp", note: "Coconut curry with Thai basil", veg: true },
+        { name: "Tom yum soup", image: "/assets/media/dishes/tom-yum.webp", note: "Hot and sour, with lemongrass", veg: false },
+        { name: "Mango sticky rice", image: "/assets/media/dishes/mango-sticky-rice.webp", note: "The classic Thai dessert", veg: true },
+        { name: "Grilled seafood", image: "/assets/media/dishes/grilled-seafood.webp", note: "Fresh catch at the beach dinner", veg: false },
+        { name: "Som tam", image: "/assets/media/dishes/som-tam.webp", note: "Green papaya salad with lime", veg: true },
       ],
       dietary: "Veg and Jain meals on request. Tell your manager when you claim.",
     },
@@ -157,8 +159,8 @@ export const TOURS = [
     country: "India",
     duration: "3 days 2 nights",
     nights: 2,
-    image: "fort",
-    gallery: ["fort"],
+    image: "/assets/media/tours/jaipur.webp",
+    gallery: ["/assets/media/tours/jaipur.webp", "/assets/media/tours/amber.webp"],
     requiredPoints: 30000,
     pointBasis: "qualifying",
     deduction: "none",
@@ -187,8 +189,8 @@ export const TOURS = [
     country: "India",
     duration: "3 days 2 nights",
     nights: 2,
-    image: "hotel",
-    gallery: ["hotel"],
+    image: "/assets/media/tours/udaipur.webp",
+    gallery: ["/assets/media/tours/udaipur.webp", "/assets/media/tours/pichola.webp"],
     requiredPoints: 25000,
     pointBasis: "qualifying",
     deduction: "none",
@@ -218,7 +220,7 @@ export const TOURS = [
     duration: "3 days 2 nights",
     nights: 2,
     image: "goa",
-    gallery: ["goa", "beach", "fort", "sea"],
+    gallery: ["goa", "beach", "/assets/media/tours/aguada.webp", "sea"],
     requiredPoints: 50000,
     pointBasis: "qualifying",
     deduction: "none",
@@ -259,11 +261,11 @@ export const TOURS = [
       { day: 3, title: "Departure", place: "Panaji", image: "sea", activities: "Breakfast and airport drop.", meals: ["Breakfast"] },
     ],
     activities: [
-      { name: "Aguada Fort at sunset", image: "fort", included: true, duration: "2 hours", description: "Walk the 17th century fort and the lighthouse as the sun goes down." },
+      { name: "Aguada Fort at sunset", image: "/assets/media/tours/aguada.webp", included: true, duration: "2 hours", description: "Walk the 17th century fort and the lighthouse as the sun goes down." },
       { name: "Beach morning", image: "beach", included: true, duration: "Half day", description: "Free time on Candolim Beach with sun beds set up for the group." },
-      { name: "Panaji Latin Quarter walk", image: "goa", included: true, duration: "2 hours", description: "Colourful Portuguese houses, small bakeries and a river-front stroll." },
-      { name: "Sunset river cruise", image: "sea", included: false, duration: "1 hour", description: "Music and snacks on the Mandovi river. Pay on the day, about ₹800." },
-      { name: "Water sports", image: "island", included: false, duration: "1 hour", description: "Jet ski and parasailing at the beach. Pay on the day." },
+      { name: "Panaji Latin Quarter walk", image: "/assets/media/tours/panaji.webp", included: true, duration: "2 hours", description: "Colourful Portuguese houses, small bakeries and a river-front stroll." },
+      { name: "Sunset river cruise", image: "/assets/media/tours/mandovi.webp", included: false, duration: "1 hour", description: "Music and snacks on the Mandovi river. Pay on the day, about ₹800." },
+      { name: "Water sports", image: "/assets/media/tours/water.webp", included: false, duration: "1 hour", description: "Jet ski and parasailing at the beach. Pay on the day." },
     ],
     dining: {
       summary: "Daily breakfast and 2 dinners are included. Lunch is yours, so try the beach shacks.",
@@ -272,10 +274,10 @@ export const TOURS = [
         { label: "Dinner", count: "2 meals", where: "Seafood dinner in Panaji, and a beach dinner" },
       ],
       dishes: [
-        { name: "Goan fish curry", image: "food", note: "Coconut and kokum, with rice", veg: false },
-        { name: "Prawn rechado", image: "dinner", note: "Spicy red masala prawns", veg: false },
-        { name: "Bebinca", image: "market", note: "Layered coconut dessert", veg: true },
-        { name: "Vegetable xacuti", image: "thaifood", note: "Roasted coconut and spices", veg: true },
+        { name: "Goan fish curry", image: "/assets/media/dishes/goan-fish-curry.webp", note: "Coconut and kokum, with rice", veg: false },
+        { name: "Prawn rechado", image: "/assets/media/dishes/prawn-rechado.webp", note: "Spicy red masala prawns", veg: false },
+        { name: "Bebinca", image: "/assets/media/dishes/bebinca.webp", note: "Layered coconut dessert", veg: true },
+        { name: "Vegetable xacuti", image: "/assets/media/dishes/xacuti.webp", note: "Roasted coconut and spices", veg: true },
       ],
       dietary: "Veg meals on request. Confirmed after approval.",
     },
@@ -371,8 +373,8 @@ export const TOURS = [
     ],
     activities: [
       { name: "Houseboat day", image: "kerala", included: true, duration: "Full day", description: "Drift through canals and coconut groves, with lunch cooked on board." },
-      { name: "Fort Kochi walk", image: "hotel", included: true, duration: "2 hours", description: "Chinese fishing nets, spice lanes and the old synagogue." },
-      { name: "Kathakali show", image: "award", included: false, duration: "1.5 hours", description: "Watch the make-up and the performance. Tickets about ₹400." },
+      { name: "Fort Kochi walk", image: "/assets/media/tours/kochi.webp", included: true, duration: "2 hours", description: "Chinese fishing nets, spice lanes and the old synagogue." },
+      { name: "Kathakali show", image: "/assets/media/tours/kathakali.webp", included: false, duration: "1.5 hours", description: "Watch the make-up and the performance. Tickets about ₹400." },
       { name: "Sunset beach", image: "beach", included: true, duration: "1 hour", description: "Free evening on Cherai Beach." },
     ],
     dining: {
@@ -382,10 +384,10 @@ export const TOURS = [
         { label: "Lunch and dinner", count: "On the houseboat", where: "Cooked fresh on board" },
       ],
       dishes: [
-        { name: "Karimeen pollichathu", image: "food", note: "Pearl spot fish in banana leaf", veg: false },
-        { name: "Appam and stew", image: "thaifood", note: "Lacy rice pancakes with coconut stew", veg: true },
-        { name: "Kerala sadya", image: "dinner", note: "A vegetarian feast on a banana leaf", veg: true },
-        { name: "Payasam", image: "market", note: "Sweet milk and jaggery pudding", veg: true },
+        { name: "Karimeen pollichathu", image: "/assets/media/dishes/karimeen.webp", note: "Pearl spot fish in banana leaf", veg: false },
+        { name: "Appam and stew", image: "/assets/media/dishes/appam.webp", note: "Lacy rice pancakes with coconut stew", veg: true },
+        { name: "Kerala sadya", image: "/assets/media/dishes/sadya.webp", note: "A vegetarian feast on a banana leaf", veg: true },
+        { name: "Payasam", image: "/assets/media/dishes/payasam.webp", note: "Sweet milk and jaggery pudding", veg: true },
       ],
       dietary: "Veg meals on request.",
     },
@@ -493,10 +495,10 @@ export const TOURS = [
         { label: "Dinner", count: "1 meal", where: "Desert camp barbecue" },
       ],
       dishes: [
-        { name: "Shawarma", image: "food", note: "Wrapped, grilled and street style", veg: false },
-        { name: "Hummus and falafel", image: "thaifood", note: "Chickpea dips and crisp falafel", veg: true },
-        { name: "Mixed grill", image: "dinner", note: "Served at the desert camp", veg: false },
-        { name: "Kunafa", image: "market", note: "Warm cheese pastry with syrup", veg: true },
+        { name: "Shawarma", image: "/assets/media/dishes/shawarma.webp", note: "Wrapped, grilled and street style", veg: false },
+        { name: "Hummus and falafel", image: "/assets/media/dishes/falafel.webp", note: "Chickpea dips and crisp falafel", veg: true },
+        { name: "Mixed grill", image: "/assets/media/dishes/mixed-grill.webp", note: "Served at the desert camp", veg: false },
+        { name: "Kunafa", image: "/assets/media/dishes/kunafa.webp", note: "Warm cheese pastry with syrup", veg: true },
       ],
       dietary: "Halal meals. Veg options on request.",
     },
@@ -648,11 +650,10 @@ export const PRODUCTS = [
     steps: ["Clean the surface", "Mix with clean water", "Apply with a notched trowel"],
   },
   {
-    // Original design data: "Epoxy Grout, premium tile joint filler". Pack sizes and technical data are not confirmed.
-    id: "infinity", name: "INFINIA Epoxy Grout", fullName: "INFINIA Epoxy Grout", category: "Epoxy products", image: "bucket",
+    id: "infinity", name: "INFINIA Epoxy Grout", fullName: "Kamdhenu INFINIA Epoxy Grout", category: "Epoxy products", image: "bucket",
     short: "Premium tile joint filler", standard: "",
     description: "Premium epoxy tile joint filler.", applications: ["Tile joints"], benefits: [],
-    packSizes: [], coverage: null, steps: [],
+    packSizes: ["1 kg", "5 kg"], coverage: null, steps: [],
   },
   {
     id: "grout", name: "Tile Grout", fullName: "Kamdhenu Tile Grout", category: "Tile grouts", image: "grout1kg",
@@ -723,7 +724,7 @@ export function buildDatabase(now = Date.now()) {
   const iso = (offset) => new Date(now - offset).toISOString();
   const users = {
     "u-contractor": {
-      id: "u-contractor", mobile: "9876500001", role: "contractor", name: "Manish Prajapati", photo: "avatar", city: "Pune",
+      id: "u-contractor", mobile: "9876500001", role: "contractor", name: "Manish Prajapati", photo: "avatar", city: "Raipur",
       rmId: RM.id, memberSince: "2021-04-12", language: "en", appearance: "light",
       prefs: { rewards: true, claims: true, leads: true, team: true },
     },
@@ -765,8 +766,9 @@ export function buildDatabase(now = Date.now()) {
   const masons = MASON_NAMES.map((name, i) => {
     const id = i === 3 ? "u-mason" : `ms-${i + 1}`;
     return {
-      id, name, contractorId: "u-contractor", city: i === 3 ? "Raipur" : ["Pune", "Pimpri", "Hadapsar", "Wakad", "Kothrud"][i % 5],
+      id, name, photo: i === 3 ? "mason" : null, contractorId: "u-contractor", city: i === 3 ? "Raipur" : ["Pune", "Pimpri", "Hadapsar", "Wakad", "Kothrud"][i % 5],
       linkedSince: iso((200 + Math.floor(rand() * 400)) * day), lastActive: null,
+      mobile: i === 3 ? "9876500003" : `98${String(11000000 + i * 4817).padStart(8, "0")}`,
     };
   });
   const masonActivity = [];
@@ -790,19 +792,76 @@ export function buildDatabase(now = Date.now()) {
     if (i > 3 && i < 30 && rand() > 0.55) act(m.id, "redeem", 10 + Math.floor(rand() * 4) * 10, Math.floor(5 + rand() * 30) * day, "Cash redemption");
   });
 
+  // Demo team: 10 active mistris. The other generated names are dropped after the random stream is used,
+  // so the first ten keep their numbers.
+  const TEAM_SIZE = 10;
+  const keep = new Set(masons.slice(0, TEAM_SIZE).map((m) => m.id));
+  masons.splice(TEAM_SIZE);
+  for (let i = masonActivity.length - 1; i >= 0; i--) if (!keep.has(masonActivity[i].masonId)) masonActivity.splice(i, 1);
+
+  // A second contractor and mistris around the demo: join requests, invitations, a team to switch from
+  const extraMason = (id, mobile, name, city, contractorId = null) => {
+    users[id] = {
+      id, mobile, role: "mason", name, photo: null, city, rmId: null, memberSince: "2025-06-10", language: "en", appearance: "light",
+      prefs: { rewards: true, redemptions: true, team: true },
+    };
+    masons.push({ id, name, photo: null, contractorId, city, linkedSince: contractorId ? iso(75 * day) : null, lastActive: null, mobile });
+  };
+  users["u-contractor-2"] = {
+    id: "u-contractor-2", mobile: "9876500004", role: "contractor", name: "Anil Deshmukh", photo: null, city: "Nagpur",
+    rmId: RM.id, memberSince: "2020-01-20", language: "en", appearance: "light", prefs: { rewards: true, claims: true, leads: true, team: true },
+    teamLink: { code: "anil-team", status: "active", createdAt: iso(60 * day) }, oldCodes: [],
+  };
+  users["u-contractor"].teamLink = { code: "manish-team", status: "active", createdAt: iso(90 * day) };
+  users["u-contractor"].oldCodes = ["manish-old"];
+  extraMason("u-req-1", "9811100001", "Sanjay Patil", "Pune");
+  extraMason("u-req-2", "9811100002", "Mohd Irfan", "Hadapsar");
+  extraMason("u-req-3", "9811100003", "Kiran Jadhav", "Nagpur", "u-contractor-2");
+  extraMason("u-inv-1", "9811100004", "Vikas Kamble", "Wakad");
+  const MORE_REQUESTS = [
+    ["Rahul Shinde", "Pune", 5 * 3600000],
+    ["Deepak Gaikwad", "Kothrud", 9 * 3600000],
+    ["Imran Shaikh", "Pimpri", 1.5 * day],
+    ["Sunil Chavan", "Wakad", 3 * day],
+    ["Nitin Pawar", "Hadapsar", 4 * day],
+  ];
+  MORE_REQUESTS.forEach(([name, city], i) => extraMason(`u-req-${i + 4}`, `981110001${i + 1}`, name, city));
+  masons.push({ id: "ms-c2-1", name: "Lalit Bhoir", photo: null, contractorId: "u-contractor-2", city: "Nagpur", linkedSince: iso(140 * day), lastActive: null, mobile: "9822200001" });
+  const extraQualifying = Object.fromEntries(["u-contractor-2", "u-req-1", "u-req-2", "u-req-3", "u-inv-1", ...MORE_REQUESTS.map((_, i) => `u-req-${i + 4}`)].map((id) => [id, { default: 0 }]));
+
+  const joinRequests = [
+    { id: "jr-1", contractorId: "u-contractor", masonId: "u-req-1", status: "pending", switchFrom: null, createdAt: iso(3 * 3600000), respondedAt: null },
+    { id: "jr-2", contractorId: "u-contractor", masonId: "u-req-2", status: "pending", switchFrom: null, createdAt: iso(1 * day), respondedAt: null },
+    { id: "jr-3", contractorId: "u-contractor", masonId: "u-req-3", status: "pending", switchFrom: "u-contractor-2", createdAt: iso(2 * day), respondedAt: null },
+    ...MORE_REQUESTS.map(([, , age], i) => ({ id: `jr-${i + 4}`, contractorId: "u-contractor", masonId: `u-req-${i + 4}`, status: "pending", switchFrom: null, createdAt: iso(age), respondedAt: null })),
+  ];
+  const invitations = [
+    { id: "inv-1", contractorId: "u-contractor", mobile: "9811100004", status: "pending", createdAt: iso(2 * day), respondedAt: null, lastSentAt: iso(2 * day), sentCount: 1 },
+    { id: "inv-2", contractorId: "u-contractor", mobile: "9811122233", status: "pending", createdAt: iso(5 * day), respondedAt: null, lastSentAt: iso(5 * day), sentCount: 1 },
+  ];
+  const membershipHistory = [
+    { id: "mh-1", masonId: "u-mason", masonName: "Suresh Kumar", contractorId: "u-old-1", contractorName: "Anil Deshmukh", contractorCity: "Nagpur", joinedAt: iso(900 * day), endedAt: iso(520 * day), reason: "switched" },
+    { id: "mh-2", masonId: "u-mason", masonName: "Suresh Kumar", contractorId: "u-old-2", contractorName: "Rakesh Sahu", contractorCity: "Raipur", joinedAt: iso(520 * day), endedAt: iso(260 * day), reason: "left" },
+    { id: "mh-3", masonId: "ms-gone-1", masonName: "Bhola Nath", contractorId: "u-contractor", contractorName: "Manish Prajapati", contractorCity: "Raipur", joinedAt: iso(400 * day), endedAt: iso(300 * day), reason: "removed" },
+  ];
+
   return {
-    version: 4,
+    version: 5,
     createdAt: now,
     users,
     otp: {},
     sessions: {},
     ledger,
     masons,
+    invitations,
+    joinRequests,
+    membershipHistory,
     masonActivity,
     campaignQualifying: {
       "u-contractor": { default: 50000 },
       "u-architect": { default: 38250 },
       "u-mason": { default: 0 },
+      ...extraQualifying,
     },
     campaigns: [...TOURS, ...GIFTS].map((c) => ({ ...c })),
     claims: [
@@ -822,6 +881,8 @@ export function buildDatabase(now = Date.now()) {
       { id: "n6", userId: "u-architect", kind: "lead", title: "New lead", body: "Greenfield Residency, Chennai", date: iso(3 * day), read: true, link: "/business/leads/l2" },
       { id: "n7", userId: "u-mason", kind: "points", title: "+150 points", body: "K80 scanned", date: iso(3 * day), read: false, link: "/wallet" },
       { id: "n8", userId: "u-mason", kind: "redemption", title: "₹12,785 sent", body: "To your bank", date: iso(13 * day), read: true, link: "/wallet" },
+      { id: "n9", userId: "u-contractor", kind: "request_received", title: "Sanjay Patil wants to join your team", body: "Approve or decline", date: iso(3 * 3600000), read: false, link: "/team?tab=requests" },
+      { id: "n10", userId: "u-contractor", kind: "request_received", title: "Kiran Jadhav wants to join your team", body: "Switching from another team", date: iso(2 * day), read: false, link: "/team?tab=requests" },
     ],
     paymentMethods: [
       { id: "pm-1", userId: "u-mason", kind: "bank", holder: "Suresh Kumar", account: "50100234418832", ifsc: "HDFC0001234", bank: "HDFC Bank", branch: "Civil Lines, Raipur", verified: true, addedAt: iso(120 * day) },

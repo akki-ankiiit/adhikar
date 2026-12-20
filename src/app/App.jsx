@@ -5,17 +5,22 @@ import { AppContext } from "./context.js";
 import { RouterContext, useRouterState, matchRoute } from "./router.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { LangContext, translate, setLanguage, useT } from "../lib/i18n.js";
-import { cx, EmptyState, Button } from "../components/ui.jsx";
+import { cx, EmptyState, Button, LoadingList } from "../components/ui.jsx";
 
 import Splash from "../screens/auth/Splash.jsx";
 import AuthFlow from "../screens/auth/AuthFlow.jsx";
 import Home from "../screens/home/Home.jsx";
 import { RewardsHub, TourDetail, GiftDetail, Claims, ClaimDetail, Memories, MemoryDetail } from "../screens/rewards/index.js";
 import { BusinessHub, Leads, LeadDetail, Assets, Products, ProductDetail, Calculator, MaterialCalculatorHome, GroutCalculator } from "../screens/business/index.js";
-import { Team, MasonDetail } from "../screens/team/index.js";
+import { Team, MasonDetail, LinkManager, MyContractor, JoinTeam, Invitation, TeamHistory, ContractorHistory } from "../screens/team/index.js";
 import { Wallet, TransactionDetail, Scan, Redeem, PaymentMethods, AddBank, AddUpi } from "../screens/mason/index.js";
 import { Profile, Notifications, Support } from "../screens/account/index.js";
 import DevConsole from "../screens/dev/DevConsole.jsx";
+
+const QuotationModule = React.lazy(() => import('../screens/business/Quotation.jsx').then(module => ({ default: module.Quotation })));
+function Quotation(props) {
+  return <React.Suspense fallback={<LoadingList />}><QuotationModule {...props} /></React.Suspense>;
+}
 
 const SCREENS = {
   home: Home,
@@ -30,6 +35,7 @@ const SCREENS = {
   leads: Leads,
   lead: LeadDetail,
   assets: Assets,
+  quotation: Quotation,
   products: Products,
   product: ProductDetail,
   calculator: Calculator,
@@ -37,6 +43,12 @@ const SCREENS = {
   groutCalculator: GroutCalculator,
   team: Team,
   mason: MasonDetail,
+  teamLink: LinkManager,
+  teamHistory: TeamHistory,
+  myContractor: MyContractor,
+  contractorHistory: ContractorHistory,
+  invitation: Invitation,
+  join: JoinTeam,
   wallet: Wallet,
   transaction: TransactionDetail,
   scan: Scan,
@@ -120,6 +132,12 @@ export default function App() {
     });
   }, []);
 
+  // Other people's actions (an approval, a removal) change this user's team, so keep the profile fresh
+  useEffect(() => {
+    if (boot !== "ready" || user?.role !== "mason") return;
+    api.me().then((u) => setUser((prev) => (JSON.stringify(prev) === JSON.stringify(u) ? prev : u))).catch(() => {});
+  }, [version, router.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useTheme(user?.appearance);
   const lang = user?.language || "en";
   setLanguage(lang);
@@ -151,7 +169,7 @@ export default function App() {
   if (boot === "splash") {
     content = <Splash />;
   } else if (!user || !user.role || user.needsProfile) {
-    content = <AuthFlow user={user} onSignedIn={(u) => { setUser(u); router.navigate("/", { replace: true }); }} />;
+    content = <AuthFlow user={user} onSignedIn={(u) => { setUser(u); router.navigate(/^\/(join|invitations)\//.test(router.pathname) ? router.pathname : "/", { replace: true }); }} />;
     route = null;
   } else if (!match || (route.dev && !MOCK)) {
     content = (
@@ -176,7 +194,7 @@ export default function App() {
     content = <Screen key={router.pathname} params={match.params} query={router.query} />;
   }
 
-  const showNav = boot === "ready" && user?.role && !user.needsProfile && route && !route.fullscreen && !route.noNav;
+  const showNav = boot === "ready" && user?.role && !user.needsProfile && route && !route.fullscreen && !route.noNav && !route.noNavRoles?.includes(user.role);
 
   return (
     <LangContext.Provider value={lang}>
