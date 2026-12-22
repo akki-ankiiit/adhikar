@@ -1,4 +1,4 @@
-import { chromium } from "playwright";
+import { chromium } from "playwright-core";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { documentHTML } from "./templates.js";
@@ -23,7 +23,10 @@ export async function render(q, number, totals) {
   running++;
   let browser;
   try {
-    browser = await chromium.launch();
+    if (process.env.VERCEL) {
+      const { default: bundled } = await import("@sparticuz/chromium");
+      browser = await chromium.launch({ executablePath: await bundled.executablePath(), args: bundled.args, headless: true });
+    } else browser = await chromium.launch();
     const page = await browser.newPage({ javaScriptEnabled: false, offline: true });
     await page.setContent(documentHTML(q, number, totals, fonts + serif));
     await page.evaluate(() => document.fonts.ready);

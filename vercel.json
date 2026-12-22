@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "api/quotations.js": {
+      "maxDuration": 60,
+      "memory": 1769,
+      "includeFiles": "{server/**,node_modules/@fontsource/dm-sans/files/*latin-{400,700}-normal.woff2,node_modules/@fontsource/noto-sans-devanagari/files/*devanagari-{400,700}-normal.woff2,node_modules/@fontsource/dm-serif-display/files/*latin-400-normal.woff2,node_modules/@sparticuz/chromium/bin/**}"
+    },
+    "api/quotation-session.js": { "maxDuration": 10 }
+  }
+}

@@ -54,7 +54,7 @@ async function linkLocalQuotes(token, mobile, code) {
     });
     if (mobile && response.ok) {
       const value = await response.text();
-      if (/^[a-f0-9-]{36}$/i.test(value)) localStorage.setItem(key, value);
+      if (/^[\w.-]{20,1000}$/.test(value)) localStorage.setItem(key, value);
     }
   } catch { /* Local quotation service may be offline; preserve the existing app session. */ }
 }
