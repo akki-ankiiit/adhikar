@@ -1328,7 +1328,8 @@ export async function handle(method, payload = {}, token) {
     throw new ApiError("forbidden", "Developer tools are disabled.");
   }
   if (devFlags.latency) await delay(method.startsWith("dev.") ? 60 : 180 + Math.random() * 220);
-  if (devFlags.offline || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+  // The mock runs entirely in the browser, so navigator.onLine (unreliable in WebViews) must not block it.
+  if (devFlags.offline) {
     throw new ApiError("network", "You're offline. Check your connection and try again.");
   }
   const db = load();
