@@ -9,7 +9,7 @@ import { buildGroutProducts, GENERAL_GROUT, isCalculable } from '../../lib/calcu
 import { parseDecimal, validateGroutForm } from '../../lib/calculators/groutValidation.js';
 import { convertArea } from '../../lib/calculators/unitConversions.js';
 import { deleteEstimate, loadEstimates } from '../../lib/estimates.js';
-import CalcHero from './CalcHero.jsx';
+import { CalcShell, CALC_STEPS } from './CalcHero.jsx';
 import { ProductGrid } from './calc/CalcKit.jsx';
 import { PackSizeSelector, ResultBreakdown, ResultDetails, ResultSummary, SavedEstimateCard } from './grout/GroutParts.jsx';
 import GroutMeasurements from './grout/GroutMeasurements.jsx';
@@ -137,16 +137,16 @@ function GroutForm({ products, initial, standalone }) {
     <Button variant="secondary" onClick={goBack}>{t('Edit')}</Button>
     <Button onClick={reset}>{t('New calculation')}</Button>
   </>;
-  return <div ref={screenRef} tabIndex={-1} className={`screen gr-page ck grout-page${standalone ? ' is-public' : ' has-sticky'}`}>
-    <CalcHero title={t('Grout calculator')} step={step} onBack={standalone && selecting ? undefined : goBack}>
-      {step === 'product' && <div className="cl-head"><h2>{t('Choose a grout')}</h2></div>}
-      {step === 'size' && <GroutApplication length={parseDecimal(form.tileLength)} width={parseDecimal(form.tileWidth)} thickness={parseDecimal(form.tileThickness)} joint={parseDecimal(form.jointWidth)}
-        fallback={<TileDimensionIllustration length={form.tileLength} width={form.tileWidth} thickness={form.tileThickness} joint={form.jointWidth} unit={form.dimensionUnit} focus={focus} />} />}
-      {snap && <div className="gr-purchase">
-        {product.image && <Img src={product.image} eager />}
-        <div><h2>{t(snap.productName)} {snap.colour}</h2><ResultSummary estimate={snap} /></div>
-      </div>}
-    </CalcHero>
+  return <CalcShell ref={screenRef} tabIndex={-1} sheet={!standalone} className={`gr-page ck grout-page${standalone ? ' is-public' : ' has-sticky'}`}
+    hero={{ title: t('Grout calculator'), step, steps: CALC_STEPS, onBack: standalone && selecting ? undefined : goBack,
+      headline: step === 'product' ? t('Choose a grout') : step === 'size' ? t('Enter the job size') : t('Your estimate'),
+      hint: step === 'product' ? t('Pick the product and pack size') : step === 'size' ? t(product.name) : undefined }}>
+    {step === 'size' && <GroutApplication length={parseDecimal(form.tileLength)} width={parseDecimal(form.tileWidth)} thickness={parseDecimal(form.tileThickness)} joint={parseDecimal(form.jointWidth)}
+      fallback={<TileDimensionIllustration length={form.tileLength} width={form.tileWidth} thickness={form.tileThickness} joint={form.jointWidth} unit={form.dimensionUnit} focus={focus} />} />}
+    {snap && <div className="gr-purchase">
+      {product.image && <Img src={product.image} eager />}
+      <div><h2>{t(snap.productName)} {snap.colour}</h2><ResultSummary estimate={snap} /></div>
+    </div>}
     {step === 'product' && <>
       <ProductGrid products={choices} value={form.productId} label={t('Grout')} sub={p => p.id === 'grout' ? t('1 kg bag') : p.packSizesKg.map(n => `${n} kg`).join(' · ')}
         onChange={id => {if (id !== form.productId) set(selection(find(id)));}} />
@@ -181,5 +181,5 @@ function GroutForm({ products, initial, standalone }) {
     {step === 'product' && !!history.length && <section><h2>{t('Saved')}</h2>{history.map(e => <SavedEstimateCard key={e.id} estimate={e} available onOpen={() => open(e)} onDelete={() => {
       deleteEstimate(e.id); setSaved(loadEstimates()); if (snap?.id === e.id) setSnap(null);
     }} />)}</section>}
-  </div>;
+  </CalcShell>;
 }

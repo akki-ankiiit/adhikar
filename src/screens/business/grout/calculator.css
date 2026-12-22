@@ -20,8 +20,8 @@
   gap: var(--s-5);
   overflow-wrap: anywhere;
 }
-.screen.gr-page:has(> .rd-hero) { padding-top: 0; }
-.gr-page > .rd-hero { margin-inline: calc(-1 * var(--page-x)); padding-bottom: var(--s-3); }
+.screen.gr-page:has(> .calc-hero) { padding-top: 0; }
+.gr-page > .calc-hero { margin-inline: calc(-1 * var(--page-x)); }
 .app-scroll:has(.gr-page.has-sticky) { scroll-padding-bottom: calc(var(--h-lg) + var(--s-8) + var(--safe-b)); }
 .gr-page p:not(.field-msg, .ck-label, .gr-sum-count, .sr-only) {
   font-size: 14px;
@@ -107,18 +107,21 @@
 .calculator-product::backdrop { background: var(--overlay); }
 
 /* The chooser uses the same pack photography as the product catalogue. */
-.material-home .cl-head { margin-inline: 0; padding-inline: 0; }
-.material-choices { display: grid; gap: var(--s-4); }
+.material-choices { display: grid; gap: var(--s-3); padding-inline: var(--page-x); }
 .material-choice {
-  display: grid; grid-template-columns: minmax(0, 1fr) 42%; gap: var(--s-2); align-items: center;
-  text-align: left; padding: var(--s-5) var(--s-4) var(--s-5) var(--s-5);
+  display: grid; grid-template-columns: minmax(0, 1fr) 40%; gap: var(--s-3); align-items: center;
+  min-height: 160px; text-align: left; padding: var(--s-5);
   background: var(--surface); border-radius: var(--r-editorial); box-shadow: var(--shadow-sm);
   transition: transform var(--d-press) var(--ease-out);
 }
 .material-choice:active { transform: scale(.97); }
-.material-copy { display: grid; gap: var(--s-2); color: var(--text-2); font: 500 13px/18px var(--font); }
+.material-copy { display: grid; gap: var(--s-1); justify-items: start; color: var(--text-2); font: 500 13px/18px var(--font); }
 .material-copy strong { font: 600 20px/26px var(--font); color: var(--text); }
-.material-arrow { display: grid; place-items: center; width: var(--h-md); height: var(--h-md); margin-top: var(--s-2); border-radius: 50%; background: var(--surface-raised); color: var(--text); }
+.material-go {
+  display: inline-flex; align-items: center; gap: var(--s-2); height: var(--h-md); margin-top: var(--s-3);
+  padding-inline: var(--s-4); border-radius: var(--r-pill);
+  background: var(--surface-raised); color: var(--text); font: 600 15px/22px var(--font);
+}
 .material-packs { display: grid; aspect-ratio: 1; align-items: end; }
 .material-packs .img { grid-area: 1/1; width: 64%; aspect-ratio: 1; background: transparent; }
 .material-packs .img:first-child { justify-self: end; align-self: start; width: 76%; }
@@ -128,12 +131,7 @@
 .screen.grout-page { outline: none; }
 .grout-page.has-sticky { padding-bottom: calc(var(--safe-b) + var(--h-lg) + var(--s-8) + var(--s-4)); }
 .grout-page.is-public { max-width: 560px; margin-top: var(--s-5); }
-.grout-page.is-public .rd-hero { border-radius: var(--r-sheet); margin-inline: 0; }
-.grout-page.is-public .is-product .rd-bar { margin-left: 0; }
-.grout-page .rd-hero.is-product { padding-bottom: var(--s-6); }
 .grout-page.has-sticky form { gap: var(--s-3); }
-.grout-page .rd-dots li { width: var(--s-2); height: var(--s-2); }
-.grout-page .rd-dots .is-current { width: var(--s-5); border-radius: var(--r-pill); transform: none; }
 .grout-page .ck-tile { grid-template-rows: auto 1fr auto; }
 .grout-page .ck-tile-img { background: transparent; }
 .grout-page .ck-tile-name { font: 600 15px/22px var(--font); }
@@ -210,7 +208,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s-6) var(--s-8);
   }
-  .grout-page.is-public .rd-hero.is-size { grid-column: 1; align-self: start; padding-bottom: var(--s-6); }
+  .grout-page.is-public .calc-hero { grid-column: 1; align-self: start; }
   .grout-page.is-public #grout-form { grid-column: 2; grid-row: 1 / 3; align-self: start; }
   .grout-page.is-public:has(.is-size) .calc-buttons { grid-column: 1; align-self: start; }
 }
@@ -264,3 +262,101 @@
 
 .gr-card .measure-slider:last-child { margin-bottom: calc(var(--s-3) * -1); }
 .gr-page .gr-card .gr-hint { margin-top: 0; }
+
+/* Orange header: the same gradient as the home page. Back, title and step dots on one line, headline below. */
+.calc-hero {
+  flex-shrink: 0;
+  padding: calc(var(--safe-t) + var(--s-2)) var(--page-x) var(--s-8);
+  background: var(--hero-gradient);
+  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+  color: #fff;
+}
+.calc-hero-bar { display: flex; align-items: center; gap: var(--s-3); min-height: 56px; }
+.calc-hero-bar h1 { font: 600 18px/24px var(--font); }
+.calc-dots { margin-left: auto; display: flex; align-items: center; gap: var(--s-2); }
+.calc-dots li { width: var(--s-2); height: var(--s-2); border-radius: var(--r-pill); background: rgb(255 255 255 / 40%); transition: width var(--d-sheet) var(--ease-out), background-color var(--d-sheet) var(--ease-out); }
+.calc-dots li.is-done { background: rgb(255 255 255 / 75%); }
+.calc-dots li.is-current { width: var(--s-5); background: #fff; }
+.calc-hero-text { padding-top: var(--s-4); }
+.calc-hero-text h2 { font: 600 26px/32px var(--font); }
+.gr-page .calc-hero-text p { margin-top: var(--s-1); font: 400 15px/22px var(--font); color: rgb(255 255 255 / 82%); }
+@media (prefers-reduced-motion: reduce) { .calc-dots li { transition: none; } }
+
+/* Calculator pages: the standard sub-page header with the content on the curved card over it. */
+.screen.gr-page.rewards {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+.gr-page .calc-subhero { padding-bottom: var(--s-12); }
+.gr-page .calc-subhero .rewards-top { padding-top: calc(var(--safe-t) + var(--s-2)); }
+.gr-page .calc-subhero-title { flex: 1; min-width: 0; font: 600 18px/24px var(--font); }
+.gr-page .calc-subhero .bz-subhero-text { padding-top: var(--s-2); }
+.gr-page .bz-subhero-text h2 { font: 600 26px/32px var(--font); }
+.gr-page .bz-subhero-text p { margin-top: var(--s-1); font: 400 15px/22px var(--font); color: rgb(255 255 255 / 82%); }
+.gr-page .gr-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s-5);
+  padding: var(--s-6) var(--page-x) calc(var(--safe-b) + var(--s-8));
+  overflow-wrap: anywhere;
+}
+.gr-page.has-sticky .gr-sheet { padding-bottom: calc(var(--h-lg) + var(--s-8) + var(--safe-b)); }
+
+/* ---------- Calculator redesign: white sheet, filled inputs ---------- */
+.gr-page .gr-sheet,
+.material-home .rewards-sheet { background: var(--surface); }
+.gr-page .gr-sheet { padding-top: var(--s-8); gap: var(--s-6); }
+.material-home .rewards-sheet { padding-top: var(--s-8); }
+.gr-page .calc-subhero .rewards-top,
+.material-home .rewards-top { padding-top: calc(var(--safe-t) + var(--s-4)); }
+.gr-page .calc-subhero .bz-subhero-text,
+.material-home .bz-subhero-text { padding-top: var(--s-5); }
+.gr-page .calc-subhero,
+.material-home .bz-subhero { padding-bottom: calc(var(--s-12) + var(--s-2)); }
+
+/* Inputs: soft filled fields, no outline until focused */
+.gr-page .field { gap: var(--s-2); }
+.gr-page .field > label { font: 500 13px/18px var(--font); color: var(--text-2); }
+.gr-page .field-control,
+.gr-page .gr-card .field-control {
+  min-height: 56px;
+  background-color: var(--surface-raised);
+  border-radius: var(--r-input);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition: box-shadow var(--d-micro) ease, background-color var(--d-micro) ease;
+}
+.gr-page .field-control :is(input, select),
+.gr-page .gr-card .field-control :is(input, select) { height: 56px; padding-inline: var(--s-4); font: 500 17px/24px var(--font); }
+.gr-page .field-control select { padding-right: 44px; }
+.gr-page .field-control input::placeholder { color: var(--text-3); font-weight: 400; }
+.gr-page .field-control:focus-within { background-color: var(--surface); box-shadow: inset 0 0 0 2px var(--ink); }
+.gr-page .has-error .field-control { background-color: var(--error-bg); box-shadow: inset 0 0 0 1.5px var(--error); }
+.gr-page .field-suffix { padding-right: var(--s-4); font: 500 14px/20px var(--font); color: var(--text-2); }
+
+/* Unit toggles match the field */
+.gr-page .segmented { background: var(--surface-raised); box-shadow: none; min-height: 56px; }
+.gr-card .segmented-sm, .gr-page .gr-card .segmented-sm { min-height: var(--h-md); }
+
+/* Cards: outlined on the white sheet instead of floating */
+.gr-page .gr-card { background: var(--surface); box-shadow: none; border: 1px solid var(--border); padding: var(--s-5); gap: var(--s-5); }
+.gr-page .measure-group,
+.gr-page .gr-selected { background: var(--surface); border: 1px solid var(--border); }
+.gr-page .measure-group { padding: var(--s-1) var(--s-5); }
+.gr-page .gr-total { background: var(--bg); border: 1px solid var(--border); }
+.gr-page .measure-value { background: var(--surface-raised); box-shadow: inset 0 0 0 1.5px transparent; border-radius: var(--r-input); width: 104px; }
+.gr-page .measure-value:focus-within { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink); }
+.gr-page .measure-value:has([aria-invalid=true]) { background: var(--error-bg); box-shadow: inset 0 0 0 1.5px var(--error); }
+.gr-page .measure-range::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(to right, var(--action) var(--fill), var(--track) var(--fill)); }
+.gr-page .measure-range::-moz-range-track { height: 8px; }
+.gr-page .measure-range::-moz-range-progress { height: 8px; background: var(--action); }
+.gr-page .measure-range::-webkit-slider-thumb { margin-top: -8px; }
+
+/* Product tiles and chooser cards */
+.gr-page .ck-tile { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.gr-page .ck-tile.is-selected { box-shadow: inset 0 0 0 2px var(--ink); }
+.material-choice { background: var(--surface); border: 1px solid var(--border); box-shadow: none; }
+.material-go { background: var(--surface-raised); }
+.gr-page .gr-pick { gap: var(--s-4); }

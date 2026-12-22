@@ -2,11 +2,11 @@ import React, { useEffect, useState } from "react";
 import { api } from "../../api/client.js";
 import { useApi } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
-import { Async, Button, Disclosure, Field, IconButton, Segmented, Skeleton } from "../../components/ui.jsx";
+import { Async, Button, Disclosure, Field, Segmented, Skeleton } from "../../components/ui.jsx";
 import { BED_OPTIONS, SQFT_TO_SQM, TILE_SIZES, estimateBags, isValidArea } from "../../lib/calc.js";
 import { formatNumber } from "../../lib/format.js";
 import { useT } from "../../lib/i18n.js";
-import { ArrowLeft } from "lucide-react";
+import { CalcShell } from "./CalcHero.jsx";
 import { CalcField, DimensionUnit, MeasurementSlider } from "./calc/CalcKit.jsx";
 import './grout/calculator.css';
 import { dimensionText } from "../../lib/calculators/unitConversions.js";
@@ -34,7 +34,7 @@ export default function Calculator({ query = {}, catalogue }) {
       state={catalogue ? { data: catalogue } : state}
       skeleton={
         <div className="screen rd ck">
-          <section className="rd-hero"><Skeleton h={120} r={16} /></section>
+          <header className="calc-hero"><Skeleton h={96} r={16} className="on-hero" /></header>
         </div>
       }
     >
@@ -78,8 +78,16 @@ export default function Calculator({ query = {}, catalogue }) {
         };
 
         return (
-          <div className="screen gr-page ck">
-            {!catalogue && <section className="rd-hero"><header className="rd-bar"><IconButton icon={ArrowLeft} label={t('Back')} onClick={goBack} /><h1>{t('Tile adhesive')}</h1></header></section>}
+          <CalcShell
+            sheet={!catalogue}
+            className="gr-page ck"
+            hero={!catalogue && {
+              title: t("Tile adhesive"),
+              onBack: goBack,
+              headline: at === "result" ? t("Your estimate") : t("Enter the job size"),
+              hint: at === "result" ? undefined : t("Estimate bags for fixing tiles"),
+            }}
+          >
               {at === "result" ? (
                 <div className="gr-total" aria-live="polite">
                   <h2>{t(product.name)}</h2>
@@ -162,7 +170,7 @@ export default function Calculator({ query = {}, catalogue }) {
                   </div>
                 </>
               ) : null}
-          </div>
+          </CalcShell>
         );
       }}
     </Async>

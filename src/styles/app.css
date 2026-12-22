@@ -1702,7 +1702,8 @@ img {
 
 /* ---------- Auth ---------- */
 .splash {
-  height: 100dvh;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
 }
@@ -5307,7 +5308,7 @@ img {
   margin-top: calc(var(--s-12) * -3);
 }
 .rewards-hero {
-  background: linear-gradient(180deg in oklab, var(--hero-1) 0%, var(--hero-2) 100%);
+  background: var(--hero-gradient);
 }
 
 /* ---------- Mason home: tools ---------- */
@@ -5436,7 +5437,7 @@ img {
 /* ---------- Mason home: white sheet over the orange hero ---------- */
 .hero-sheet {
   padding-bottom: calc(var(--s-12) + var(--s-1));
-  background: linear-gradient(180deg in oklab, var(--hero-1) 0%, var(--hero-2) 50%, var(--hero-3) 100%);
+  background: var(--hero-gradient);
 }
 .hero-sheet .hero-points {
   padding-top: var(--s-10);
