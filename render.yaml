@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: adhikar-api
+    runtime: node
+    region: singapore
+    plan: starter
+    numInstances: 1
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run serve:api
+    healthCheckPath: /healthz
+    disk:
+      name: adhikar-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: ADHIKAR_HOST
+        value: "0.0.0.0"
+      - key: ADHIKAR_DB
+        value: /var/data/loyalty.sqlite
+      - key: QUOTE_DB
+        value: /var/data/quotations.sqlite
+      - key: ADHIKAR_ADMIN
+        sync: false
+      - key: ADHIKAR_SMS_URL
+        sync: false
+      - key: ADHIKAR_PROVIDER_TOKEN
+        sync: false

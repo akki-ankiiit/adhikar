@@ -16,7 +16,7 @@ export async function render(q, number, totals) {
   running++;
   let browser;
   try {
-    if (process.env.VERCEL) {
+    if (process.env.VERCEL || process.env.RENDER === "true") {
       const { default: bundled } = await import("@sparticuz/chromium");
       browser = await chromium.launch({ executablePath: await bundled.executablePath(), args: bundled.args, headless: true });
     } else browser = await chromium.launch();

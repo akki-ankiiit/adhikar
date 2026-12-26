@@ -4,6 +4,7 @@ import { rpc } from "./rpc.js";
 import { openLoyalty } from "./loyalty.js";
 const {
   ADHIKAR_RPC,
+  ADHIKAR_HOST = "127.0.0.1",
   ADHIKAR_DB,
   ADHIKAR_SMS_URL,
   ADHIKAR_PROVIDER_TOKEN,
@@ -39,7 +40,11 @@ const handler = quotationAPI(QUOTE_DB, async (req) => {
   return typeof user?.id === "string" ? user : null;
 });
 createServer((req, res) => {
+  if (req.url === "/healthz" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    return res.end('{"status":"ok"}');
+  }
   if (req.url === "/api/rpc" && loyalty) return loyalty(req, res);
   if (req.url === "/api/quotations") return handler(req, res);
   res.writeHead(404).end();
-}).listen(Number(PORT), "127.0.0.1");
+}).listen(Number(PORT), ADHIKAR_HOST);

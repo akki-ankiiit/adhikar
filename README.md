@@ -18,6 +18,12 @@ npm run qa         # Playwright walkthrough, writes docs/screenshots/after
 
 Open `/admin` or `/` for Control Center and `/app#/` for the partner app. See [Control Center setup](docs/CONTROL_CENTER.md) for deployment, migrations, environment variables and a workflow walkthrough.
 
+## Deploy the production API
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/akki-ankiiit/adhikar)
+
+The [Render Blueprint](render.yaml) uses a paid Node service and persistent disk. Follow the [Render and Vercel setup](docs/CONTROL_CENTER.md#render-and-vercel) to configure SMS sign-in and connect the frontend.
+
 ## Development partner accounts
 
 | Role | Mobile | OTP |

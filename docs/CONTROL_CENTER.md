@@ -40,6 +40,15 @@ Artwork is processed locally. Keep the source PNG to reselect it after refreshin
 
 ## Production deployment
 
+### Render and Vercel
+
+1. [Deploy the Blueprint](https://render.com/deploy?repo=https://github.com/akki-ankiiit/adhikar) from `main`. Review the paid Starter service and 1 GB persistent disk in Singapore. Keep one instance: both SQLite files live on its `/var/data` volume. A new disk starts empty; if migrating existing records, restore consistent database backups before accepting traffic.
+2. In Render, enter `ADHIKAR_ADMIN` (first operator's ten-digit mobile, no country prefix), `ADHIKAR_SMS_URL` and `ADHIKAR_PROVIDER_TOKEN`. The SMS endpoint must accept the bearer token and JSON contract below. Configure `ADHIKAR_PAYOUT_URL` separately before enabling real payouts.
+3. After Render reports **Live**, open `https://<assigned-host>.onrender.com/healthz`. Expect `{"status":"ok"}`. This checks server startup, not SMS delivery.
+4. Set Vercel's Production `ADHIKAR_ORIGIN` to the assigned Render HTTPS origin without `/healthz` and redeploy the frontend. Test `/admin` with the first operator's mobile and a real OTP.
+
+### Server configuration
+
 The original repository had a quotation SQLite service and browser-local loyalty fixtures, without a production loyalty database or SMS provider. The new server starts with empty loyalty data and uses the existing product catalogue in `src/data/seed.js`. Confirm that catalogue, the business eligibility rules and any authoritative historical import separately before activation. No browser balance or session is imported. Live payments require the gateway described above. Lead simulations are disabled on the production API.
 
 Run `npm run serve:api` on a persistent Node host behind an HTTPS reverse proxy. The service listens on `127.0.0.1`. Forward `/api/rpc` and `/api/quotations` with the Authorization and Content-Type headers intact. Use a private local volume with restricted filesystem permissions; keep the SQLite files outside the web root and take consistent SQLite backups including WAL changes. Do not use ephemeral serverless disk or shared network filesystems. `server/002-loyalty.sql` runs transactionally for business writes via the service; its idempotent schema DDL is applied on opening the database. `001-quotations.sql` remains managed by the quotation service. Use separate development and production files.
@@ -54,6 +63,7 @@ Run `npm run serve:api` on a persistent Node host behind an HTTPS reverse proxy.
 | `ADHIKAR_GEOCODE_URL` | Optional API host HTTPS endpoint accepting `{ "lat": number, "lng": number }` and returning `{ "city": string, "state": string, "area": string }`. Without it, GPS fixes retain coordinates and accuracy only. No fix is invented if permission or lookup fails. |
 | `BANNER_HOSTS` | API host: comma-separated exact approved external HTTPS hosts, without schemes or paths. Empty denies external destinations. |
 | `PORT` | API host: defaults to `8787`. |
+| `ADHIKAR_HOST` | Listen address, default `127.0.0.1`. The Render Blueprint sets `0.0.0.0` for Render's managed HTTPS proxy. |
 | `ADHIKAR_ORIGIN` | Vercel server functions: HTTPS origin of the persistent host, not the Vercel frontend itself. `api/rpc.js` and `api/quotations.js` proxy to this origin. Not needed for direct same-origin reverse proxy deployments. |
 | `VITE_MAP_TILES` | Optional public tile URL template with `{z}/{x}/{y}`. Defaults to OpenStreetMap tiles. Use an approved provider for deployment; tile requests disclose the viewed region to that provider. |
 | `ADHIKAR_RPC` | Legacy quotation-only host: external HTTPS identity RPC if `ADHIKAR_DB` is omitted. With both databases configured the service resolves sessions locally. |
