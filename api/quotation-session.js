@@ -1,6 +1,7 @@
 import { findAccount, issue, workspace } from "./_lib/demo.js";
 
 export default async function handler(req, res) {
+  if(process.env.ADHIKAR_ORIGIN)return res.status(404).end();
   const scope = workspace(req, res);
   if (!scope || req.method !== "POST" || req.headers["content-type"] !== "application/json") {
     res.statusCode = 403;

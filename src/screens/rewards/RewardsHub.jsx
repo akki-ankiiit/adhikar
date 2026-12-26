@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import Promotions from '../../control/Promotions.jsx';
 import { ReceiptText, Plane, Gift as GiftIcon } from "lucide-react";
 import { formatNumber } from "../../lib/format.js";
 import { useT } from "../../lib/i18n.js";
@@ -82,6 +83,7 @@ export default function RewardsHub({ query }) {
           })()}
         </div>
       </header>
+      <Promotions rewards />
       <div className="rewards-sheet rwl-sheet">
       <Filters label={t("Filter")} options={filters} value={filter} onChange={(v) => setQuery({ filter: v })} />
       <Async

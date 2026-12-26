@@ -71,13 +71,14 @@ export function History({ quotes, action }) {
           <div className="q-quote tnum" key={q.id}>
             <button onClick={() => action(q.issued ? "view" : "edit", q)}>
               <strong>{q.name || q.project || "Untitled draft"}</strong>
-              <small>
-                {q.number} · {q.created}
-              </small>
-              <div className="q-between">
-                <span className={`q-status ${q.status}`}>{q.status}</span>
+              <small>{[q.name && q.project, q.number].filter(Boolean).join(" · ")}</small>
+              <span className="q-quote-foot">
+                <span>
+                  <span className={`q-status ${q.status}`}>{q.status}</span>
+                  <small>{q.created}</small>
+                </span>
                 <b>{q.total == null ? "—" : money(q.total)}</b>
-              </div>
+              </span>
             </button>
             <IconButton label={`Actions for ${q.number}`} icon={Ellipsis} onClick={() => open(q)} />
           </div>

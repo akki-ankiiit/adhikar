@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Clock } from "lucide-react";
 import { ArrowLeft, Landmark, Smartphone, Plus, Trash2, BadgeCheck, CircleAlert, Download, ChevronRight, Check, ShieldCheck } from "lucide-react";
 import { api, newKey } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
@@ -63,7 +64,7 @@ export function Redeem() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
-  const key = useMemo(() => newKey(), [step === "confirm"]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = useMemo(() => newKey(), [amount, methodId]);
 
   useEffect(() => {
     if (step !== "done" && step !== "sending") writeDraft({ step, amount, methodId });
@@ -289,7 +290,8 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
   const t = useT();
   const [landed, setLanded] = useState(false);
   const sending = step === "sending";
-  const failed = result?.status === "failed";
+  const failed = ["failed", "rejected"].includes(result?.status);
+  const waiting = ["pending", "processing"].includes(result?.status);
   const cash = result?.cash ?? pendingCash;
   const dest = result?.destination || method;
 
@@ -328,16 +330,16 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
         <span className="rd-result-coin">
           <GoldCoin size={landed ? 96 : 128} motion={sending ? "spin" : "settle"} onSettled={() => setLanded(true)} />
           <span className={cx("rd-badge", failed && "is-failed")} aria-hidden="true">
-            {failed ? <CircleAlert size={18} strokeWidth={2.5} /> : <Check size={18} strokeWidth={3} />}
+            {waiting ? <Clock size={20} /> : failed ? <CircleAlert size={18} strokeWidth={2.5} /> : <Check size={18} strokeWidth={3} />}
           </span>
         </span>
         <div className="rd-result-text" role="status" aria-live="polite">
           {landed ? (
             <>
-              <p className="rd-sum-label">{failed ? t("Transfer failed") : t("Cash sent")}</p>
+              <p className="rd-sum-label">{waiting ? t(result.status === "pending" ? "Awaiting review" : "Processing") : failed ? t("Transfer failed") : t("Cash sent")}</p>
               <h1 className="rd-sum-value tnum"><Rupees value={cash} /></h1>
               <p className="rd-sum-sub">
-                {failed ? t("Your points are back in your wallet") : <>{t("Paid to {bank}", { bank: t(dest.title) })} <span className="tnum">{t(dest.subtitle)}</span></>}
+                {waiting ? t("Your points are on hold. Track this request in your wallet.") : failed ? t("Your points are back in your wallet") : <>{t("Paid to {bank}", { bank: t(dest.title) })} <span className="tnum">{t(dest.subtitle)}</span></>}
               </p>
             </>
           ) : (
@@ -355,11 +357,11 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
         <>
           <dl className="rd-card rd-result-card">
             <div>
-              <dt>{t("Points used")}</dt>
+              <dt>{t(waiting ? "Points on hold" : "Points used")}</dt>
               <dd className="tnum">{formatNumber(result.points)}</dd>
             </div>
             <div>
-              <dt>{t("Paid to")}</dt>
+              <dt>{t(waiting || failed ? "Account" : "Paid to")}</dt>
               <dd>{t(result.destination.title)}<span className="tnum">{t(result.destination.subtitle)}</span></dd>
             </div>
             <div>
@@ -371,7 +373,7 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
               <dd className="tnum">{formatNumber(result.balance)}</dd>
             </div>
           </dl>
-          <div className="rd-machine">
+          {!waiting && !failed && <div className="rd-machine">
             <ReceiptPrinter
               className={MACHINE_AT_BOTTOM}
               merchant={receipt.merchant}
@@ -387,9 +389,9 @@ function RedeemResult({ step, result, cash: pendingCash, method, navigate, toast
               showSubtotal={false}
               tone={receipt.tone}
             />
-          </div>
+          </div>}
           <StickyBar className="rd-result-actions">
-            <Button variant="secondary" icon={Download} onClick={save}>{t("Save")}</Button>
+            {waiting || failed ? <Button variant="secondary" onClick={() => navigate(`/wallet/transactions/${result.transactionId}`, { replace: true })}>{t("Details")}</Button> : <Button variant="secondary" icon={Download} onClick={save}>{t("Save")}</Button>}
             <Button block onClick={() => navigate("/", { replace: true })}>{t("Done")}</Button>
           </StickyBar>
         </>

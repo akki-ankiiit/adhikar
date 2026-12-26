@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { CalendarDays, CircleAlert, Clock, Hourglass, History, Info, Keyboard, Phone, QrCode, Repeat, ScanLine, Users, LogOut, Check, UserMinus, BadgeCheck, UserCheck, Wallet, Send } from "lucide-react";
-import { api, MOCK } from "../../api/client.js";
+import { CalendarDays, CircleAlert, Clock, Hourglass, History, Info, Keyboard, Phone, QrCode, Repeat, Users, LogOut, Check, UserMinus, BadgeCheck, UserCheck, Wallet, Send } from "lucide-react";
+import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
 import { useRouter } from "../../app/router.js";
 import { Async, Avatar, Button, EmptyState, ErrorState, Field, Notice, Row, Segmented, Sheet, Skeleton, StickyBar, SubHero, TopBar } from "../../components/ui.jsx";
@@ -19,7 +19,6 @@ export function JoinSheet({ open, onClose }) {
   const [view, setView] = useState("menu");
   const [text, setText] = useState("");
   const [error, setError] = useState(null);
-  const codes = useApi(() => api.dev.teamCodes(), [], { enabled: MOCK && open && view === "scan" });
 
   const close = () => {
     onClose();
@@ -40,10 +39,10 @@ export function JoinSheet({ open, onClose }) {
   };
 
   return (
-    <Sheet open={open} onClose={close} title={view === "scan" ? t("Scan QR code") : view === "enter" ? t("Enter invite link") : t("Join a Contractor")}>
+    <Sheet open={open} onClose={close} title={view === "enter" ? t("Enter invite link") : t("Join a Contractor")}>
       {view === "menu" ? (
         <div className="opt-list">
-          <button type="button" className="opt" onClick={() => setView("scan")}>
+          <button type="button" className="opt" onClick={() => { close(); navigate("/scan?team=1"); }}>
             <span className="opt-icon"><QrCode size={24} strokeWidth={1.75} aria-hidden /></span>
             <span className="opt-text"><strong>{t("Scan QR code")}</strong><span>{t("Scan the code your contractor shows you.")}</span></span>
           </button>
@@ -51,26 +50,6 @@ export function JoinSheet({ open, onClose }) {
             <span className="opt-icon"><Keyboard size={24} strokeWidth={1.75} aria-hidden /></span>
             <span className="opt-text"><strong>{t("Enter invite link")}</strong><span>{t("Paste the link from WhatsApp.")}</span></span>
           </button>
-        </div>
-      ) : null}
-      {view === "scan" ? (
-        <div className="scan">
-          <div className="scan-frame" aria-hidden>
-            <ScanLine size={56} strokeWidth={1.25} />
-          </div>
-          <p className="ams-lead shr-center">{t("Point your camera at the QR code.")}</p>
-          {MOCK ? (
-            <div className="scan-demo">
-              <p className="shr-note">{t("Demo: camera scanning is simulated. Pick a code to scan.")}</p>
-              {codes.data?.map((c) => (
-                <Button key={c.code} variant="secondary" block onClick={() => go(c.code)}>
-                  {t("Scan {name}'s code", { name: c.name })}{c.status !== "active" ? ` (${t("off")})` : ""}
-                </Button>
-              ))}
-              <Button variant="secondary" block onClick={() => go("old-link-demo")}>{t("Scan an old code")}</Button>
-            </div>
-          ) : null}
-          <button type="button" className="text-link shr-reset" onClick={() => setView("menu")}>{t("Back")}</button>
         </div>
       ) : null}
       {view === "enter" ? (

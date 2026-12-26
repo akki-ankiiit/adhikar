@@ -103,6 +103,12 @@ export const extras = [
   "Custom",
 ];
 export const today = (days = 0) => new Date(Date.now() + 19800000 + days * 86400000).toISOString().slice(0, 10);
+export const sampleCustomers = [
+  { id: "cust-sample-1", name: "Rajesh Sharma", mobile: "9812345601", address: "B-14, Sector 21, Noida, Uttar Pradesh" },
+  { id: "cust-sample-2", name: "Priya Mehta", mobile: "9823456702", address: "12 Shanti Nagar, Andheri East, Mumbai" },
+  { id: "cust-sample-3", name: "Amit Verma", mobile: "9934567803", address: "Plot 45, Vijay Nagar, Indore, Madhya Pradesh" },
+  { id: "cust-sample-4", name: "Sunita Reddy", mobile: "9845678904", address: "8-2-120, Banjara Hills, Hyderabad" },
+];
 export function initial(user) {
   return {
     services,
@@ -134,4 +140,23 @@ export function newQuote(book) {
     gst: "0",
     round: "0",
   };
+}
+const sampleJobs = [
+  ["cust-sample-1", { name: "Sharma Residence", address: "B-14, Sector 21", city: "Noida", pin: "201301", type: "Villa flooring" },
+    [["Italian Marble Floor Fixing", 1800], ["Italian Marble Skirting/Border 1–11 inches", 600], ["Italian Marble Diamond Floor Polishing", 1800]], "5"],
+  ["cust-sample-2", { name: "Mehta Apartment 402", address: "12 Shanti Nagar, Andheri East", city: "Mumbai", pin: "400069", type: "Apartment tiling" },
+    [["Vitrified Tile Floor Fixing 32×32", 2200], ["Wall Tile Fixing 6×4", 900]], "0"],
+  ["cust-sample-3", { name: "Verma Farmhouse", address: "Plot 45, Vijay Nagar", city: "Indore", pin: "452010", type: "Granite work" },
+    [["Granite Floor Fixing", 1500], ["Granite Kitchen Platform", 120], ["Granite Moulding Polishing", 400]], "0"],
+  ["cust-sample-4", { name: "Reddy Villa", address: "8-2-120, Banjara Hills", city: "Hyderabad", pin: "500034", type: "Wall cladding" },
+    [["Italian Marble Wall Fixing", 800], ["Italian Marble Wall Border 1–11 inches", 300]], "3"],
+];
+export function sampleQuotes(book) {
+  return sampleJobs.map(([customerId, site, lines, discount]) => ({
+    ...newQuote(book),
+    customer: { ...book.customers.find((c) => c.id === customerId) },
+    site,
+    items: lines.map(([name, qty]) => ({ ...book.services.find((s) => s.name === name), qty: String(qty) })),
+    discount,
+  }));
 }

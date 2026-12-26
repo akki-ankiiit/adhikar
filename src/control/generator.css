@@ -1,0 +1,303 @@
+.cp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(340px, 1fr);
+  align-items: start;
+  gap: var(--gap);
+}
+.cp-layout .cc-stack {
+  gap: var(--s-4);
+}
+.cp-editor input[hidden] {
+  display: none;
+}
+.qr-proof {
+  background: var(--console-bg);
+  padding: var(--s-4);
+  border-radius: var(--r-card);
+  display: grid;
+  grid-template-columns: min(40%, 176px) minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: center;
+}
+.qr-proof img {
+  width: 100%;
+  border: 1px solid var(--console-line);
+}
+.qr-proof p {
+  color: var(--console-muted);
+  margin: var(--s-2) 0;
+}
+.qr-proof [role="status"] {
+  font-weight: 500;
+  font-size: 13px;
+}
+.qr-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.qr-presets button {
+  padding: var(--s-2);
+  text-align: center;
+  border-radius: var(--r-input);
+  border: 1px solid var(--console-line);
+  font-weight: 500;
+  font-size: 13px;
+}
+.qr-presets button[aria-pressed="true"] {
+  border-color: var(--action);
+  background: var(--selected);
+  color: var(--selected-text);
+}
+.qr-presets img {
+  width: 100%;
+  margin-bottom: var(--s-2);
+}
+.qr-color,
+.qr-color label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  font-weight: 500;
+}
+.qr-color label {
+  flex: 1;
+}
+.cc .qr-color input[type="color"] {
+  padding: var(--s-1);
+  width: var(--h-lg);
+  cursor: pointer;
+}
+.qr-color > input {
+  width: 110px;
+  font-variant-numeric: tabular-nums;
+}
+.qr-actions {
+  border-top: 1px solid var(--console-line);
+  padding-top: var(--s-4);
+}
+@media (max-width: 480px) {
+  .qr-proof {
+    padding: var(--s-2);
+    gap: var(--s-2);
+    font-size: 12px;
+  }
+  .qr-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-2);
+  }
+  .qr-presets img {
+    width: 72px;
+    margin: 0 auto var(--s-1);
+  }
+  .qr-color,
+  .qr-color label {
+    gap: var(--s-1);
+  }
+  .qr-color > input {
+    width: 100px;
+  }
+  .qr-actions .btn {
+    padding-inline: var(--s-3);
+  }
+}
+.cp-workspace {
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 300px;
+  padding: var(--s-8);
+  background: radial-gradient(var(--console-line) 1px, transparent 1px) center/var(--s-4) var(--s-4)
+    var(--console-bg);
+  border-radius: var(--r-input);
+  border: 1px dashed var(--console-line);
+}
+.cp-stage {
+  flex: none;
+  position: relative;
+  width: 100%;
+  margin: auto;
+}
+.cp-paper {
+  position: absolute;
+  inset: 0;
+  box-shadow: var(--shadow-md);
+  background: var(--photo-text);
+}
+.cp-editor [role="tablist"] {
+  overflow: clip;
+}
+.cp-slider,
+.cp-zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.cp-zoom {
+  margin-left: auto;
+  background: var(--console-bg);
+  border-radius: var(--r-pill);
+  gap: 0;
+}
+.cp-zoom button {
+  min-width: var(--h-md);
+  min-height: var(--h-md);
+  text-align: center;
+  color: var(--console-ink);
+  font-weight: 600;
+}
+.cp-scale {
+  font-size: 13px;
+  font-weight: 500;
+}
+.cp-slider .icon-btn {
+  border: 1px solid var(--console-line);
+}
+.cp-slider button:disabled,
+.cp-zoom button:disabled {
+  opacity: 0.4;
+}
+.cc .cp-slider input[type="range"] {
+  appearance: none;
+  flex: 1;
+  height: var(--h-md);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  accent-color: var(--action);
+}
+.cp-slider input::-webkit-slider-runnable-track {
+  height: var(--s-2);
+  border-radius: var(--r-pill);
+  background: linear-gradient(to right, var(--action) var(--fill), var(--track) var(--fill));
+}
+.cp-slider input::-webkit-slider-thumb {
+  appearance: none;
+  height: var(--s-6);
+  width: var(--s-6);
+  margin-top: calc(-1 * var(--s-2));
+  border-radius: 50%;
+  background: var(--action);
+}
+.cp-slider input::-moz-range-track {
+  height: var(--s-2);
+  border-radius: var(--r-pill);
+  background: linear-gradient(to right, var(--action) var(--fill), var(--track) var(--fill));
+}
+.cp-slider input::-moz-range-thumb {
+  height: var(--s-6);
+  width: var(--s-6);
+  border: none;
+  border-radius: 50%;
+  background: var(--action);
+}
+.cp-art,
+.cp-art canvas,
+.cp-box img,
+.cp-box svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cp-art {
+  position: absolute;
+  inset: 0;
+}
+.cc .cp-paper .cp-box {
+  position: absolute;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  transform: none;
+  border-radius: 0;
+  outline: 1px dashed var(--chart-prior);
+  outline-offset: 1px;
+}
+.cc .cp-paper .cp-box:is(.cp-active, :focus-visible) {
+  outline: 2px solid var(--chart-blue);
+}
+.cc .cp-paper .cp-box:active {
+  cursor: grabbing;
+}
+.cp-box img {
+  image-rendering: pixelated;
+}
+.cp-caption,
+.cp-help,
+.cp-rule p {
+  font-size: 13px;
+  color: var(--console-muted);
+  overflow-wrap: anywhere;
+}
+.cp-caption {
+  border-bottom: 1px solid var(--console-line);
+  padding-bottom: var(--s-4);
+}
+.cp-caption span {
+  min-width: 0;
+}
+.cp-coords,
+.cp-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100px, 100%), 1fr));
+  gap: var(--s-3);
+}
+.cp-settings fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.cp-settings fieldset:disabled {
+  opacity: 0.8;
+}
+.cp-settings progress {
+  width: 100%;
+  accent-color: var(--action);
+}
+.cp-rule {
+  background: var(--console-bg);
+  padding: var(--s-4);
+  border-radius: var(--r-input);
+}
+.cp-rule strong {
+  font-size: 20px;
+}
+.cp-rule p {
+  margin-top: var(--s-2);
+}
+@media (max-width: 1060px) {
+  .cp-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cp-settings fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .cp-settings fieldset {
+    display: flex;
+  }
+  .cp-workspace {
+    padding: var(--s-3);
+    min-height: 180px;
+  }
+  .cp-layout .cc-card {
+    padding: var(--s-3);
+  }
+  .cp-editor .cc-flex {
+    font-size: 12px;
+  }
+  .cp-editor .cc-flex svg {
+    display: none;
+  }
+  .cp-settings .btn {
+    font-size: 13px;
+  }
+}

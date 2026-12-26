@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Clock } from "lucide-react";
 import { ArrowLeft, Check, Download, CalendarDays, Hash, Banknote, Coins, Gift, QrCode, Landmark, ReceiptText, CircleCheck, CircleX, Undo2, Wallet as WalletIcon } from "lucide-react";
 import { api } from "../../api/client.js";
 import { useApi, useApp } from "../../app/context.js";
@@ -120,9 +121,9 @@ export function Wallet() {
 
 const TX_STATUS = {
   completed: { label: "Completed", icon: CircleCheck, tone: "success" },
-  // No pending stage for now: anything still waiting reads as paid
-  pending: { label: "Completed", icon: CircleCheck, tone: "success" },
-  processing: { label: "Completed", icon: CircleCheck, tone: "success" },
+  pending: { label: "Awaiting review", icon: Clock, tone: "warning" },
+  processing: { label: "Processing", icon: Clock, tone: "warning" },
+  rejected: { label: "Rejected", icon: CircleX, tone: "error" },
   failed: { label: "Failed", icon: CircleX, tone: "error" },
   reversed: { label: "Reversed", icon: Undo2, tone: "error" },
 };
@@ -150,7 +151,8 @@ export function TransactionDetail({ params }) {
         {(tx) => {
           const earn = tx.points > 0;
           const Icon = tx.cash ? Banknote : !earn ? Gift : /scan/i.test(tx.title || "") ? QrCode : Coins;
-          const bad = ["failed", "reversed"].includes(tx.status);
+          const bad = ["failed", "reversed", "rejected"].includes(tx.status);
+          const waiting = ["pending", "processing"].includes(tx.status);
           const tone = bad ? "bad" : "ok";
           const kind = tx.cash ? "Cash redemption" : earn ? "Points earned" : "Points redeemed";
           const receipt = {
@@ -193,7 +195,7 @@ export function TransactionDetail({ params }) {
                     <span className="sr-coin">
                       <GoldCoin size={96} motion="settle" onSettled={() => setLanded(true)} />
                       <span className={cx("rd-badge", landed && "is-in", bad && "is-failed")} aria-hidden="true">
-                        {bad ? <CircleX size={18} strokeWidth={2.5} /> : <Check size={18} strokeWidth={3} />}
+                        {waiting ? <Clock size={20} /> : bad ? <CircleX size={18} strokeWidth={2.5} /> : <Check size={18} strokeWidth={3} />}
                       </span>
                     </span>
                     <span className="coin-label">{t(kind)}</span>
@@ -203,7 +205,9 @@ export function TransactionDetail({ params }) {
                 </div>
               </header>
               <div className="home-sheet txd-sheet">
-                {tx.status === "failed" ? (
+                {tx.status === "rejected" ? (
+                  <Notice tone="error" title={t("Rejected")}>{tx.redemption?.reason} {t("Your points are back.")}</Notice>
+                ) : tx.status === "failed" ? (
                   <Notice tone="error" title={t("Payment failed")}>{t("{n} points are back in your balance.", { n: formatNumber(-tx.points) })}</Notice>
                 ) : tx.status === "reversed" ? (
                   <Notice tone="error" title={t("Payment reversed")}>{t("Your points are back.")}</Notice>
@@ -231,7 +235,7 @@ export function TransactionDetail({ params }) {
                   ) : null}
                   {tx.destination ? (
                     <div>
-                      <dt>{t("Paid to")}</dt>
+                      <dt>{t(waiting || bad ? "Account" : "Paid to")}</dt>
                       <dd>{tx.destination.title}<span className="tnum">{t(tx.destination.subtitle)}</span></dd>
                     </div>
                   ) : null}
@@ -243,7 +247,7 @@ export function TransactionDetail({ params }) {
                   ) : null}
                 </dl>
                 {tx.cash || bad ? <Button variant="secondary" block onClick={() => navigate("/support")}>{t("Need help with this?")}</Button> : null}
-              <section className={cx("txd-panel", `is-${tone}`)} aria-label={t("Receipt")} hidden={false}>
+              {!waiting && !bad && <section className={cx("txd-panel", `is-${tone}`)} aria-label={t("Receipt")}>
                 <h2>{t("Receipt")}</h2>
               <div className="txd-machine">
                 <ReceiptPrinter
@@ -262,10 +266,10 @@ export function TransactionDetail({ params }) {
                   tone={bad ? "error" : undefined}
                 />
               </div>
-              </section>
+              </section>}
               </div>
               <StickyBar>
-                <Button variant="secondary" icon={Download} onClick={save}>{t("Save")}</Button>
+                {!waiting && !bad && <Button variant="secondary" icon={Download} onClick={save}>{t("Save")}</Button>}
                 <Button block onClick={() => back("/wallet")}>{t("Done")}</Button>
               </StickyBar>
             </>

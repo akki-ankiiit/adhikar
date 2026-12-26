@@ -245,6 +245,7 @@ function LeadsPreview() {
   );
 }
 
+import Promotions from '../../control/Promotions.jsx';
 function PartnerHome({ user }) {
   const t = useT();
   const wallet = useApi(() => api.wallet(), []);
@@ -256,6 +257,7 @@ function PartnerHome({ user }) {
         <PointsHero wallet={wallet} />
       </div>
       <div className="home-body">
+        <Promotions />
         <NextReward />
         <Section title={t("Business")} id="biz-h">
           <Shortcuts items={contractor ? CONTRACTOR_BUSINESS : BUSINESS} />
@@ -317,6 +319,7 @@ function MasonHome({ user }) {
         </div>
       </div>
       <div className="home-body home-sheet">
+        <Promotions />
         <InviteBanner />
         <Section title={t("Tools")} id="tools-h">
           <nav className="tool-row" aria-label={t("Tools")}>
@@ -357,9 +360,9 @@ function TxIcon({ tx }) {
 export function TxRow({ tx, onOpen, showTime }) {
   const t = useT();
   const earn = tx.points > 0;
-  const statusText = { failed: t("Failed"), reversed: t("Reversed") }[tx.status];
+  const statusText = { pending: t("Pending"), processing: t("Processing"), rejected: t("Rejected"), failed: t("Failed"), reversed: t("Reversed") }[tx.status];
   return (
-    <button className={cx("tx-row", ["failed", "reversed"].includes(tx.status) && "is-void")} onClick={onOpen}>
+    <button className={cx("tx-row", ["failed", "reversed", "rejected"].includes(tx.status) && "is-void")} onClick={onOpen}>
       <span className={cx("tx-icon", earn ? "is-earn" : "is-spend")}>
         <TxIcon tx={tx} />
       </span>
@@ -373,7 +376,7 @@ export function TxRow({ tx, onOpen, showTime }) {
       <span className="tx-amt tnum">
         {tx.cash ? (
           <>
-            <span className="is-earn">+{formatRupees(tx.cash)}</span>
+            {tx.status === "completed" ? <span className="is-earn">+{formatRupees(tx.cash)}</span> : <span>{formatRupees(tx.cash)}</span>}
             <span className="tx-cash">{t("{points} pts", { points: formatSigned(tx.points) })}</span>
           </>
         ) : (

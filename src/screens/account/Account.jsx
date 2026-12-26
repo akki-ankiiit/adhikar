@@ -319,6 +319,7 @@ export function Profile() {
             <PastContractors list={user.pastContractors} />
             <div className="pf-group" role="group" aria-label={t("Money")}>
               <PayoutRow />
+              <Row icon={QrCode} title={t("Scan QR code")} subtitle={t("Use your camera or enter a coupon code")} onClick={() => navigate("/scan")} />
             </div>
             <div className="pf-group" role="group" aria-labelledby="pf-set">
               <h2 id="pf-set">{t("Settings")}</h2>

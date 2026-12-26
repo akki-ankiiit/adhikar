@@ -467,24 +467,29 @@ export function Services({ book, save, onAdd, selected = [], select, exportPDF, 
         </Button>
       </div>
       {!visible.length && <EmptyState title="No matching services" />}
-      {groups.map(({ category, rows: group }) => {
-        return (
-          <details key={category} className="q-block" open>
-            <summary>
-              {category} · {group.length}
-            </summary>
-            {group.map((s) => (
-              <div className="q-service" key={s.id}>
-                <label>
+      {groups.map(({ category, rows: group }) => (
+        <details key={category} className="q-rate-group" open>
+          <summary>
+            <span className="q-rate-title">{category}</span>
+            <span className="q-rate-count tnum">{group.length}</span>
+            <ChevronDown size={20} strokeWidth={1.75} aria-hidden />
+          </summary>
+          {group.map((s) => (
+            <div className="q-rate-row" key={s.id} data-selected={selected.includes(s.id)}>
+              <label>
+                <span className="tmt-check">
                   <input type="checkbox" checked={selected.includes(s.id)} onChange={() => toggle(s.id)} />
-                  <span>
-                    {s.name}
-                    <small>
-                      {money(+amount(s.rate))} / {s.unit}
-                      {s.description && ` · ${s.description}`}
-                    </small>
-                  </span>
-                </label>
+                  <span aria-hidden />
+                </span>
+                <span className="q-pick-name">
+                  {s.name}
+                  <small className="tnum">
+                    <b>{money(+amount(s.rate))}</b> / {s.unit}
+                  </small>
+                  {s.description && <small>{s.description}</small>}
+                </span>
+              </label>
+              <div className="q-rate-actions">
                 <IconButton
                   label={`Favourite ${s.name}`}
                   aria-pressed={!!s.favourite}
@@ -494,10 +499,10 @@ export function Services({ book, save, onAdd, selected = [], select, exportPDF, 
                 />
                 <IconButton icon={Pencil} label={`Edit ${s.name}`} onClick={() => setEdit(s)} />
               </div>
-            ))}
-          </details>
-        );
-      })}
+            </div>
+          ))}
+        </details>
+      ))}
       <ServiceDetails
         service={edit}
         set={setEdit}

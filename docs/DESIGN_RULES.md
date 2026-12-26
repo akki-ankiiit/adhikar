@@ -1,5 +1,9 @@
 # Adhikar design rules
 
+Coupon print previews preserve the source image aspect ratio. Use square, high-contrast QR artwork with at least four clear modules on a light background, fixed-width print lettering and pixel-accurate rectangular selection outlines. Keep the pattern and corner colors at least 4.5:1 darker than the background. Selection guides are editor-only and must never appear in print.
+
+For Control Center desktop reporting, use the console surface, ink, muted and line tokens, with the chart palette for series, legends and corresponding metric icons. Tables may scroll horizontally; keep operator actions reachable at 320px. Use the existing wordmark, compact sidebar navigation, and native modal dialogs aligned to the right for inspections. Global search is the exception: a centred native modal near the top, with arrow-key navigation and no entry animation.
+
 Every screen follows these rules. If a screen needs something the rules don't cover, add a rule here first, then build it. Values live as tokens in `src/styles/tokens.css`. Use the token, not a raw number.
 
 ## 1. Shape
@@ -79,6 +83,7 @@ The spacing scale is 4, 8, 12, 16, 20, 24 and 32 (`--s-1` to `--s-8`). Don't use
 
 ## 9. Motion
 
+- Reporting charts reveal bars from the baseline with a short, bounded stagger. Keep axes and comparison lines stationary. Use compact icon segments for chart types and match legend marks to the plotted series.
 - Press feedback is `scale(0.97)` over `--d-press`.
 - The sliding indicators (segmented thumb and dock pill) use `--ease-out` over about 260ms, and only after the first placement.
 - Everything respects `prefers-reduced-motion`.

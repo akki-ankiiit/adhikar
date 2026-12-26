@@ -340,7 +340,7 @@ export function Assets() {
       <SubHero
         title={mason ? t("Guides") : t("Marketing assets")}
         subtitle={mason ? t("Data sheets, how-to videos and product guides") : t("Brochures, posters and sheets to share with clients")}
-        fallback={mason ? "/" : "/business"}
+        fallback={mason ? "/" : "/business?tab=tools"}
       />
       <div className="rewards-sheet">
       <div className="pad gd-search">
@@ -404,7 +404,7 @@ export function Products() {
   const state = useApi(() => api.products(), []);
   return (
     <div className="screen rewards bz-sub">
-      <SubHero title={t("Products")} fallback="/business" back={user.role !== "mason"} />
+      <SubHero title={t("Products")} fallback="/business?tab=tools" back={user.role !== "mason"} />
       <div className="rewards-sheet">
         <Async state={state}>
           {(products) => (

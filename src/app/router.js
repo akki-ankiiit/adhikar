@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
 
 /**
  * Small hash router. Hash routing keeps deep links working on any static
@@ -124,18 +124,14 @@ function readLocation() {
 
 export const RouterContext = createContext(null);
 
+const stackIndex = () => window.history.state?.idx ?? 0;
+
 export function useRouterState() {
   const [loc, setLoc] = useState(readLocation);
   const [direction, setDirection] = useState("forward");
-  const depth = useRef(0);
-  const skipPop = useRef(false);
   useEffect(() => {
     const onHash = () => setLoc(readLocation());
-    const onPop = () => {
-      if (skipPop.current) skipPop.current = false;
-      else depth.current = Math.max(0, depth.current - 1);
-      setDirection("back");
-    };
+    const onPop = () => setDirection("back");
     window.addEventListener("hashchange", onHash);
     window.addEventListener("popstate", onPop);
     return () => {
@@ -143,22 +139,22 @@ export function useRouterState() {
       window.removeEventListener("popstate", onPop);
     };
   }, []);
+  // Assigning location.hash fires popstate as well, which made the old counter drop to 0 on every forward
+  // navigation and sent every Back press to its fallback. The position now lives in history.state.
   const navigate = useCallback((to, { replace = false } = {}) => {
     setDirection("forward");
     const url = `#${to}`;
     if (replace) {
-      window.history.replaceState(null, "", url);
+      window.history.replaceState({ idx: stackIndex() }, "", url);
       setLoc(readLocation());
     } else if (window.location.hash !== url) {
-      depth.current += 1;
-      window.location.hash = to;
+      window.history.pushState({ idx: stackIndex() + 1 }, "", url);
+      setLoc(readLocation());
     }
   }, []);
   const back = useCallback(
     (fallback = "/") => {
-      if (depth.current > 0) {
-        depth.current -= 1;
-        skipPop.current = true;
+      if (stackIndex() > 0) {
         setDirection("back");
         window.history.back();
       } else {

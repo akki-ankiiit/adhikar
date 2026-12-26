@@ -7,6 +7,8 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { buildDatabase, DEV_OTP } from "../src/data/seed.js";
 import { quotationAPI } from "./api.js";
+import { rpc } from "./rpc.js";
+import { openLoyalty } from "./loyalty.js";
 function workspace(req, res) {
   const { origin, host, cookie = "" } = req.headers;
   if (!origin || !["http://" + host, "https://" + host].includes(origin)) return null;
@@ -30,6 +32,13 @@ export function install(server) {
   if (process.env.VITE_USE_REAL_API === "true") return;
   const dir = process.env.QUOTE_DEMO_DIR || join(homedir(), ".adhikar-dev");
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  server.middlewares.use(
+    "/api/rpc",
+    rpc((req, res) => {
+      const scope = workspace(req, res);
+      return scope && join(dir, `loyalty-${scope}.sqlite`);
+    }, true),
+  );
   const db = new DatabaseSync(join(dir, "sessions.sqlite"));
   db.exec("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,account TEXT,expires INTEGER)");
   const users = Object.values(buildDatabase().users);
@@ -81,6 +90,18 @@ export function install(server) {
       if (row) {
         const account = JSON.parse(row.account);
         if ((account.scope ?? "local") === scope) return account;
+      }
+      if (token(req)) {
+        const loyalty = openLoyalty(join(dir, `loyalty-${scope}.sqlite`), { demo: true });
+        try {
+          const user = loyalty.call("auth.me", {}, token(req));
+          if (user.role === "contractor")
+            return { ...user, id: scope === "local" ? user.id : `${scope}:${user.id}` };
+        } catch {
+          return null;
+        } finally {
+          loyalty.close();
+        }
       }
     }),
   );

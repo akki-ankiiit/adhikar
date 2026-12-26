@@ -204,7 +204,7 @@ function balances(db, userId) {
   let earned = 0;
   for (const t of db.ledger) {
     if (t.userId !== userId) continue;
-    if (t.status === "reversed" || t.status === "failed") continue;
+    if (["reversed", "failed", "rejected"].includes(t.status) || t.kind === "cashRefund") continue;
     if (t.points > 0) {
       available += t.points;
       earned += t.points;
@@ -402,7 +402,7 @@ function notify(db, userId, n) {
 
 /* ---------- handlers ---------- */
 
-const handlers = {
+export const handlers = {
   /* auth */
   "auth.requestOtp"(db, { mobile }) {
     const err = validateMobile(mobile);
@@ -443,7 +443,7 @@ const handlers = {
       db.users[user.id] = user;
       db.campaignQualifying[user.id] = { default: 0 };
     }
-    const token = uid("s");
+    const token = crypto.randomUUID();
     db.sessions[token] = { userId: user.id, createdAt: now() };
     return { token, user: publicUser(db, user) };
   },
@@ -494,14 +494,15 @@ const handlers = {
   "wallet.ledger"(db, { filter = "all" } = {}, token) {
     const user = sessionUser(db, token);
     requireRole(user);
-    let items = db.ledger.filter((t) => t.userId === user.id);
+    // The reversed request already represents the release in the partner statement.
+    let items = db.ledger.filter((t) => t.userId === user.id && t.kind !== "cashRefund");
     if (filter === "earned") items = items.filter((t) => t.points > 0);
     if (filter === "redemption") items = items.filter((t) => t.points < 0);
     items = [...items].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
     return items.map((t) => {
       const red = t.redemptionId ? db.redemptions.find((r) => r.id === t.redemptionId) : null;
       const pm = db.paymentMethods.find((p) => p.id === (red?.methodId || t.methodId));
-      return { ...t, destination: pm ? describeMethod(pm) : null };
+      return { ...t, destination: red?.destination ?? describeMethod(pm) };
     });
   },
 
@@ -511,7 +512,7 @@ const handlers = {
     if (!t) throw new ApiError("not_found", "We couldn't find this transaction.");
     const red = t.redemptionId ? db.redemptions.find((r) => r.id === t.redemptionId) : null;
     const pm = db.paymentMethods.find((p) => p.id === (red?.methodId || t.methodId));
-    return { ...t, redemption: red, destination: pm ? describeMethod(pm) : null };
+    return { ...t, redemption: red, destination: red?.destination ?? describeMethod(pm) };
   },
 
   /* rewards */
@@ -1278,7 +1279,7 @@ function presentClaim(db, c) {
   return { ...c, notes: undefined };
 }
 
-function describeMethod(pm) {
+export function describeMethod(pm) {
   if (!pm || !pm.kind) return null;
   if (pm.kind === "bank") {
     return { id: pm.id, kind: "bank", title: pm.bank, subtitle: `A/c •••• ${pm.account.slice(-4)}`, holder: pm.holder, ifsc: pm.ifsc, branch: pm.branch, verified: pm.verified };

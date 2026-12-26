@@ -4,18 +4,21 @@ A role-based loyalty and business app for contractors, interior architects and e
 
 ## Run
 
-Requires Node.js 20.19+.
+Use Node.js 22.13+ (22.x) for the app and SQLite server.
 
 ```sh
 npm install
-npm run dev        # development server with the mock backend
-npm test           # business logic and mock API tests (Vitest)
-npm run build      # production build; runs on the mock backend so demo logins work
-npm run build:demo # same build, kept for existing commands and deploys
+npm run dev        # Vite with an isolated SQLite development database
+npm test           # business logic, permissions and database integration tests
+npm run build      # production web client; requires /api/rpc
+npm run serve:api  # persistent Node API; configure environment first
+npm run build:demo # legacy offline partner prototype only
 npm run qa         # Playwright walkthrough, writes docs/screenshots/after
 ```
 
-## Demo accounts (every build, until a real API is connected)
+Open `/admin` or `/` for Control Center and `/app#/` for the partner app. See [Control Center setup](docs/CONTROL_CENTER.md) for deployment, migrations, environment variables and a workflow walkthrough.
+
+## Development partner accounts
 
 | Role | Mobile | OTP |
 | --- | --- | --- |
@@ -27,13 +30,11 @@ Any other valid Indian mobile number creates a new account and goes through role
 
 Product test codes for the mistri scanner are listed in the Enter code sheet: `ADH-K80-7Q2M`, `ADH-K60-4D8P`, `ADH-K50-9X1L`, `ADH-K90-2B6T`, `ADH-K80-5R3N` and `ADH-GRT-8H4C` are valid. `ADH-K50-EXP1` has expired and `ADH-K60-USED` has already been redeemed.
 
-Profile → Developer console stands in for the RM dashboard and the payment provider. Use it to change claim statuses, settle or fail redemptions, simulate going offline, credit points and reset the demo data.
+The browser-only developer console is specific to `build:demo`. Vite's development API supplies sample records and local operator access. Never serve Vite as the production backend.
 
 ## Backend
 
-The original prototype had no backend. `src/api/server.js` is a **development mock**, persisted to `localStorage`, that enforces the rules a real service must keep. It checks roles on every endpoint, works out eligibility on the server, derives balances from a ledger, makes mutations idempotent, prevents duplicate claims and QR credits, and rolls back writes that fail. Screens only call `src/api/client.js`, so the transport can be replaced with real HTTP calls without changing any screen.
-
-Every build runs on the mock by default, so the demo accounts and fixed OTP work wherever the app is served. Set `VITE_USE_REAL_API=true` to turn the mock off once a real API is wired into `src/api/client.js`.
+The partner client and control center share `/api/rpc`. `server/loyalty.js` reuses the original app's account, team, wallet and catalogue handlers with server-managed sessions and SQLite persistence. The browser's former `localStorage` demo data is not an authoritative source and is never imported into production.
 
 ## Structure
 

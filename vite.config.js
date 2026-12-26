@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), {
-    name: 'local-quotation-api',
+    name: 'local-adhikar-api',
     async configureServer(server) { (await import('./server/dev.js')).install(server); },
     async configurePreviewServer(server) { (await import('./server/dev.js')).install(server); },
   }],

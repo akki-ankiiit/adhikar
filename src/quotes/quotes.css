@@ -63,8 +63,8 @@
 .qm .tool-item-icon {
   width: var(--tile-icon);
   height: var(--tile-icon);
-  color: var(--selected-text);
-  background: var(--selected);
+  color: var(--text);
+  background: var(--surface-raised);
 }
 .qm .tool-item-label {
   color: var(--text);
@@ -90,67 +90,36 @@
 .q-steps {
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.q-steps li {
-  display: flex;
-  align-items: center;
-  flex: none;
-  color: var(--photo-text);
-}
-.q-steps li:not(:last-child) {
-  flex: 1;
-}
-.q-steps li:not(:last-child)::after {
-  content: "";
-  flex: 1;
-  height: 2px;
-  margin-inline: var(--s-2);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--photo-text) 30%, transparent);
-  transition: background-color var(--d-micro) ease;
-}
-.q-steps li.is-done:not(:last-child)::after {
-  background: var(--photo-text);
-}
 .q-dot {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--photo-text) 45%, transparent);
-  color: var(--hero-1);
-  transition:
-    background-color var(--d-micro) ease,
-    box-shadow var(--d-micro) ease;
-}
-.is-done .q-dot {
-  background: var(--photo-text);
-  box-shadow: none;
-}
-.is-current .q-dot {
-  box-shadow:
-    inset 0 0 0 2px var(--photo-text),
-    0 0 0 3px color-mix(in srgb, var(--photo-text) 28%, transparent);
-}
-.is-current .q-dot::after {
-  content: "";
+  display: block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  background: color-mix(in srgb, var(--photo-text) 35%, transparent);
+  transition:
+    width var(--d-micro) ease,
+    background-color var(--d-micro) ease;
+}
+.is-done .q-dot,
+.is-current .q-dot {
   background: var(--photo-text);
+}
+.is-current .q-dot {
+  width: 24px;
+  border-radius: var(--r-pill);
 }
 .q-dates .field-control input[type="date"] {
   padding-inline: var(--s-3);
   font-size: 15px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .q-dot,
-  .q-steps li::after {
+  .q-dot {
     transition: none;
   }
 }
@@ -257,9 +226,6 @@
 .q-stack .tmt-search-row {
   margin: 0;
 }
-.q-stack .tmt-search:focus-within {
-  outline: 2px solid var(--action);
-}
 .q-history {
   gap: var(--s-3);
 }
@@ -281,35 +247,88 @@
   min-width: 0;
 }
 .q-stack .q-quote {
-  align-items: flex-start;
-  padding: var(--s-2) 0;
-}
-.q-quote + .q-quote {
-  border-top: 1px solid var(--hairline);
-  padding-top: var(--s-4);
+  position: relative;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-sm);
 }
 .q-quote > button:first-child {
-  text-align: left;
   display: grid;
   gap: var(--s-1);
-  padding-block: var(--s-1);
+  padding: var(--s-4);
+  padding-right: calc(var(--s-4) + var(--h-md));
+  text-align: left;
   overflow-wrap: anywhere;
+  border-radius: var(--r-card);
 }
-.q-quote .q-between {
-  margin-top: var(--s-1);
+.q-quote > button:first-child:active {
+  background: var(--surface-raised);
 }
-.q-status {
+.q-quote > button:first-child strong {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.q-quote > button:first-child > small {
   font-size: 13px;
   line-height: 18px;
-  font-weight: 500;
   color: var(--text-2);
+}
+.q-quote-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--hairline);
+  margin-right: calc(-1 * (var(--s-4) + var(--h-md)) + var(--s-4));
+}
+.q-quote-foot > span {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-1);
+}
+.q-quote-foot > span > small {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+}
+.q-quote-foot > b {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.q-quote > .icon-btn {
+  position: absolute;
+  top: var(--s-1);
+  right: var(--s-1);
+}
+.q-status {
+  display: inline-block;
+  padding: 2px var(--s-2);
+  border-radius: var(--r-pill);
+  background: var(--surface-raised);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.q-status.Accepted {
+  background: var(--success-bg);
+  color: var(--success);
 }
 .q-status.Rejected,
 .q-status.Expired {
+  background: var(--error-bg);
   color: var(--error);
 }
 .q-status.Shared {
-  color: var(--selected-text);
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .q-block {
   background: var(--surface);
@@ -509,7 +528,7 @@
 }
 .q-bulk .btn-ghost {
   padding-inline: 0;
-  color: var(--action);
+  color: var(--text);
 }
 .q-stack .q-block > summary,
 .q-item summary {
@@ -682,12 +701,153 @@
   }
 }
 
+/* Accent colour: a circular swatch that opens the native picker, next to an editable hex code. */
+.q-stack .q-color .field-control input[type="color"],
+:is(.qm, .sheet) .q-color .field-control input[type="color"] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: var(--s-6);
+  height: var(--s-6);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.q-color .field-control input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.q-color .field-control input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.q-color .field-control input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.q-color .field-prefix {
+  align-items: center;
+}
+.q-color .field-control input:not([type="color"]) {
+  text-transform: lowercase;
+  letter-spacing: 0.02em;
+}
+
+/* Rate card list: 24px between blocks, one bordered card per category, 16px inside, rows at least 60px. */
+.q-stack.q-catalog {
+  gap: var(--s-4);
+}
+.q-catalog > .q-create {
+  flex-wrap: nowrap;
+}
+.q-stack.q-catalog > .q-bulk {
+  margin-block: 0;
+  flex-wrap: nowrap;
+}
+.q-catalog > .q-bulk .btn-ghost {
+  padding-inline: var(--s-1);
+}
+.q-rate-group {
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+.q-rate-group > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--h-lg);
+  padding: var(--s-3) var(--s-4);
+  list-style: none;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  background: var(--surface-raised);
+}
+.q-rate-group > summary:focus-visible {
+  outline-offset: -2px;
+}
+.q-rate-title {
+  flex: 1;
+  min-width: 0;
+}
+.q-rate-count {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.q-rate-group > summary svg {
+  flex: none;
+  color: var(--text-2);
+  transition: transform var(--d-micro) var(--ease-out);
+}
+.q-rate-group[open] > summary svg {
+  transform: rotate(180deg);
+}
+.q-rate-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 60px;
+  padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4);
+  border-top: 1px solid var(--hairline);
+}
+.q-rate-row[data-selected="true"] {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.q-rate-row label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding-block: var(--s-3);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.q-rate-row .tmt-check input:not(:checked) + span {
+  box-shadow: inset 0 0 0 1px var(--text-3);
+}
+.q-rate-row .tmt-check input:checked + span {
+  background-color: var(--text);
+}
+:root[data-theme="dark"] .q-rate-row .tmt-check input:checked + span {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23171717' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-6.5'/%3E%3C/svg%3E");
+}
+.q-rate-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.q-rate-actions .icon-btn {
+  color: var(--text-2);
+}
+.q-rate-actions [aria-pressed="true"] {
+  color: var(--text);
+}
+.q-rate-actions [aria-pressed="true"] svg {
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-rate-group > summary svg {
+    transition: none;
+  }
+}
+
 /* Quotation step 2: the category header stays separate from the tappable rows. */
 .q-picker.q-stack {
   gap: var(--s-3);
 }
 .q-picker-title .btn {
-  color: var(--action);
+  color: var(--text);
   gap: var(--s-1);
 }
 .q-picker-search {
@@ -720,7 +880,7 @@
 }
 .q-picker .q-picker-tools .btn {
   padding-inline: 0;
-  color: var(--action);
+  color: var(--text);
 }
 .q-picker-group {
   border-radius: var(--r-card);
@@ -844,7 +1004,7 @@
 }
 :is(.qm, .sheet) .field-control:focus-within {
   background: var(--surface);
-  box-shadow: inset 0 0 0 2px var(--action);
+  box-shadow: var(--field-focus-ring);
 }
 :is(.qm, .sheet) .has-error .field-control {
   box-shadow: inset 0 0 0 2px var(--error);
@@ -859,7 +1019,7 @@
 }
 :is(.qm, .sheet) .tmt-search:focus-within {
   background: var(--surface);
-  box-shadow: inset 0 0 0 2px var(--action);
+  box-shadow: var(--field-focus-ring);
   outline: 0;
 }
 :is(.qm, .sheet) .q-picker-search {
@@ -1281,7 +1441,7 @@
   display: grid;
   flex: none;
   gap: var(--s-1);
-  width: 108px;
+  width: 144px;
   text-align: left;
   scroll-snap-align: start;
   color: var(--text);

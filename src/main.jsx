@@ -10,9 +10,11 @@ import App from "./app/App.jsx";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/tailwind.css";
+const Control = React.lazy(()=>import('./control/Control.jsx'));
+const partner = location.hash.startsWith('#/') || location.pathname === '/app' || location.pathname.startsWith('/calculator') || import.meta.env.VITE_USE_MOCK_API==='true';
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <App />
+    {partner ? <App /> : <React.Suspense><Control /></React.Suspense>}
   </React.StrictMode>,
 );

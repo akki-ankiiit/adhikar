@@ -83,7 +83,7 @@ const hi = {
 // A phrase is looked up by its English text, so screens read naturally: t("Scan product").
 // Entries may hold {name} placeholders; they also match strings that already had their values filled in
 // (for example the server's "₹4,000 sent" matches "₹{amount} sent").
-const phraseFiles = import.meta.glob("./locales/hi/*.js", { eager: true });
+const phraseFiles = typeof process !== 'undefined' && process.versions?.node && !import.meta.env ? {} : import.meta.glob("./locales/hi/*.js", { eager: true });
 const hiPhrases = Object.assign({}, ...Object.values(phraseFiles).map((m) => m.default));
 
 const dictionaries = { en, hi: { ...hi, ...hiPhrases } };

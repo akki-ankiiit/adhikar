@@ -3,9 +3,9 @@ import { BookOpen, Users, Building2, Settings2, Plus } from "lucide-react";
 import { useRouter } from "../../app/router.js";
 import { useApi, useApp } from "../../app/context.js";
 import { Async, Button, Notice, StickyBar, SubHero } from "../../components/ui.jsx";
-import { newKey } from "../../api/client.js";
+import { newKey, MOCK } from "../../api/client.js";
 import { request } from "../../quotes/api.js";
-import { newQuote, today } from "../../quotes/catalog.js";
+import { newQuote, today, sampleCustomers, sampleQuotes } from "../../quotes/catalog.js";
 import { price } from "../../quotes/pricing.js";
 import { Services } from "../../quotes/Services.jsx";
 import { History, Customers, sum } from "../../quotes/History.jsx";
@@ -21,7 +21,24 @@ const sections = [
   ["Quotation Settings", Settings2],
 ];
 export function Quotation({ query }) {
-  const state = useApi(() => request("list"), []);
+  const state = useApi(async () => {
+    let data = await request("list");
+    if (!MOCK) return data;
+    try {
+      if (!data.book.customers.length) {
+        const book = { ...data.book, customers: sampleCustomers.map((c) => ({ ...c })) };
+        const { version } = await request("book", { version: data.version, data: book });
+        data = { ...data, book, version };
+      }
+      if (!data.quotes.length && sampleCustomers.every((c) => data.book.customers.some((x) => x.id === c.id))) {
+        for (const q of sampleQuotes(data.book)) await request("new", { id: newKey(), data: q });
+        data = { ...data, ...(await request("list")) };
+      }
+    } catch {
+      /* Demo data is optional. */
+    }
+    return data;
+  }, []);
   return <Async state={state}>{(data) => <Workspace initial={data} create={query.create === "1"} />}</Async>;
 }
 function Workspace({ initial, create }) {

@@ -1,7 +1,6 @@
 /**
  * API client. Every screen talks to the backend through here.
- * Today it calls the development mock in ./server.js; swap `transport`
- * for fetch() against the real Adhikar API without touching screens.
+ * HTTP by default; build:demo explicitly uses the localStorage prototype.
  */
 import { handle, ApiError } from "./server.js";
 import { DEV_OTP } from "../data/seed.js";
@@ -33,12 +32,7 @@ export function onUnauthenticated(fn) {
   return () => listeners.delete(fn);
 }
 
-/**
- * The mock backend is the default in every build, so demos work wherever the app is
- * opened. Set VITE_USE_REAL_API=true once a real Adhikar API is wired into
- * `transport` and the mock should stop answering.
- */
-export const MOCK = import.meta.env.VITE_USE_REAL_API !== "true";
+export const MOCK = import.meta.env.VITE_USE_MOCK_API === 'true';
 
 // A browser mock token cannot authorise server data. Obtain a separate demo-only
 // session during demo login. The production transport never calls this endpoint.
@@ -83,12 +77,12 @@ export async function quotationToken(rejected) {
   return reconnecting.get(token);
 }
 
-async function transport(method, payload) {
+export async function transport(method, payload) {
   if (!MOCK) {
     const response = await fetch('/api/rpc', {
       method: 'POST', headers: {'Content-Type': 'application/json', ...(session.token && {Authorization: `Bearer ${session.token}`})},
       body: JSON.stringify({method, payload}),
-    });
+    }).catch(()=>{throw new ApiError('network','Connection failed. Please retry.')});
     const data = await response.json();
     if (response.status === 401) listeners.forEach(fn => fn());
     if (!response.ok) throw new ApiError(data.code, data.message, data);
@@ -164,7 +158,20 @@ export const api = {
   respondInvite: (id, accept, confirmSwitch) => transport("invites.respond", { id, accept, confirmSwitch }),
   leaveTeam: () => transport("team.leave"),
 
-  redeemQr: (code, idempotencyKey) => transport("qr.redeem", { code, idempotencyKey }),
+  redeemQr: async (code, idempotencyKey) => {
+    // The browser's GPS timeout doesn't include time waiting for permission.
+    const location = !MOCK && navigator.geolocation ? await new Promise(resolve => {
+      const timer = setTimeout(() => resolve(null), 3000);
+      const finish = fix => { clearTimeout(timer); resolve(fix); };
+      try {
+        navigator.geolocation.getCurrentPosition(
+          ({coords}) => finish({lat:coords.latitude,lng:coords.longitude,accuracy:coords.accuracy}),
+          () => finish(null), {timeout: 3000, maximumAge: 0},
+        );
+      } catch { finish(null); }
+    }) : null;
+    return transport('qr.redeem',{code,idempotencyKey,location});
+  },
 
   paymentMethods: () => transport("payment.list"),
   lookupIfsc: (ifsc) => transport("payment.lookupIfsc", { ifsc }),

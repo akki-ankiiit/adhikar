@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Check } from "lucide-react";
 import { SubHero, Button, Field, StickyBar, Notice, Sheet, Row } from "../components/ui.jsx";
 import { useApp } from "../app/context.js";
 import { newKey } from "../api/client.js";
@@ -51,7 +50,7 @@ function Client({ q, set, book, save, busy }) {
               </option>
             ))}
         </Field>
-        <Fields data={c} spec={customerFields} set={(customer) => set({ ...q, customer })} />
+        <Fields data={c} spec={{ name: customerFields.name, mobile: customerFields.mobile, address: customerFields.address }} set={(customer) => set({ ...q, customer })} />
         {existing ? (
           <Button variant="secondary" size="sm" onClick={() => pick(existing)}>
             Use existing: {existing.name}
@@ -76,7 +75,6 @@ function Client({ q, set, book, save, busy }) {
             pin: "PIN code",
             type: "Project type",
             architect: "Architect / designer",
-            notes: ["Project notes", "note"],
           }}
         />
       </div>
@@ -241,9 +239,7 @@ export function Editor({ record, book, bookVersion, save, busy, exit, complete }
                   className={i < step ? "is-done" : i === step ? "is-current" : undefined}
                   aria-current={i === step ? "step" : undefined}
                 >
-                  <span className="q-dot" aria-hidden="true">
-                    {i < step ? <Check size={12} strokeWidth={2.5} /> : null}
-                  </span>
+                  <span className="q-dot" aria-hidden="true" />
                   <span className="sr-only">
                     {name}
                     {i < step ? ", done" : ""}

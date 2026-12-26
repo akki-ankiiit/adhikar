@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { ArrowUp, ArrowDown, Trash2, Search } from "lucide-react";
 import { Field, IconButton } from "../components/ui.jsx";
 export const replaceAt = (list, index, x) => list.map((v, i) => (i === index ? x : v));
@@ -48,11 +48,53 @@ export function Find({ label, value, set }) {
     </label>
   );
 }
+const hexOf = (text) => {
+  const h = text.trim().replace(/^#/, "");
+  if (/^[0-9a-f]{3}$/i.test(h)) return "#" + [...h].map((c) => c + c).join("").toLowerCase();
+  return /^[0-9a-f]{6}$/i.test(h) ? "#" + h.toLowerCase() : null;
+};
+export function ColorField({ label, value, set }) {
+  const [text, setText] = useState(value || "");
+  const [synced, setSynced] = useState(value);
+  if (value !== synced) {
+    setSynced(value);
+    setText(value || "");
+  }
+  const valid = !text || hexOf(text);
+  return (
+    <Field
+      label={label}
+      className="q-color tnum"
+      prefix={
+        <input
+          type="color"
+          aria-label={`${label} picker`}
+          value={hexOf(value || "") || "#000000"}
+          onChange={(e) => set(e.target.value)}
+        />
+      }
+      error={valid ? undefined : "Enter a hex code like #f34312."}
+      value={text}
+      placeholder="#f34312"
+      maxLength={7}
+      autoCapitalize="off"
+      autoCorrect="off"
+      spellCheck={false}
+      onChange={(e) => {
+        setText(e.target.value);
+        const hex = hexOf(e.target.value);
+        if (hex) set(hex);
+      }}
+      onBlur={() => setText(hexOf(text) || value || "")}
+    />
+  );
+}
 export function Fields({ data, set, spec }) {
   return Object.entries(spec).map(([key, s]) => {
     const [label, type] = Array.isArray(s) ? s : [s];
     const update = (value) => set({ ...data, [key]: value });
     if (type === "toggle") return <Toggle key={key} label={label} value={data[key]} set={update} />;
+    if (type === "color") return <ColorField key={key} label={label} value={data[key]} set={update} />;
     const select = Array.isArray(type);
     return (
       <Field

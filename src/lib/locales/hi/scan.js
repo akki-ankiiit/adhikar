@@ -1,4 +1,12 @@
 export default {
+  "Allow camera": "कैमरा चालू करें",
+  "Use your camera or enter a coupon code": "कैमरे का उपयोग करें या कूपन कोड डालें",
+  "Allow camera access to scan": "स्कैन करने के लिए कैमरे की अनुमति दें",
+  "Open this page over HTTPS to use the live camera.": "कैमरा चलाने के लिए इस पेज को HTTPS पर खोलें।",
+  "Choose a QR photo or type the code.": "QR की फ़ोटो चुनें या कोड डालें।",
+  "Photo": "फ़ोटो",
+  "No QR found. Try a clearer photo or enter the code.": "QR नहीं मिला। साफ़ फ़ोटो चुनें या कोड डालें।",
+  "Enter the printed code, not the inventory ID.": "छपा हुआ कोड डालें, इन्वेंटरी आईडी नहीं।",
   "Close": "बंद करें",
   "Points added": "पॉइंट जुड़े",
   "New balance": "नया बैलेंस",
