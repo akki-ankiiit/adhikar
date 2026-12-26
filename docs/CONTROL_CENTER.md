@@ -58,6 +58,8 @@ Run `npm run serve:api` on a persistent Node host behind an HTTPS reverse proxy.
 | `VITE_MAP_TILES` | Optional public tile URL template with `{z}/{x}/{y}`. Defaults to OpenStreetMap tiles. Use an approved provider for deployment; tile requests disclose the viewed region to that provider. |
 | `ADHIKAR_RPC` | Legacy quotation-only host: external HTTPS identity RPC if `ADHIKAR_DB` is omitted. With both databases configured the service resolves sessions locally. |
 
+In Vercel → Project Settings → Environment Variables, set `ADHIKAR_ORIGIN` for **Production** to the API origin alone (for example, `https://api.example.com`, without `/api/rpc`). Redeploy after saving. Open `/admin` in a private window: the operator sign-in form confirms the API responded with an authentication challenge. For a service-unavailable message, check the `/api/rpc` function logs for `Adhikar proxy:`. Use a separate staging API for previews.
+
 Build with `npm run build` without the mock flag. Serve `dist/` with SPA fallbacks for `/admin` and `/app` (included in `vercel.json`). Use HTTPS for camera and geolocation. Enforce request and SMS rate limits at the public edge. Restrict database files and exports to authorized staff; they contain contact and location information. Configure retention and backups at the hosting layer. Do not expose the Vite development middleware on a production origin.
 
 ## Accounting and reporting

@@ -4,6 +4,9 @@
     { "source": "/admin", "destination": "/index.html" }
   ],
   "functions": {
+    "api/rpc.js": {
+      "maxDuration": 60
+    },
     "api/quotations.js": {
       "maxDuration": 60,
       "includeFiles": "server/**"
