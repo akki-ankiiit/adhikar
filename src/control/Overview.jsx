@@ -10,7 +10,6 @@ import {
   ArrowDownRight,
   ArrowRight,
   ChevronRight,
-  ChevronDown,
   ChartColumn,
   ChartArea,
   ChartLine,
@@ -93,6 +92,7 @@ function Kpi({ metric, stats, go }) {
 }
 const trends = { Bar: ChartColumn, Area: ChartArea, Line: ChartLine };
 const shares = { Pie: ChartPie, Donut };
+const trendMetrics = { scans: "Coupon scans", points: "Points distributed" };
 
 function ChartType({ label, types, value, change }) {
   return (
@@ -139,7 +139,7 @@ function TrendChart({ stats, go, initial }) {
   const [period, setPeriod] = useState("Daily"),
     [type, setType] = useState(initial === "scans" ? "Bar" : "Area"),
     [key, setKey] = useState(initial);
-  const title = key === "scans" ? "Coupon scans" : "Points distributed";
+  const title = trendMetrics[key];
   const color = key === "scans" ? colors[1] : colors[2];
   const groups = Object.values(
     Object.groupBy(stats.data, (r, i) =>
@@ -159,16 +159,12 @@ function TrendChart({ stats, go, initial }) {
     };
   });
   return (
-    <section className="cc-card cc-trend" style={{ "--series": color }}>
+    <section className="cc-card cc-trend" aria-label={title} style={{ "--series": color }}>
       <div className="cc-between cc-wrap">
-        <button
-          className="cc-flex"
-          title="Switch metric"
-          onClick={() => setKey(key === "scans" ? "points" : "scans")}
-        >
-          <h2>{title}</h2><ChevronDown size={16} />
-        </button>
-        <div className="cc-flex">
+        <h2 className="cc-chart-metric">
+          <Select label="Chart metric" value={key} change={setKey} options={trendMetrics} />
+        </h2>
+        <div className="cc-flex cc-chart-controls">
           <ChartType label={`${title} chart type`} types={trends} value={type} change={setType} />
           <Select label="Interval" value={period} change={setPeriod} options={["Daily", "Weekly", "Monthly"]} />
         </div>

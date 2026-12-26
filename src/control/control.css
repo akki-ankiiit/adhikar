@@ -431,25 +431,71 @@
 .cc-charts > .cc-card {
   padding: var(--s-6);
 }
-.cc .cc-trend select {
+.cc-trend {
+  container-type: inline-size;
+}
+.cc .cc-chart-metric select {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border: none;
+  padding: 0 var(--s-6) 0 0;
+  field-sizing: content;
+}
+.cc .cc-chart-metric svg {
+  right: 0;
+  color: var(--console-muted);
+}
+.cc-chart-metric:hover select {
+  color: var(--action);
+}
+.cc .cc-chart-controls select {
   font-size: 13px;
-  min-height: var(--h-sm);
+  padding-inline: var(--s-3) var(--s-8);
+}
+.cc .cc-chart-controls .cc-select svg {
+  right: var(--s-3);
+}
+@container (max-width: 440px) {
+  .cc-chart-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+.cc .cc-chart-type.segmented {
+  background: var(--console-bg);
+  flex: none;
+}
+.cc .cc-chart-type .segmented-thumb {
+  background: var(--action);
+  box-shadow: none;
 }
 .cc-chart-type > button {
   flex: 0 0 var(--h-md);
   min-height: var(--h-sm);
   padding: 0;
+  color: var(--console-muted);
 }
 .cc-chart-type span:not(.segmented-thumb) {
   display: grid;
   place-items: center;
+  height: 100%;
+}
+.cc-chart-type > button:not(.is-active):hover {
+  color: var(--action);
+  background: var(--surface);
 }
 .cc-chart-type > button.is-active {
-  color: var(--action);
+  color: var(--on-action);
+}
+.cc-chart-type > button.is-active:focus-visible {
+  outline-color: var(--on-action);
+  outline-offset: calc(-1 * var(--s-1));
 }
 .cc-charts .cc-between > button.cc-flex {
   color: var(--console-muted);
   min-height: var(--h-md);
+  gap: var(--s-1);
 }
 .cc-charts .cc-between > button.cc-flex:hover h2 {
   color: var(--action);
@@ -485,8 +531,14 @@
   margin-left: calc(-1 * var(--s-2));
 }
 .cc-products {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
+}
+@container (max-width: 280px) {
+  .cc .cc-products h2 {
+    font-size: 16px;
+  }
 }
 .cc-product-total {
   border-top: 1px solid var(--console-line);
